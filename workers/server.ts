@@ -71,6 +71,11 @@ function authorized(header: string | undefined) {
 async function startUp() {
   if (!DATABASE_URL) {
     problem = "DATABASE_URL is not set. Use Supabase's Session pooler connection string (Supabase > Connect).";
+  } else if (STORAGE_LABEL.startsWith("local") && !process.env.WORKER_ALLOW_LOCAL_FILES) {
+    // The website keeps files in shared storage; a worker on its own disk cannot see them, and
+    // every job would fail. Wait (jobs stay queued) until storage is configured.
+    problem =
+      "File storage is not set up: add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (the same values as on Vercel). Jobs wait until then.";
   } else {
     try {
       await runMigrations(); // creates or updates the tables; safe to repeat
