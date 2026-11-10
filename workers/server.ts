@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { closeDb, DATABASE_URL, DB_LABEL } from "@/db/client";
+import { describeDbError } from "@/db/diagnose";
 import { runMigrations } from "@/db/migrate";
 import { STORAGE_LABEL } from "@/utils/server/storage";
 import { recoverStaleJobs } from "./queue";
@@ -64,18 +65,6 @@ function authorized(header: string | undefined) {
   const given = Buffer.from(header?.replace(/^Bearer /, "") ?? "");
   const want = Buffer.from(SECRET);
   return given.length === want.length && timingSafeEqual(given, want);
-}
-
-/** Readable reason for a failed database connection (never includes the password). */
-function describeDbError(err: unknown): string {
-  const e = err as { message?: string; code?: string; cause?: { message?: string; code?: string } };
-  const code = e.cause?.code ?? e.code;
-  const msg = e.cause?.message ?? e.message ?? String(err);
-  if (code === "ENOTFOUND" || code === "EAI_AGAIN") return `Database host not found: check DATABASE_URL (${msg})`;
-  if (code === "ECONNREFUSED" || code === "ETIMEDOUT") return `Cannot reach the database: check DATABASE_URL, or resume the Supabase project if it is paused (${msg})`;
-  if (/password authentication failed/i.test(msg)) return "Wrong database password in DATABASE_URL (Supabase > Project Settings > Database to reset it)";
-  if (/Tenant or user not found/i.test(msg)) return "DATABASE_URL user is wrong: copy the pooler connection string from Supabase > Connect";
-  return msg.split("\n")[0].slice(0, 300);
 }
 
 /** Settings check, then database tables (migrations), then the first run. Retries until it works. */
