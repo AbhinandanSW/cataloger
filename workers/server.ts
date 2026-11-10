@@ -72,6 +72,9 @@ async function main() {
     send(202, { ok: true, busy: true });
   });
   server.listen(PORT);
+  // A free host that sleeps (Render) starts this process because a wake-up arrived, and that
+  // request can be lost while it boots; so look at the queue and schedules straight away.
+  void work(true);
 
   const shutdown = () => {
     console.log("[worker] stopping…");

@@ -30,8 +30,17 @@ export const uploadDataKey = (key: string) => `uploads/${key}.bin`;
 const uploadMetaKey = (key: string) => `uploads/${key}.json`;
 const KEY_RE = /^[0-9a-f-]{36}$/;
 
+/**
+ * Largest file accepted: the app's limit per file type, lowered by STORAGE_MAX_FILE_MB when
+ * the storage has its own cap (Supabase Storage's free plan: 50 MB per file).
+ */
+function uploadLimit(type: UploadContentType) {
+  const cap = Number(process.env.STORAGE_MAX_FILE_MB);
+  return cap > 0 ? Math.min(maxUploadBytes(type), cap * 1024 * 1024) : maxUploadBytes(type);
+}
+
 const tooLarge = (type: UploadContentType) =>
-  new HttpError(413, "file_too_large", `Files up to ${formatBytes(maxUploadBytes(type))} are supported`);
+  new HttpError(413, "file_too_large", `Files up to ${formatBytes(uploadLimit(type))} are supported`);
 
 /** The upload's sidecar if it exists and belongs to `userId`, else null. */
 async function loadUpload(key: string, userId: string): Promise<UploadMeta | null> {
@@ -59,7 +68,7 @@ async function checkRemoteUpload(key: string, meta: UploadMeta): Promise<UploadM
     throw err;
   };
   if (info.size === 0) await reject(badRequest("The file is empty"));
-  if (info.size > maxUploadBytes(meta.contentType)) await reject(tooLarge(meta.contentType));
+  if (info.size > uploadLimit(meta.contentType)) await reject(tooLarge(meta.contentType));
   if (meta.contentType === "application/pdf" && !(await fileHead(uploadDataKey(key), 5)).equals(Buffer.from("%PDF-"))) {
     await reject(badRequest("This file is not a PDF"));
   }
@@ -74,7 +83,7 @@ export const forgetUpload = (key: string) => deleteFile(uploadMetaKey(key));
 /** POST /uploads/presign — Returns { uploadKey, uploadUrl } for a direct file upload. */
 export async function presign({ req, user }: AuthedContext): Promise<Response> {
   const body = await parseBody(req, presignUploadBody);
-  const maxBytes = maxUploadBytes(body.contentType);
+  const maxBytes = uploadLimit(body.contentType);
   if (body.size > maxBytes) throw tooLarge(body.contentType);
 
   const uploadKey = crypto.randomUUID();
@@ -100,7 +109,7 @@ export async function receive({ req, user, params }: AuthedContext): Promise<Res
 
   let written: { size: number; head: Buffer };
   try {
-    written = await putStream(uploadDataKey(key), req.body, maxUploadBytes(meta.contentType));
+    written = await putStream(uploadDataKey(key), req.body, uploadLimit(meta.contentType));
   } catch (err) {
     if (err instanceof FileTooLargeError) throw tooLarge(meta.contentType);
     throw err;

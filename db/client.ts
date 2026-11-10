@@ -29,7 +29,7 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export type Executor = Db;
 
 export const DATABASE_URL = process.env.DATABASE_URL;
-export const PGLITE_DIR = process.env.PGLITE_DIR ?? path.join(process.cwd(), "data", "pglite");
+export const PGLITE_DIR = process.env.PGLITE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "pglite");
 /** Where the data lives, for log lines (never prints a password). */
 export const DB_LABEL = DATABASE_URL ? DATABASE_URL.replace(/\/\/[^@]*@/, "//***@") : `embedded ${PGLITE_DIR}`;
 

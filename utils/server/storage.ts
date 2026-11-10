@@ -15,7 +15,8 @@ import { S3Store, s3ConfigFromEnv } from "./s3.ts";
  *   assets/<workspaceId>/<uuid>.jpg
  */
 
-export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(process.cwd(), "storage");
+// turbopackIgnore: local files are read at run time, never part of the deployed bundle.
+export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "storage");
 
 const s3Config = s3ConfigFromEnv();
 /** The object store, or null when files live in the local folder. */
@@ -49,7 +50,7 @@ function resolveKey(key: string): string {
   if (!/^[a-zA-Z0-9/_.-]+$/.test(key) || key.includes("..")) {
     throw new Error(`Invalid storage key: ${key}`);
   }
-  const full = path.join(STORAGE_DIR, ...key.split("/"));
+  const full = path.join(/*turbopackIgnore: true*/ STORAGE_DIR, ...key.split("/"));
   if (!full.startsWith(STORAGE_DIR + path.sep)) throw new Error(`Invalid storage key: ${key}`);
   return full;
 }
