@@ -30,33 +30,34 @@ domain. Production setup (own domain, Cloudflare R2, paid plans): [deploy.md](de
 
 ## Steps
 
-### 1. Create the database tables (once, from your computer)
+Do Render first: the worker creates the database tables (and updates them after each release) when it starts, so there is no separate migration step.
 
-Put `DATABASE_URL` (session pooler) in your local `.env`, then:
-```bash
-npm run db:migrate
-```
-It prints `Migrations applied to postgresql://***@…`. Run it again whenever new files appear in `db/migrations/`. Running it twice is harmless.
+### 1. Render (worker)
+
+1. render.com > **New > Web Service** > connect GitHub > pick the repository.
+2. **Language: Docker**. **Dockerfile Path: `./Dockerfile.worker`**. **Instance Type: Free**.
+3. **Environment Variables**: the Render column above.
+4. **Advanced > Health Check Path: `/health`**. Create the service and wait for "Live".
+5. Open `https://<name>.onrender.com/health` in a browser. `"ok": true` means the database tables are ready. Otherwise `"problem"` says what to fix (wrong `DATABASE_URL`, paused Supabase project, missing `WORKER_SECRET`); fix the setting in Render and it retries by itself every 30 seconds.
+6. Copy its address (`https://<name>.onrender.com`) for Vercel's `WORKER_WAKE_URL` (next step).
+7. Keep it awake and run scheduled publishing: at **cron-job.org** (free) create a job:
+   - URL `https://<name>.onrender.com/tick`, **every 10 minutes**
+   - Advanced > Request method **POST**, header `Authorization` = `Bearer <WORKER_SECRET>`
+
+How it works: after an upload, Vercel calls the worker's `/run`. A sleeping free service takes about a minute to wake, and on waking it processes everything waiting. The free instance is small (512 MB, a fraction of a CPU), so a 20-page PDF takes a minute or two.
+
+Instead of Render, you can run the worker on your own computer while testing: with the local `.env` filled in, `npm run worker` (create the tables first with `npm run db:migrate`). Both can run at once; they share the queue safely.
+
+If the Render deploy itself fails (build or start), open the service's **Logs**, copy the last 30 lines, and send them over.
 
 ### 2. Vercel
 
 1. vercel.com > your project > **Settings > Environment Variables**. Add the Vercel column above, for **Production** and **Preview**.
 2. **Deployments** > newest > **⋯ > Redeploy**. Settings only apply to new deployments.
 
-### 3. Render (worker)
+### 3. Push the latest code
 
-1. render.com > **New > Web Service** > connect GitHub > pick the repository.
-2. **Language: Docker**. **Dockerfile Path: `./Dockerfile.worker`**. **Instance Type: Free**.
-3. **Environment Variables**: the Render column above.
-4. **Advanced > Health Check Path: `/health`**. Create the service and wait for "Live".
-5. Copy its address (`https://<name>.onrender.com`) into Vercel as `WORKER_WAKE_URL`, and redeploy Vercel.
-6. Keep it awake and run scheduled publishing: at **cron-job.org** (free) create a job:
-   - URL `https://<name>.onrender.com/tick`, **every 10 minutes**
-   - Advanced > Request method **POST**, header `Authorization` = `Bearer <WORKER_SECRET>`
-
-How it works: after an upload, Vercel calls the worker's `/run`. A sleeping free service takes about a minute to wake, and on waking it processes everything waiting. The free instance is small (512 MB, a fraction of a CPU), so a 20-page PDF takes a minute or two.
-
-Instead of Render, you can run the worker on your own computer while testing: with the local `.env` filled in, `npm run worker`. Both can run at once; they share the queue safely.
+Render and Vercel build what is on GitHub's `main`. After pulling new changes here, push them; both redeploy by themselves.
 
 ### 4. Email (optional)
 
