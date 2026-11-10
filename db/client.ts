@@ -1,5 +1,5 @@
 import path from "node:path";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -13,7 +13,7 @@ import * as schema from "./schema";
  *
  *  - DATABASE_URL set (Supabase, Cloud SQL, RDS, any Postgres): postgres.js connection pool.
  *    The website and the worker are separate processes sharing the database.
- *  - Not set: embedded Postgres (PGlite, WebAssembly) in data/pglite, so local development
+ *  - Not set: embedded Postgres (PGlite, WebAssembly) in data/local-db, so local development
  *    needs nothing installed. PGlite belongs to ONE process, so in this mode the worker runs
  *    inside the Next.js server (instrumentation.ts) instead of as its own process.
  *    PGLITE_DIR="memory://" keeps it in memory (tests).
@@ -29,7 +29,7 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export type Executor = Db;
 
 export const DATABASE_URL = process.env.DATABASE_URL;
-export const PGLITE_DIR = process.env.PGLITE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "pglite");
+export const PGLITE_DIR = process.env.PGLITE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "local-db");
 /** Where the data lives, for log lines (never prints a password). */
 export const DB_LABEL = DATABASE_URL ? DATABASE_URL.replace(/\/\/[^@]*@/, "//***@") : `embedded ${PGLITE_DIR}`;
 
@@ -49,22 +49,83 @@ function createHandles(): Handles {
     return { db: drizzlePostgres(client, { schema }) as unknown as Db, close: () => client.end({ timeout: 5 }) };
   }
 
-  if (!PGLITE_DIR.startsWith("memory://")) mkdirSync(PGLITE_DIR, { recursive: true });
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    // next build runs several worker processes; opening one embedded database from all of them
+    // corrupts it. Pages must not query the database while building.
+    throw new Error("The embedded database is not opened during `next build`. Set DATABASE_URL to build against Postgres.");
+  }
+  if (PGLITE_DIR.startsWith("memory://")) {
+    const client = new PGlite(PGLITE_DIR);
+    return { db: drizzlePglite(client, { schema }) as unknown as Db, close: () => client.close() };
+  }
+  mkdirSync(PGLITE_DIR, { recursive: true });
+  const release = lockEmbeddedDb();
   const client = new PGlite(PGLITE_DIR);
-  return { db: drizzlePglite(client, { schema }) as unknown as Db, close: () => client.close() };
+  return {
+    db: drizzlePglite(client, { schema }) as unknown as Db,
+    close: async () => {
+      await client.close();
+      release();
+    },
+  };
 }
 
-// One client per process, kept across Next.js hot reloads in development.
-const globalForDb = globalThis as unknown as { __dbHandles?: Handles };
-const handles = globalForDb.__dbHandles ?? createHandles();
-globalForDb.__dbHandles = handles;
+/**
+ * The embedded database belongs to one process at a time; a second process writing to the
+ * same folder corrupts it. A lock file next to the folder records the owner's process id, and
+ * another process refuses to open the database while that process is alive.
+ */
+function lockEmbeddedDb(): () => void {
+  const lockFile = `${PGLITE_DIR}.lock`;
+  if (existsSync(lockFile)) {
+    const owner = Number(readFileSync(lockFile, "utf8").trim());
+    if (owner && owner !== process.pid && isAlive(owner)) {
+      throw new Error(
+        `The local database (${PGLITE_DIR}) is open in another process (pid ${owner}), probably another \`npm run dev\`. ` +
+          `Stop that process first; two processes using it at once corrupt it.`,
+      );
+    }
+  }
+  writeFileSync(lockFile, String(process.pid));
+  const release = () => {
+    try {
+      if (readFileSync(lockFile, "utf8").trim() === String(process.pid)) unlinkSync(lockFile);
+    } catch {
+      // already gone
+    }
+  };
+  process.once("exit", release);
+  return release;
+}
 
-export const db: Db = handles.db;
+function isAlive(pid: number) {
+  try {
+    process.kill(pid, 0); // signal 0 only checks that the process exists
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+// One client per process, kept across Next.js hot reloads in development. Opened on first use,
+// so importing this module (e.g. while Next.js collects page data) never opens a database.
+const globalForDb = globalThis as unknown as { __dbHandles?: Handles };
+const handles = () => (globalForDb.__dbHandles ??= createHandles());
+
+export const db: Db = new Proxy({} as Db, {
+  get(_target, prop) {
+    const real = handles().db;
+    const value = Reflect.get(real, prop, real) as unknown;
+    return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(real) : value;
+  },
+});
 
 /** Closes the connection (scripts and tests). */
 export async function closeDb() {
-  await handles.close();
+  const open = globalForDb.__dbHandles;
+  if (!open) return;
   delete globalForDb.__dbHandles;
+  await open.close();
 }
 
 /** Rows of a raw `db.execute(sql)` (postgres.js returns an array, PGlite an object with rows). */
