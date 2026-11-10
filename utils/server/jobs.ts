@@ -35,7 +35,7 @@ export async function wakeWorker() {
     const res = await fetch(`${url.replace(/\/+$/, "")}/run`, {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.WORKER_SECRET ?? ""}` },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(2500), // a sleeping free host may take a minute to boot; the boot drains the queue anyway
     });
     if (!res.ok) console.error(`[jobs] waking the worker failed: ${res.status}`);
   } catch (err) {

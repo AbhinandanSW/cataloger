@@ -1,18 +1,19 @@
 import { putFile } from "./storage";
 
 /**
- * Outgoing email.
- *  - RESEND_API_KEY set: sent with Resend (https://resend.com) from MAIL_FROM,
- *    e.g. "Flipbook Studio <no-reply@yourdomain.com>" (the domain must be verified in Resend).
- *  - Otherwise (development): nothing is sent; each message is printed in the server console
+ * Outgoing email, sent by the first one configured:
+ *  - SMTP_HOST (+ SMTP_PORT, SMTP_USER, SMTP_PASS): any SMTP server. For testing without a
+ *    domain, a Gmail account with an app password works (smtp.gmail.com, 465, about 500 a day).
+ *  - RESEND_API_KEY: Resend's API. Needs a verified domain to send to anyone but yourself.
+ *  - Neither (development): nothing is sent; each message is printed in the server console
  *    and saved to outbox/ in storage so you can open the links.
- * SERVER ONLY.
+ * MAIL_FROM is the sender, e.g. "Flipbook Studio <you@gmail.com>". SERVER ONLY.
  */
 export type Mail = { to: string; subject: string; text: string };
 
 export async function sendMail(mail: Mail): Promise<void> {
-  const key = process.env.RESEND_API_KEY;
-  if (key) return sendWithResend(key, mail);
+  if (process.env.SMTP_HOST) return sendWithSmtp(mail);
+  if (process.env.RESEND_API_KEY) return sendWithResend(process.env.RESEND_API_KEY, mail);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const file = `To: ${mail.to}\nSubject: ${mail.subject}\nDate: ${new Date().toUTCString()}\n\n${mail.text}`;
@@ -20,13 +21,35 @@ export async function sendMail(mail: Mail): Promise<void> {
   if (process.env.NODE_ENV !== "test") console.log(`[mail] to ${mail.to}: ${mail.subject}\n${mail.text}`);
 }
 
+function sender() {
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+  if (!from) throw new Error("Set MAIL_FROM to send email");
+  return from;
+}
+
+type Transport = { sendMail: (m: { from: string; to: string; subject: string; text: string }) => Promise<unknown> };
+const globalForMail = globalThis as unknown as { __smtp?: Transport };
+
+async function sendWithSmtp(mail: Mail) {
+  if (!globalForMail.__smtp) {
+    const { createTransport } = await import("nodemailer");
+    const port = Number(process.env.SMTP_PORT ?? 465);
+    globalForMail.__smtp = createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure: port === 465, // 587 upgrades with STARTTLS
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS ?? "" } : undefined,
+      connectionTimeout: 10_000,
+    });
+  }
+  await globalForMail.__smtp.sendMail({ from: sender(), to: mail.to, subject: mail.subject, text: mail.text });
+}
+
 async function sendWithResend(key: string, mail: Mail) {
-  const from = process.env.MAIL_FROM;
-  if (!from) throw new Error("RESEND_API_KEY is set but MAIL_FROM is missing");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text }),
+    body: JSON.stringify({ from: sender(), to: [mail.to], subject: mail.subject, text: mail.text }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {

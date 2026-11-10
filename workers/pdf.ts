@@ -301,7 +301,7 @@ async function convert(
 function pageWorkerFile(): URL {
   const here = import.meta.url.startsWith("file:") ? path.dirname(fileURLToPath(import.meta.url)) : null;
   const own = here ? path.join(here, "pdfPageWorker.ts") : null;
-  return pathToFileURL(own && existsSync(own) ? own : path.join(process.cwd(), "workers", "pdfPageWorker.ts"));
+  return pathToFileURL(own && existsSync(own) ? own : path.join(/*turbopackIgnore: true*/ process.cwd(), "workers", "pdfPageWorker.ts"));
 }
 
 /**

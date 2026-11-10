@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   // mupdf and PGlite ship WebAssembly + data files; keep them out of the server bundle.
   // (sharp is already on Next's default external list.)
   serverExternalPackages: ["mupdf", "@electric-sql/pglite"],
+  // Local data and dev-only folders never belong in a deployed function.
+  outputFileTracingExcludes: {
+    "*": ["data/**", "storage/**", "tests/**", "docs/**", "cloudflare/**", ".bench/**", "workers/worker.env"],
+  },
   // Entry point. Later: send signed-in users to their last workspace instead.
   redirects() {
     return [{ source: "/", destination: "/login", permanent: false }];
