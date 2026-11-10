@@ -1,0 +1,139 @@
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0d1210;
+  color: #e6efe9;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #1f2a24;
+  background: #111814;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.back {
+  color: #9fd5b4;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.name {
+  font-size: 14px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.16);
+  color: #facc15;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.seg {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid #2a3a31;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.seg button,
+.tool {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #c9d8cf;
+  font: 600 12.5px var(--font-body);
+  cursor: pointer;
+}
+
+.seg button + button {
+  border-left: 1px solid #2a3a31;
+}
+
+.seg button[aria-pressed="true"] {
+  background: #15803d;
+  color: #fff;
+}
+
+.tool {
+  border: 1px solid #2a3a31;
+  border-radius: 8px;
+}
+
+.tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tool[aria-pressed="true"] {
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+.size {
+  color: #7d8f85;
+  font-variant-numeric: tabular-nums;
+}
+
+.open {
+  color: #86efac;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.device {
+  /* Centred by translate so a frame larger than the stage still scales around the middle. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 12px;
+  border-radius: 18px;
+  background: #222b26;
+  box-shadow:
+    0 0 0 1px #34433a,
+    0 30px 80px rgba(0, 0, 0, 0.5);
+  transform-origin: center;
+}
+
+.device iframe {
+  display: block;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.desktop {
+  border-radius: 10px;
+}
+
+.phone {
+  border-radius: 40px;
+}
+
+.phone iframe {
+  border-radius: 28px;
+}
+
+.tablet {
+  border-radius: 28px;
+}
+
+.tablet iframe {
+  border-radius: 14px;
+}

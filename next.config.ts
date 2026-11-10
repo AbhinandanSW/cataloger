@@ -1,19 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
   cacheComponents: true,
   partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+  // mupdf and PGlite ship WebAssembly + data files; keep them out of the server bundle.
+  // (sharp is already on Next's default external list.)
+  serverExternalPackages: ["mupdf", "@electric-sql/pglite"],
+  // Entry point. Later: send signed-in users to their last workspace instead.
+  redirects() {
+    return [{ source: "/", destination: "/login", permanent: false }];
   },
 };
 

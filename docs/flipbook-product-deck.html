@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipbook Studio Product Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout idea: a 1600×900 slide stage scaled to the window; product screens drawn as small working mock-ups inside the slides. */
+:root {
+  --ink: #10241a;
+  --paper: #f3f6f2;
+  --card: #fcfdfb;
+  --line: #d8e2da;
+  --muted: #5b6b61;
+  --accent: #15803d;
+  --accent-soft: #e2f1e7;
+  --accent-ink: #f4fbf6;
+  --warn: #9a5b0b;
+  --warn-soft: #f8ecd9;
+  --link: #1d5fbf;
+  --link-soft: #e3ecfa;
+  --editor: #0e1512;
+  --editor-2: #16201b;
+  --editor-line: #26332c;
+  --editor-ink: #dbe8df;
+  --display: "Sora", "Segoe UI", Arial, sans-serif;
+  --body: "Figtree", "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #0b130f; color: var(--ink); font-family: var(--body); overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #7fd3a0; outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--display); text-wrap: balance; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- stage ---------- */
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.viewport { position: relative; flex: 1; overflow: hidden; }
+.frame { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; display: none; }
+.frame.on { display: block; }
+.slide { position: relative; width: 1600px; height: 900px; background: var(--paper); overflow: hidden; padding: 84px 96px 92px; display: flex; flex-direction: column; gap: 32px; }
+.slide.dark { background: var(--ink); color: #eef6f0; }
+.slide.green { background: var(--accent); color: var(--accent-ink); }
+.chapter { position: absolute; left: 96px; top: 34px; font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.dark .chapter { color: #7fd3a0; }
+.foot { position: absolute; left: 96px; right: 96px; bottom: 30px; display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); }
+.dark .foot { color: #9fbcaa; }
+.green .foot { color: #cdeed8; }
+.slide h2 { font-size: 46px; line-height: 1.12; font-weight: 600; max-width: 1200px; }
+.lead { font-size: 21px; line-height: 1.5; color: var(--muted); max-width: 900px; }
+.dark .lead { color: #bfd8c9; }
+
+/* ---------- controls ---------- */
+.bar { height: 56px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #0b130f; color: #cfe3d6; font-size: 14px; }
+.bar button { height: 36px; min-width: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2b3a31; background: #14201a; color: #e5f1e9; }
+.bar button:hover { border-color: #3f6b50; }
+.progress { flex: 1; height: 4px; border-radius: 4px; background: #22302a; overflow: hidden; }
+.progress i { display: block; height: 100%; background: #4fbf7c; width: 0; transition: width 0.25s; }
+.count { min-width: 64px; text-align: center; }
+.title-now { max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #9fbcaa; }
+@media (max-width: 700px) { .title-now { display: none; } .bar { gap: 8px; } }
+
+/* overview grid */
+.viewport.grid { overflow-y: auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; align-content: start; }
+.viewport.grid .frame { position: relative; display: block; transform: none !important; width: auto; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; outline: 1px solid #22302a; cursor: pointer; }
+.viewport.grid .frame.current { outline: 3px solid #4fbf7c; }
+.viewport.grid .frame .slide { transform-origin: 0 0; position: absolute; left: 0; top: 0; pointer-events: none; }
+.viewport.grid .frame::after { content: attr(data-n); position: absolute; right: 8px; bottom: 6px; font: 600 13px var(--body); color: #fff; background: rgba(16,36,26,.75); padding: 2px 8px; border-radius: 6px; }
+
+/* ---------- shared pieces ---------- */
+.row { display: flex; gap: 24px; }
+.col { display: flex; flex-direction: column; gap: 16px; }
+.cards { display: grid; gap: 20px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px 28px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.25; }
+.card p, .card li { font-size: 19px; line-height: 1.5; color: var(--muted); }
+.card ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.pill.live { background: var(--accent-soft); color: var(--accent); }
+.pill.draft { background: #e9ece9; color: #4e5a53; }
+.pill.sched { background: var(--warn-soft); color: var(--warn); }
+.pill.link { background: var(--link-soft); color: var(--link); }
+.big { font-family: var(--display); font-size: 58px; font-weight: 600; color: var(--accent); line-height: 1.05; }
+.note { font-size: 19px; line-height: 1.5; color: var(--muted); }
+.demo-label { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 6px; }
+.btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; font-size: 16px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:hover { border-color: var(--accent); }
+.arrow { flex: none; align-self: center; width: 34px; height: 20px; }
+
+/* ---------- mock browser window ---------- */
+.win { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 50px rgba(16,36,26,.12); display: flex; flex-direction: column; }
+.win-top { height: 34px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #eef2ee; border-bottom: 1px solid var(--line); }
+.win-top i { width: 10px; height: 10px; border-radius: 50%; background: #c9d3cc; }
+.win-top span { margin-left: 10px; font-size: 12px; color: var(--muted); background: #fff; border-radius: 6px; padding: 3px 10px; }
+.win-body { flex: 1; display: flex; min-height: 0; position: relative; }
+
+/* studio mock */
+.st-side { width: 210px; flex: none; background: #f7faf7; border-right: 1px solid var(--line); padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.st-ws { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 8px; }
+.st-ws b { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.st-nav { padding: 7px 9px; border-radius: 8px; color: var(--ink); }
+.st-nav.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.st-sec { margin-top: 10px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.st-main { flex: 1; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.st-head { display: flex; align-items: center; justify-content: space-between; }
+.st-head h4 { margin: 0; font: 600 20px var(--display); }
+.st-chips { display: flex; gap: 6px; }
+.st-chips span { font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+.st-chips span.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.st-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.pub { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.pub .cv { height: 104px; display: grid; place-items: center; background: #edf2ee; }
+.pub .cv i { width: 62px; height: 84px; display: block; border-radius: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+.pub .meta { padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+.pub .meta b { font-size: 13px; }
+
+/* editor mock */
+.ed { background: var(--editor); color: var(--editor-ink); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+.ed-top { height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--editor-line); font-size: 13px; }
+.ed-top .sp { flex: 1; }
+.ed-top .b { padding: 5px 10px; border-radius: 7px; border: 1px solid var(--editor-line); }
+.ed-top .b.pr { background: #22c55e; color: #062012; border-color: #22c55e; font-weight: 700; }
+.ed-body { flex: 1; display: flex; min-height: 0; }
+.ed-tools { width: 70px; border-right: 1px solid var(--editor-line); padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; text-align: center; }
+.ed-tools span { padding: 7px 2px; border-radius: 7px; color: #a9bdb1; }
+.ed-tools span.on { background: #1d3a29; color: #7fe0a5; }
+.ed-stage { flex: 1; display: grid; place-items: center; background: #0a100d; background-image: radial-gradient(#1b2620 1px, transparent 1px); background-size: 16px 16px; }
+.ed-props { width: 250px; border-left: 1px solid var(--editor-line); padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.ed-props h5 { margin: 0; font: 600 15px var(--display); }
+.ed-field { display: flex; flex-direction: column; gap: 5px; color: #9fb5a8; font-size: 12px; }
+.ed-field div { background: var(--editor-2); border: 1px solid var(--editor-line); border-radius: 7px; padding: 7px 9px; color: var(--editor-ink); font-size: 13px; }
+.chip-p { display: flex; align-items: center; gap: 8px; background: var(--editor-2); border: 1px solid var(--editor-line); border-radius: 8px; padding: 6px; }
+.chip-p i { width: 26px; height: 26px; border-radius: 6px; flex: none; }
+.chip-p b { font-size: 12.5px; display: block; }
+.chip-p small { font-size: 11px; color: #8fa699; }
+
+/* a catalog page drawn in CSS */
+.cpage { position: relative; background: #fff; box-shadow: 0 6px 22px rgba(0,0,0,.3); overflow: hidden; color: #1b2a22; }
+.cpage .ph { position: absolute; border-radius: 3px; }
+.cpage .tx { position: absolute; font-size: 11px; line-height: 1.3; }
+.cpage .tt { position: absolute; font: 700 18px var(--display); }
+.hs { position: absolute; border: 2px solid #22c55e; background: rgba(34,197,94,.14); border-radius: 4px; }
+.hs.sel { border-color: #86efac; box-shadow: 0 0 0 2px rgba(134,239,172,.35); }
+.hs em { position: absolute; left: -2px; top: -20px; font: 700 10.5px var(--body); font-style: normal; background: #22c55e; color: #052012; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+.hs.lk { border-color: #6aa7ff; background: rgba(106,167,255,.16); }
+.hs.lk em { background: #6aa7ff; color: #04162f; }
+
+/* swatches used as product photos */
+.sw-kettle { background: linear-gradient(140deg, #d7c4a3, #9c7a54); }
+.sw-mug { background: linear-gradient(140deg, #c9d6dd, #6d8794); }
+.sw-board { background: linear-gradient(140deg, #e3c48f, #a8783a); }
+.sw-sofa { background: linear-gradient(140deg, #9fb59a, #4f6b4a); }
+.sw-lamp { background: linear-gradient(140deg, #f0dca8, #c4973d); }
+.sw-rug { background: linear-gradient(140deg, #d9b7a4, #8f5b45); }
+.sw-cover { background: linear-gradient(160deg, #2f6b46, #10241a); }
+
+/* ---------- flipbook demo ---------- */
+.fb { flex: 1; display: flex; background: #eef2ee; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; position: relative; min-height: 0; }
+.fb-rail { width: 76px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; }
+.fb-rail button { width: 60px; padding: 8px 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fb-rail button svg { width: 22px; height: 22px; }
+.fb-rail button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.fb-panel { width: 230px; background: #fff; border-right: 1px solid var(--line); padding: 16px; display: none; flex-direction: column; gap: 6px; font-size: 15px; }
+.fb-panel.open { display: flex; }
+.fb-panel h4 { margin: 0 0 6px; font: 600 16px var(--display); }
+.fb-panel button { text-align: left; border: 0; background: transparent; padding: 8px; border-radius: 8px; display: flex; justify-content: space-between; color: var(--ink); }
+.fb-panel button:hover, .fb-panel button.here { background: var(--accent-soft); color: var(--accent); }
+.fb-stage { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0; position: relative; }
+.fb-spread { display: flex; transition: opacity .25s, transform .25s; }
+.fb-spread.turn { opacity: 0; transform: translateX(-24px); }
+.fb-page { width: 300px; height: 424px; }
+.fb-nav { position: absolute; top: 50%; margin-top: -24px; width: 44px; height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 22px; color: var(--ink); }
+.fb-nav:disabled { opacity: .35; cursor: default; }
+.fb-prev { left: 18px; } .fb-next { right: 18px; }
+.dot { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; box-shadow: 0 0 0 0 rgba(21,128,61,.5); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(21,128,61,.55); } 70% { box-shadow: 0 0 0 12px rgba(21,128,61,0); } 100% { box-shadow: 0 0 0 0 rgba(21,128,61,0); } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } .fb-spread { transition: none; } }
+.fb-product { position: absolute; right: 0; top: 0; bottom: 0; width: 320px; background: #fff; border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: -10px 0 30px rgba(16,36,26,.12); transform: translateX(110%); transition: transform .25s; }
+.fb-product.open { transform: none; }
+.fb-product .img { height: 170px; border-radius: 12px; }
+.fb-product h4 { margin: 0; font: 600 20px var(--display); }
+.fb-product .price { display: flex; align-items: baseline; gap: 10px; font-size: 22px; font-weight: 700; }
+.fb-product .price s { font-size: 16px; color: var(--muted); font-weight: 500; }
+.fb-product .close { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.fb-saved { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 14px; padding: 8px 14px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.fb-saved.show { opacity: 1; }
+
+/* ---------- auto hotspot demo ---------- */
+.ah-page { width: 420px; height: 560px; }
+.ah-log { display: flex; flex-direction: column; gap: 10px; }
+.ah-log li { list-style: none; display: flex; align-items: center; gap: 10px; font-size: 18px; opacity: .35; transition: opacity .3s; }
+.ah-log li.done { opacity: 1; }
+.ah-log { padding: 0; margin: 0; }
+.hs.pop { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- page manager demo ---------- */
+.pm { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 22px; padding: 22px; background: #f7faf7; border: 1px solid var(--line); border-radius: 14px; }
+.pm button { position: relative; border: 2px solid transparent; border-radius: 10px; padding: 8px; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
+.pm button:hover { background: #fff; }
+.pm button.sel { border-color: var(--accent); background: var(--accent-soft); }
+.pm button .th { width: 92px; height: 124px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); position: relative; }
+.pm button .th i { position: absolute; left: 12px; right: 12px; top: 24px; height: 58px; border-radius: 3px; }
+.pm button .th u { position: absolute; left: 12px; top: 9px; width: 46px; height: 7px; background: #c7d2ca; text-decoration: none; }
+.pm button .ck { position: absolute; left: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; display: none; place-items: center; }
+.pm button.sel .ck { display: grid; }
+.pm small { color: var(--warn); font-weight: 600; }
+
+/* ---------- misc mocks ---------- */
+.tbl { width: 100%; border-collapse: collapse; font-size: 18px; }
+.tbl th { text-align: left; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+.tbl td.r, .tbl th.r { text-align: right; }
+.mini-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mini-tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.mini-tbl td { padding: 7px 8px; border-bottom: 1px solid #edf1ee; }
+.phone { width: 250px; height: 500px; border-radius: 36px; background: #0d1511; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.3); flex: none; }
+.phone-in { width: 100%; height: 100%; border-radius: 26px; overflow: hidden; background: #eef2ee; display: flex; flex-direction: column; }
+.phone-top { height: 40px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; border-bottom: 1px solid var(--line); }
+.phone-bot { height: 44px; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: space-around; align-items: center; font-size: 10px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.kpi small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.kpi b { font: 600 26px var(--display); }
+.layer { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.layer h3 { font: 600 21px var(--display); }
+.layer p { font-size: 17px; color: var(--muted); line-height: 1.45; }
+.layer.core { border: 2px solid var(--accent); background: #edf7f0; }
+.down { align-self: center; width: 22px; height: 30px; }
+.step { flex: 1; display: flex; flex-direction: column; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.step b { font: 600 15px var(--display); color: var(--accent); }
+.step h3 { font: 600 21px var(--display); }
+.step p { font-size: 16.5px; line-height: 1.45; color: var(--muted); }
+.phase { flex: 1; display: flex; flex-direction: column; gap: 10px; border-radius: 16px; padding: 22px; background: var(--card); border: 1px solid var(--line); position: relative; }
+.phase .n { font: 600 15px var(--display); color: var(--accent); }
+.phase h3 { font: 600 24px var(--display); }
+.phase ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 17.5px; line-height: 1.45; color: var(--muted); }
+.track { position: relative; height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--accent) 0 26%, #9fd2b0 26% 52%, #cfe7d7 52% 78%, #e3ece6 78%); }
+.chat { display: flex; flex-direction: column; gap: 10px; padding: 14px; font-size: 14px; }
+.msg { max-width: 85%; padding: 10px 12px; border-radius: 12px; line-height: 1.45; }
+.msg.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.msg.ai { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.mini-prod { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; }
+.mini-prod i { width: 44px; height: 44px; border-radius: 8px; flex: none; }
+.mini-prod b { display: block; font-size: 13.5px; }
+.mini-prod small { color: var(--muted); font-size: 12.5px; }
+.calc { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.calc label { display: flex; flex-direction: column; gap: 8px; font-size: 17px; font-weight: 600; }
+.calc input[type="range"] { width: 100%; accent-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 8px 14px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.total { font: 600 52px var(--display); color: var(--accent); }
+.status td:nth-child(2) { font-weight: 700; white-space: nowrap; }
+.s-built { color: var(--accent); }
+.s-prog { color: var(--warn); }
+.s-not { color: #6b5a8a; }
+.s-plan { color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="app">
+<div class="viewport" id="viewport" aria-live="polite">
+
+<!-- ============ 1. COVER ============ -->
+<div class="frame" data-title="Flipbook Studio">
+<section class="slide dark" style="justify-content:center;gap:28px">
+  <p class="chapter">Product overview · November 2026</p>
+  <div class="row" style="align-items:center;gap:56px">
+    <div class="col" style="flex:1;gap:26px">
+      <h1 style="font-size:92px;line-height:1.02;font-weight:700">Flipbook Studio</h1>
+      <p class="lead" style="font-size:26px;max-width:640px">Turn PDF catalogs into shoppable, measurable flipbooks, for brands and the agencies that run them.</p>
+      <p style="font-size:17px;color:#9fbcaa">Use ← → or the buttons below. Press G for all slides.</p>
+    </div>
+    <div style="position:relative;width:640px;height:440px">
+      <div class="win" style="position:absolute;left:0;top:20px;width:560px;height:360px">
+        <div class="win-top"><i></i><i></i><i></i><span>flipbook.studio/v/northwind/spring-2026</span></div>
+        <div class="win-body" style="background:#eef2ee;align-items:center;justify-content:center">
+          <div class="cpage" style="width:180px;height:254px">
+            <div class="ph sw-cover" style="inset:0"></div>
+            <p class="tt" style="left:16px;top:18px;color:#e9f6ee;font-size:16px">Northwind Home</p>
+            <p class="tx" style="left:16px;bottom:16px;color:#cfe7d6">Spring 2026</p>
+          </div>
+          <div class="cpage" style="width:180px;height:254px">
+            <div class="ph sw-kettle" style="left:14px;top:40px;width:152px;height:110px"></div>
+            <p class="tt" style="left:14px;top:12px;font-size:13px">Kitchen</p>
+            <p class="tx" style="left:14px;top:158px">Pour-over kettle · KT-2041</p>
+            <span class="dot" style="left:92px;top:96px;position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;font-size:13px;display:grid;place-items:center">+</span>
+          </div>
+        </div>
+      </div>
+      <div class="phone" style="position:absolute;right:0;top:0;width:190px;height:390px;padding:9px;border-radius:30px">
+        <div class="phone-in" style="border-radius:22px">
+          <div class="phone-top"><b>Northwind</b><span>4 / 8</span></div>
+          <div style="flex:1;display:grid;place-items:center">
+            <div class="cpage" style="width:140px;height:198px">
+              <div class="ph sw-sofa" style="left:10px;top:28px;width:120px;height:90px"></div>
+              <p class="tx" style="left:10px;top:124px">Linen sofa · SF-3300</p>
+              <p class="tx" style="left:10px;top:140px;font-weight:700">₹28,900</p>
+            </div>
+          </div>
+          <div class="phone-bot"><span>Contents</span><span>Pages</span><span>Saved</span><span>Share</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 2. WHY ============ -->
+<div class="frame" data-title="Why it matters">
+<section class="slide">
+  <p class="chapter">Why it matters</p>
+  <h2>Catalogs are still PDFs. Shoppers expect to tap, buy and come back.</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr);margin-top:12px">
+    <div class="card"><span class="big" style="font-size:44px">01</span><h3>Static pages</h3><p>A PDF can’t show today’s price, stock or a buy button, so readers leave to search the shop.</p></div>
+    <div class="card"><span class="big" style="font-size:44px">02</span><h3>Manual linking</h3><p>Teams add links and product areas page by page, and redo the work for every new edition.</p></div>
+    <div class="card"><span class="big" style="font-size:44px">03</span><h3>No insight</h3><p>Brands can’t see which pages, products or links readers actually use, so the next catalog is guesswork.</p></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 3. HOW IT WORKS ============ -->
+<div class="frame" data-title="How it works">
+<section class="slide">
+  <p class="chapter">What it does</p>
+  <h2>From PDF to shoppable catalog in four steps</h2>
+  <div class="row" style="align-items:stretch;gap:12px;margin-top:8px">
+    <div class="step"><b>1</b><h3>Upload a PDF</h3><p>Pages become fast images in four sizes; the text becomes searchable.</p></div>
+    <svg class="arrow" viewBox="0 0 34 20" aria-hidden="true"><path d="M0 10h26M20 3l9 7-9 7" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="step"><b>2</b><h3>Hotspots appear</h3><p>Links, web addresses and products from your feed are found automatically.</p></div>
+    <svg class="arrow" viewBox="0 0 34 20" aria-hidden="true"><path d="M0 10h26M20 3l9 7-9 7" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="step"><b>3</b><h3>Edit and publish</h3><p>Fine-tune in the editor, then publish a version readers can trust.</p></div>
+    <svg class="arrow" viewBox="0 0 34 20" aria-hidden="true"><path d="M0 10h26M20 3l9 7-9 7" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="step"><b>4</b><h3>Read, shop, measure</h3><p>Readers browse on any device and open products; you see what they use.</p></div>
+  </div>
+  <p class="note">Every step is live in the product today. The next slides show each one, with small working demos.</p>
+</section>
+</div>
+
+<!-- ============ 4. WHO ============ -->
+<div class="frame" data-title="Who it’s for">
+<section class="slide">
+  <p class="chapter">Who it’s for</p>
+  <h2>Built for brands, the agencies that serve them, and their sales teams</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><span class="tag">Brands and retailers</span><h3>Catalogs that sell</h3><p>Weekly leaflets, seasonal catalogs and lookbooks that link straight to the shop, with live prices.</p></div>
+    <div class="card"><span class="tag">Agencies</span><h3>Many brands, one team</h3><p>Each client brand in its own workspace, with its own feeds, settings and people.</p></div>
+    <div class="card"><span class="tag">Sales and showrooms</span><h3>Share anywhere</h3><p>Share a link, embed on any site and, next, read offline on a tablet at a trade show.</p></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 5. STUDIO ============ -->
+<div class="frame" data-title="Studio">
+<section class="slide">
+  <p class="chapter">Built today · Studio</p>
+  <div class="row" style="gap:40px;flex:1;min-height:0">
+    <div class="col" style="width:420px;flex:none;gap:18px">
+      <h2 style="font-size:42px">One place for every catalog</h2>
+      <div class="card" style="padding:20px 24px"><ul>
+        <li>Workspaces per brand or client</li>
+        <li>Nested folders and status filters</li>
+        <li>Roles: owner, admin, editor, viewer</li>
+        <li>Upload a PDF up to 300 MB</li>
+        <li>Draft, unlisted, live, archived, scheduled</li>
+        <li>Account settings and password reset</li>
+      </ul></div>
+    </div>
+    <div class="win" style="flex:1;height:640px">
+      <div class="win-top"><i></i><i></i><i></i><span>Studio · Northwind Home</span></div>
+      <div class="win-body">
+        <div class="st-side">
+          <div class="st-ws"><b>N</b><div><strong style="font-size:13px">Northwind Home</strong><br><span style="color:var(--muted);font-size:11px">Owner</span></div></div>
+          <div class="st-nav on">Publications</div><div class="st-nav">Products</div><div class="st-nav">Analytics</div><div class="st-nav">Media</div><div class="st-nav">Settings</div>
+          <div class="st-sec">Folders</div>
+          <div class="st-nav">Catalogs 2026</div><div class="st-nav" style="padding-left:22px">Spring</div><div class="st-nav" style="padding-left:22px">Autumn</div><div class="st-nav">Weekly leaflets</div><div class="st-nav">Brand books</div>
+        </div>
+        <div class="st-main">
+          <div class="st-head"><h4>All publications</h4><span class="btn primary" style="height:32px;display:inline-flex;align-items:center;font-size:13px">+ Upload PDF</span></div>
+          <div class="st-chips"><span class="on">All 6</span><span>Draft 1</span><span>Unlisted 1</span><span>Live 3</span><span>Scheduled 1</span></div>
+          <div class="st-grid">
+            <div class="pub"><div class="cv"><i class="sw-cover"></i></div><div class="meta"><b>Spring catalog 2026</b><span class="pill live">Live</span><span style="color:var(--muted)">8 pages · edited 2 h ago</span></div></div>
+            <div class="pub"><div class="cv"><i class="sw-board"></i></div><div class="meta"><b>Autumn catalog 2026</b><span class="pill live">Live</span><span style="color:var(--muted)">64 pages · 3 d ago</span></div></div>
+            <div class="pub"><div class="cv"><i class="sw-lamp"></i></div><div class="meta"><b>Weekly leaflet W46</b><span class="pill sched">Goes live Mon 09:00</span><span style="color:var(--muted)">12 pages</span></div></div>
+            <div class="pub"><div class="cv"><i class="sw-mug"></i></div><div class="meta"><b>Kitchen lookbook</b><span class="pill draft">Draft</span><span style="color:var(--muted)">Converting 18 of 40</span></div></div>
+            <div class="pub"><div class="cv"><i class="sw-sofa"></i></div><div class="meta"><b>Living room 2026</b><span class="pill live">Live</span><span style="color:var(--muted)">32 pages · 1 w ago</span></div></div>
+            <div class="pub"><div class="cv"><i class="sw-rug"></i></div><div class="meta"><b>Dealer price list</b><span class="pill link">Unlisted · password</span><span style="color:var(--muted)">20 pages</span></div></div>
+            <div class="pub"><div class="cv"><i class="sw-kettle"></i></div><div class="meta"><b>Brand book</b><span class="pill draft">Draft</span><span style="color:var(--muted)">16 pages</span></div></div>
+            <div class="pub"><div class="cv" style="border:2px dashed var(--line);background:#fafcfa"><span style="font-size:12px;color:var(--muted)">Drop a PDF here</span></div><div class="meta"><b>New publication</b><span style="color:var(--muted)">Auto hotspots on</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="demo-label" style="top:auto;bottom:62px;right:96px">Example data</span>
+</section>
+</div>
+
+<!-- ============ 6. EDITOR ============ -->
+<div class="frame" data-title="Editor">
+<section class="slide">
+  <p class="chapter">Built today · Editor</p>
+  <div class="row" style="gap:40px;flex:1;min-height:0">
+    <div class="col" style="width:400px;flex:none;gap:16px">
+      <h2 style="font-size:42px">Eight kinds of hotspot, drawn on the page</h2>
+      <div class="cards" style="grid-template-columns:1fr 1fr;gap:10px">
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Product</h3><p style="font-size:15px">Live price and stock</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Link</h3><p style="font-size:15px">Web, email, phone</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Page jump</h3><p style="font-size:15px">Go to any page</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Video</h3><p style="font-size:15px">YouTube, Vimeo, MP4</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Image</h3><p style="font-size:15px">On page or enlarged</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Slideshow</h3><p style="font-size:15px">Up to 10 images</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">External page</h3><p style="font-size:15px">Form in a lightbox</p></div>
+        <div class="card" style="padding:12px 14px;gap:2px"><h3 style="font-size:17px">Custom action</h3><p style="font-size:15px">Calls your code</p></div>
+      </div>
+      <p class="note" style="font-size:16px">Autosave every second · undo and redo · conflict detection when two people edit · keyboard shortcuts</p>
+    </div>
+    <div class="ed" style="flex:1;height:660px">
+      <div class="ed-top"><b>Spring catalog 2026</b><span class="pill live" style="height:22px">Live</span><span style="color:#7fe0a5">All changes saved</span><span class="sp"></span><span class="b">↶ Undo</span><span class="b">✦ Auto hotspots</span><span class="b">Preview</span><span class="b pr">Publish changes</span></div>
+      <div class="ed-body">
+        <div class="ed-tools"><span class="on">Select</span><span>Product</span><span>Link</span><span>Page jump</span><span>Video</span><span>External</span><span>Custom</span><span>Image</span><span>Slideshow</span></div>
+        <div class="ed-stage">
+          <div style="display:flex">
+            <div class="cpage" style="width:250px;height:354px">
+              <p class="tt" style="left:18px;top:18px">Coffee corner</p>
+              <div class="ph sw-kettle" style="left:18px;top:62px;width:100px;height:100px"></div>
+              <div class="ph sw-mug" style="left:132px;top:62px;width:100px;height:100px"></div>
+              <p class="tx" style="left:18px;top:168px">Pour-over kettle<br>KT-2041</p>
+              <p class="tx" style="left:132px;top:168px">Mug set of four<br>MG-1100</p>
+              <p class="tx" style="left:18px;top:300px">www.northwind.example/coffee</p>
+              <div class="hs sel" style="left:14px;top:58px;width:108px;height:146px"><em>KT-2041 + MG-1100</em></div>
+              <div class="hs" style="left:128px;top:58px;width:108px;height:146px"></div>
+              <div class="hs lk" style="left:14px;top:294px;width:172px;height:22px"><em>Link</em></div>
+            </div>
+            <div class="cpage" style="width:250px;height:354px">
+              <div class="ph sw-board" style="left:18px;top:30px;width:214px;height:150px"></div>
+              <p class="tx" style="left:18px;top:188px">Oak serving board · BR-3300</p>
+              <div class="ph sw-lamp" style="left:18px;top:220px;width:100px;height:100px"></div>
+              <div class="hs" style="left:14px;top:26px;width:222px;height:178px"><em>BR-3300</em></div>
+            </div>
+          </div>
+        </div>
+        <div class="ed-props">
+          <h5>Product hotspot <span style="float:right;color:#8fa699;font:500 12px var(--body)">p.2</span></h5>
+          <div class="ed-field">Products · 2 in one hotspot
+            <span class="chip-p"><i class="sw-kettle"></i><span><b>Pour-over kettle</b><small>KT-2041</small></span></span>
+            <span class="chip-p"><i class="sw-mug"></i><span><b>Mug set of four</b><small>MG-1100</small></span></span>
+          </div>
+          <div class="ed-field">When clicked<div>Show product details ▾</div></div>
+          <div class="ed-field">Marker readers see<div>Pulsing dot ▾</div></div>
+          <div class="ed-field">Label<div>Coffee set</div></div>
+          <p style="color:#8fa699;font-size:12px">Position: x 5.6% · y 16.4% · 43.2 × 41.2%</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 7. AUTO HOTSPOTS DEMO ============ -->
+<div class="frame" data-title="Auto hotspots">
+<section class="slide">
+  <p class="chapter">Built today · Auto hotspots · Try it</p>
+  <div class="row" style="gap:56px;flex:1;align-items:center">
+    <div class="col" style="flex:1;gap:22px">
+      <h2 style="font-size:44px">The PDF links itself</h2>
+      <p class="lead">On upload, or from the editor, Flipbook Studio reads each page and adds hotspots. It never duplicates one, and never changes the ones people drew.</p>
+      <ul class="ah-log" id="ah-log">
+        <li data-k="link"><span class="pill link">Link</span>Links already in the PDF</li>
+        <li data-k="url"><span class="pill link">Web</span>Printed web address: www.northwind.example</li>
+        <li data-k="mail"><span class="pill link">Email</span>Printed email: hello@northwind.example</li>
+        <li data-k="prod"><span class="pill live">Product</span>KT-2041 and MG-1100 matched in the feed, on their photos</li>
+      </ul>
+      <div class="row" style="gap:12px"><button class="btn primary" id="ah-run" type="button">Detect hotspots</button><button class="btn" id="ah-reset" type="button">Reset</button></div>
+      <p class="note" id="ah-sum" style="min-height:28px">Press Detect hotspots to see what happens on upload.</p>
+    </div>
+    <div style="position:relative;padding:24px;background:#e8eee9;border-radius:18px">
+      <span class="demo-label">Demo</span>
+      <div class="cpage ah-page" id="ah-page">
+        <p class="tt" style="left:28px;top:26px;font-size:26px">Coffee corner</p>
+        <div class="ph sw-kettle" style="left:28px;top:84px;width:170px;height:170px"></div>
+        <div class="ph sw-mug" style="left:222px;top:84px;width:170px;height:170px"></div>
+        <p class="tx" style="left:28px;top:262px;font-size:14px">Pour-over kettle<br><b>KT-2041</b> · ₹4,499</p>
+        <p class="tx" style="left:222px;top:262px;font-size:14px">Stoneware mug set<br><b>MG-1100</b> · ₹1,899</p>
+        <p class="tx" style="left:28px;top:360px;font-size:15px;width:360px">Brew better at home. Our pour-over kettle pours slowly and evenly, for a cleaner cup every morning.</p>
+        <p class="tx" style="left:28px;top:452px;font-size:15px">Shop online: <u>www.northwind.example</u></p>
+        <p class="tx" style="left:28px;top:478px;font-size:15px">Questions? hello@northwind.example</p>
+        <div class="ph" style="left:300px;top:500px;width:92px;height:34px;border:1.5px solid #15803d;border-radius:6px;display:grid;place-items:center;font-size:12px;color:#15803d;font-weight:700">Store finder</div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 8. PAGE MANAGER DEMO ============ -->
+<div class="frame" data-title="Page manager">
+<section class="slide">
+  <p class="chapter">Built today · Page manager · Try it</p>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:12px"><h2 style="font-size:44px">Rework a catalog without starting over</h2>
+    <p class="lead">Click pages to select several, then move them together. In the product you drag them, or use Ctrl/⌘ and Shift like a file manager.</p></div>
+  </div>
+  <div class="row" style="gap:10px;align-items:center">
+    <span id="pm-count" style="font-size:17px;color:var(--muted);min-width:170px">10 pages</span>
+    <button class="btn" id="pm-start" type="button">⇤ To start</button>
+    <button class="btn" id="pm-end" type="button">To end ⇥</button>
+    <button class="btn" id="pm-reset" type="button">Reset</button>
+    <span style="flex:1"></span>
+    <span class="pill live">Add pages anywhere</span><span class="pill live">Replace PDF</span><span class="pill live">Contents from PDF bookmarks</span>
+  </div>
+  <div class="pm" id="pm" role="listbox" aria-label="Pages" aria-multiselectable="true"></div>
+  <p class="note">Page jumps, the table of contents and product links follow their pages when they move, and when pages are deleted.</p>
+</section>
+</div>
+
+<!-- ============ 9. FEEDS ============ -->
+<div class="frame" data-title="Products and feeds">
+<section class="slide">
+  <p class="chapter">Built today · Products and feeds</p>
+  <div class="row" style="gap:40px;flex:1">
+    <div class="col" style="width:440px;flex:none;gap:18px">
+      <h2 style="font-size:42px">Prices and stock come from the shop, not the PDF</h2>
+      <div class="card"><h3>Connect a feed</h3><p>CSV, TSV or Google Shopping XML, from a URL or an uploaded file. Columns are mapped once.</p></div>
+      <div class="card"><h3>Keep it fresh</h3><p>Scheduled syncs add, update and retire products. Every run is logged, with row errors.</p></div>
+    </div>
+    <div class="win" style="flex:1;height:620px">
+      <div class="win-top"><i></i><i></i><i></i><span>Studio · Products · Main feed</span></div>
+      <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+        <div class="row" style="gap:12px;align-items:center"><b style="font:600 20px var(--display)">Main feed</b><span class="pill live">Healthy</span><span style="color:var(--muted);font-size:13px">Every hour · last sync 12 min ago · 4,812 products</span></div>
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi"><small>Last run</small><b class="num">+24 / −3</b></div>
+          <div class="kpi"><small>Updated</small><b class="num">318</b></div>
+          <div class="kpi"><small>Row errors</small><b class="num">0</b></div>
+        </div>
+        <table class="mini-tbl"><tr><th>Product</th><th>SKU</th><th>Price</th><th>Sale</th><th>Stock</th><th>In catalogs</th></tr>
+          <tr><td>Pour-over kettle</td><td>KT-2041</td><td class="num">₹4,999</td><td class="num">₹4,499</td><td><span class="pill live" style="height:20px">In stock</span></td><td>Spring p.2</td></tr>
+          <tr><td>Stoneware mug set of four</td><td>MG-1100</td><td class="num">₹1,899</td><td>—</td><td><span class="pill sched" style="height:20px">Low stock</span></td><td>Spring p.2</td></tr>
+          <tr><td>Oak serving board</td><td>BR-3300</td><td class="num">₹2,450</td><td>—</td><td><span class="pill live" style="height:20px">In stock</span></td><td>Spring p.3</td></tr>
+          <tr><td>Linen sofa, three-seat</td><td>SF-3300</td><td class="num">₹32,500</td><td class="num">₹28,900</td><td><span class="pill live" style="height:20px">In stock</span></td><td>Spring p.4</td></tr>
+          <tr><td>Brass table lamp</td><td>LP-0912</td><td class="num">₹6,200</td><td>—</td><td><span class="pill draft" style="height:20px">Out of stock</span></td><td>Living p.9</td></tr>
+          <tr><td>Hand-knotted rug</td><td>RG-7781</td><td class="num">₹18,750</td><td>—</td><td><span class="pill live" style="height:20px">In stock</span></td><td>—</td></tr>
+        </table>
+        <p style="font-size:13px;color:var(--muted)">Column mapping: id → SKU · title → Title · price → Price · sale_price → Sale · image_link → Photo · availability → Stock</p>
+      </div>
+    </div>
+  </div>
+  <span class="demo-label" style="top:auto;bottom:62px;right:96px">Example data</span>
+</section>
+</div>
+
+<!-- ============ 10. MEDIA ============ -->
+<div class="frame" data-title="Media library">
+<section class="slide">
+  <p class="chapter">Built today · Media library</p>
+  <div class="row" style="gap:40px;flex:1">
+    <div class="win" style="flex:1;height:640px">
+      <div class="win-top"><i></i><i></i><i></i><span>Studio · Media library</span></div>
+      <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+        <div class="row" style="gap:8px;align-items:center"><span class="st-chips"><span class="on">All</span><span>Images</span><span>Videos</span></span><span style="flex:1"></span><span class="btn primary" style="height:32px;display:inline-flex;align-items:center;font-size:13px">+ Upload</span></div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px" id="media-grid"></div>
+        <p style="font-size:13px;color:var(--muted)">PNG, JPEG, WebP up to 20 MB · MP4 up to 200 MB · drop several files at once</p>
+      </div>
+    </div>
+    <div class="col" style="width:440px;flex:none;gap:18px">
+      <h2 style="font-size:42px">Images and video for richer pages</h2>
+      <div class="card"><h3>Ready-made sizes</h3><p>Every image gets a display and a thumbnail size, so readers never download the original.</p></div>
+      <div class="card"><h3>Slideshows and image hotspots</h3><p>Pick from the library or upload in place. Shown on the page, or enlarged in a lightbox.</p></div>
+      <div class="card"><h3>Safe to tidy</h3><p>A file still used by any publication can’t be deleted by mistake.</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 11. READER DEMO ============ -->
+<div class="frame" data-title="Reader demo">
+<section class="slide" style="gap:20px">
+  <p class="chapter">Built today · Reader · Try it</p>
+  <div class="row" style="align-items:flex-end;justify-content:space-between">
+    <h2 style="font-size:42px">A fast reader that feels like the brand’s own</h2>
+    <p class="note" style="max-width:520px;text-align:right">Click a green dot to open a product. Use the arrows to turn pages, or open Contents.</p>
+  </div>
+  <div class="fb" id="fb">
+    <span class="demo-label">Demo catalog</span>
+    <div class="fb-rail">
+      <button type="button" id="fb-toc-btn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Contents</button>
+      <button type="button" id="fb-saved-btn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>Saved <span id="fb-saved-n" class="num">0</span></button>
+      <button type="button" aria-pressed="false" disabled style="opacity:.6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</button>
+    </div>
+    <div class="fb-panel" id="fb-toc"><h4>Contents</h4></div>
+    <div class="fb-stage">
+      <button class="fb-nav fb-prev" id="fb-prev" type="button" aria-label="Previous pages">‹</button>
+      <div class="fb-spread" id="fb-spread"></div>
+      <button class="fb-nav fb-next" id="fb-next" type="button" aria-label="Next pages">›</button>
+      <p id="fb-pages" class="num" style="position:absolute;bottom:12px;left:24px;font-size:14px;color:var(--muted)">Page 1 of 6</p>
+      <div class="fb-saved" id="fb-toast">Saved</div>
+    </div>
+    <div class="fb-product" id="fb-product" aria-hidden="true">
+      <button class="close" type="button" id="fb-close" aria-label="Close product">×</button>
+      <div class="img" id="fbp-img"></div>
+      <h4 id="fbp-title"></h4>
+      <span id="fbp-sku" style="font-size:13px;color:var(--muted)"></span>
+      <div class="price"><span id="fbp-price"></span><s id="fbp-was"></s></div>
+      <span id="fbp-stock" class="pill live" style="align-self:flex-start"></span>
+      <p id="fbp-desc" style="font-size:15px;line-height:1.5;color:var(--muted)"></p>
+      <div class="row" style="gap:10px;margin-top:auto"><button class="btn primary" type="button" style="flex:1">View in shop ↗</button><button class="btn" type="button" id="fbp-save">♡ Save</button></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 12. READER EVERYWHERE ============ -->
+<div class="frame" data-title="Reader everywhere">
+<section class="slide">
+  <p class="chapter">Built today · Reader</p>
+  <div class="row" style="gap:56px;flex:1;align-items:center">
+    <div class="phone">
+      <div class="phone-in">
+        <div class="phone-top"><b>Northwind Home</b><span class="num">4 / 8</span></div>
+        <div style="flex:1;display:grid;place-items:center;position:relative">
+          <div class="cpage" style="width:190px;height:268px">
+            <p class="tt" style="left:14px;top:12px;font-size:14px">Living room</p>
+            <div class="ph sw-sofa" style="left:14px;top:40px;width:162px;height:120px"></div>
+            <p class="tx" style="left:14px;top:168px">Linen sofa, three-seat</p>
+            <p class="tx" style="left:14px;top:184px;font-weight:700">₹28,900 <s style="color:#888;font-weight:400">₹32,500</s></p>
+            <span class="dot" style="left:96px;top:100px;width:24px;height:24px;margin:-12px 0 0 -12px;display:grid;place-items:center;font-size:14px">+</span>
+          </div>
+        </div>
+        <div class="phone-bot"><span>Contents</span><span>Pages</span><span>Saved</span><span>Share</span></div>
+      </div>
+    </div>
+    <div class="cards" style="flex:1;grid-template-columns:1fr 1fr">
+      <div class="card"><h3>For shoppers</h3><ul><li>One or two pages, swipe and keys</li><li>Contents, thumbnails, text search</li><li>Product panel and saved list</li><li>Video, lightbox and slideshows</li></ul></div>
+      <div class="card"><h3>For the brand</h3><ul><li>Accent colour and sidebar per workspace</li><li>Custom code, e.g. add to cart</li><li>Password-protected catalogs</li><li>Public page of live catalogs</li></ul></div>
+      <div class="card" style="grid-column:span 2"><h3>Embed anywhere</h3><p style="font-family:ui-monospace,Consolas,monospace;font-size:15px;background:#0f1712;color:#d8f3e2;padding:12px 14px;border-radius:10px">&lt;iframe src="https://flipbook.studio/v/northwind/spring-2026/embed" width="100%" height="640" allowfullscreen&gt;&lt;/iframe&gt;</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 13. PUBLISHING ============ -->
+<div class="frame" data-title="Publishing">
+<section class="slide">
+  <p class="chapter">Built today · Publishing</p>
+  <h2>Publish with confidence, change without risk</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>Versions</h3><p>Readers see a frozen version. Restore any earlier one to the draft.</p></div>
+    <div class="card"><h3>Scheduling</h3><p>Go live, or back to draft, at a set time.</p></div>
+    <div class="card"><h3>Duplicate and copy</h3><p>Copy a publication, or copy its hotspots onto a new edition.</p></div>
+    <div class="card"><h3>Password protection</h3><p>Share with a few people. Repeated wrong guesses are slowed down.</p></div>
+    <div class="card"><h3>Device preview</h3><p>Check the draft in desktop, tablet and phone frames before publishing.</p></div>
+    <div class="card"><h3>Public archive</h3><p>A page listing every live catalog of a brand, newest first.</p></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 14. ANALYTICS ============ -->
+<div class="frame" data-title="Analytics">
+<section class="slide">
+  <p class="chapter">Built today · Analytics</p>
+  <div class="row" style="gap:40px;flex:1">
+    <div class="col" style="width:400px;flex:none;gap:18px">
+      <h2 style="font-size:42px">See what readers look at and click</h2>
+      <div class="card"><ul><li>Views and unique readers</li><li>Page views per visit</li><li>Hotspot, product and shop clicks</li><li>Top pages, products, hotspots</li><li>Devices, per publication and workspace</li><li>Any range up to a year</li></ul></div>
+    </div>
+    <div class="win" style="flex:1;height:640px">
+      <div class="win-top"><i></i><i></i><i></i><span>Studio · Spring catalog 2026 · Analytics</span></div>
+      <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+        <div class="kpis">
+          <div class="kpi"><small>Views</small><b class="num">18,420</b></div>
+          <div class="kpi"><small>Readers</small><b class="num">11,906</b></div>
+          <div class="kpi"><small>Product clicks</small><b class="num">2,314</b></div>
+          <div class="kpi"><small>Went to shop</small><b class="num">968</b></div>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px">
+          <p style="font:600 14px var(--display);margin-bottom:6px">Views per day, last 14 days</p>
+          <svg viewBox="0 0 700 180" width="100%" height="180" role="img" aria-label="Views per day, rising to a peak of 2,100 on the launch day" id="an-chart"></svg>
+        </div>
+        <div class="row" style="gap:12px">
+          <div class="kpi" style="flex:1"><small>Top products</small>
+            <p style="font-size:13px;line-height:1.7;margin-top:4px">Linen sofa · 612 clicks<br>Pour-over kettle · 488<br>Oak serving board · 301</p></div>
+          <div class="kpi" style="flex:1"><small>Devices</small>
+            <p style="font-size:13px;line-height:1.7;margin-top:4px">Phone 61%<br>Desktop 31%<br>Tablet 8%</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="demo-label" style="top:auto;bottom:62px;right:96px">Example data</span>
+</section>
+</div>
+
+<!-- ============ 15. SCALE ============ -->
+<div class="frame" data-title="Large catalogs">
+<section class="slide">
+  <p class="chapter">Built today · Large catalogs</p>
+  <h2>A 1,000-page catalog converts in under four minutes</h2>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><span class="big num">3 min 46 s</span><p>To convert a 1,000-page PDF with 4 worker threads, auto hotspots included.</p></div>
+    <div class="card"><span class="big num">2.3× faster</span><p>Than one page at a time: a 100-page PDF in about 20 s instead of 46 s.</p></div>
+    <div class="card"><span class="big num">159 KB</span><p>Opening data for a 1,000-page catalog: page sizes and thumbnails only.</p></div>
+    <div class="card"><span class="big num">24 pages</span><p>Loaded at a time around the reader, about 18 KB each. Editor lists draw only what is on screen.</p></div>
+  </div>
+  <p class="note">Measured on a development laptop with generated test catalogs.</p>
+</section>
+</div>
+
+<!-- ============ 16. ARCHITECTURE ============ -->
+<div class="frame" data-title="Architecture">
+<section class="slide" style="gap:24px">
+  <p class="chapter">How it’s built · Architecture</p>
+  <h2>One web app, one database, one worker</h2>
+  <div class="col" style="gap:10px">
+    <div class="row" style="gap:18px">
+      <div class="layer"><h3>Studio</h3><p>Team web app: editor, page manager, feeds, media, analytics</p></div>
+      <div class="layer"><h3>Reader and embeds</h3><p>Public flipbooks on any device or website</p></div>
+      <div class="layer"><h3>Your platform</h3><p>Scripts in the reader today; API and webhooks next</p></div>
+    </div>
+    <svg class="down" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 0v22M4 16l7 9 7-9" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="row"><div class="layer core"><h3>Web app and API · Next.js</h3><p>Pages and one API router · sign-in, roles and input checks on every call · reader data served in chunks</p></div></div>
+    <svg class="down" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 0v22M4 16l7 9 7-9" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="row" style="gap:18px">
+      <div class="layer"><h3>Postgres</h3><p>Workspaces, publications, pages and hotspots, products, analytics, the job queue</p></div>
+      <div class="layer"><h3>File storage</h3><p>PDFs, page images in four sizes and media; served through a CDN</p></div>
+      <div class="layer"><h3>Background worker</h3><p>PDF conversion in worker threads, feed syncs, auto hotspots, schedules</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 17. STACK ============ -->
+<div class="frame" data-title="Technology">
+<section class="slide">
+  <p class="chapter">How it’s built · Technology</p>
+  <h2>A small, standard stack that runs anywhere</h2>
+  <table class="tbl">
+    <tr><th style="width:22%">Layer</th><th style="width:36%">Technology</th><th>Why</th></tr>
+    <tr><td><b>Web app and API</b></td><td>Next.js 16, React 19, TypeScript</td><td>One codebase for studio, reader and API</td></tr>
+    <tr><td><b>Database</b></td><td>Postgres with Drizzle ORM</td><td>Standard SQL; Supabase in production, embedded locally</td></tr>
+    <tr><td><b>Files</b></td><td>S3-compatible storage</td><td>Works on Supabase, Amazon S3 or Google Cloud Storage</td></tr>
+    <tr><td><b>PDF processing</b></td><td>mupdf (WebAssembly) and sharp</td><td>No native installs; pages convert in parallel</td></tr>
+    <tr><td><b>Background jobs</b></td><td>Job queue in Postgres, cron schedules</td><td>No separate queue service to run</td></tr>
+    <tr><td><b>Rules and state</b></td><td>Zod schemas, React Query, Zustand</td><td>One set of rules for the UI and the API</td></tr>
+    <tr><td><b>Quality</b></td><td>Vitest</td><td>51 automated tests across API, conversion and viewer</td></tr>
+  </table>
+</section>
+</div>
+
+<!-- ============ 18. DATA ============ -->
+<div class="frame" data-title="Data model">
+<section class="slide">
+  <p class="chapter">How it’s built · Data</p>
+  <h2>Everything belongs to a workspace</h2>
+  <div class="row" style="align-items:stretch;gap:12px">
+    <div class="card" style="flex:1"><h3>Workspace</h3><ul><li>Members and roles</li><li>Reader settings and custom code</li><li>Analytics across publications</li></ul></div>
+    <svg class="arrow" viewBox="0 0 34 20" aria-hidden="true"><path d="M0 10h26M20 3l9 7-9 7" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="card" style="flex:1"><h3>Inside it</h3><ul><li>Folders</li><li>Publications</li><li>Product feeds and products</li><li>Media library</li></ul></div>
+    <svg class="arrow" viewBox="0 0 34 20" aria-hidden="true"><path d="M0 10h26M20 3l9 7-9 7" fill="none" stroke="#15803d" stroke-width="3"/></svg>
+    <div class="card" style="flex:1"><h3>Inside a publication</h3><ul><li>Pages: images, text, hotspots</li><li>Versions readers see</li><li>Contents and every uploaded PDF</li></ul></div>
+  </div>
+  <p class="note">Hotspots are stored per page as structured data, so saving one page never rewrites the others. Shared services: the job queue, sign-in sessions and reader events.</p>
+</section>
+</div>
+
+<!-- ============ 19. PIPELINE ============ -->
+<div class="frame" data-title="Conversion">
+<section class="slide">
+  <p class="chapter">How it’s built · Conversion</p>
+  <h2>What happens to an uploaded PDF</h2>
+  <div class="row" style="gap:10px;align-items:stretch" id="pipe"></div>
+  <p class="note">Pages are shared out to worker threads and saved as each one finishes, so progress shows live in the studio. Publishing then freezes a version for readers.</p>
+</section>
+</div>
+
+<!-- ============ 20. SECURITY ============ -->
+<div class="frame" data-title="Security and quality">
+<section class="slide">
+  <p class="chapter">How it’s built · Security and quality</p>
+  <h2>Safe by default</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>Sign-in</h3><p>Hashed passwords, httpOnly sessions, reset links that work once.</p></div>
+    <div class="card"><h3>Access</h3><p>Roles per workspace; other workspaces’ content stays invisible.</p></div>
+    <div class="card"><h3>Requests</h3><p>Same-origin checks on every change; all input checked against shared rules.</p></div>
+    <div class="card"><h3>Custom code</h3><p>Runs in a sandboxed frame with no access to the page or its cookies.</p></div>
+    <div class="card"><h3>Protected catalogs</h3><p>Password unlock with limits on wrong attempts per reader.</p></div>
+    <div class="card"><h3>Tests</h3><p>51 automated tests across API, conversion, feeds and viewer.</p></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 21. HOSTING ============ -->
+<div class="frame" data-title="Hosting">
+<section class="slide">
+  <p class="chapter">How it’s built · Hosting</p>
+  <h2>Start lean on managed services, grow without a rewrite</h2>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><span class="tag">Launch</span><h3>About $60–110 a month</h3><ul><li>Supabase: Postgres database and file storage</li><li>Render or Railway: web app and worker</li><li>Cloudflare: caches page images near readers</li><li>Resend: account and invitation emails</li></ul></div>
+    <div class="card"><span class="tag">Grow</span><h3>Move by configuration</h3><ul><li>Database: Google Cloud SQL or Amazon RDS</li><li>Files: Google Cloud Storage or Amazon S3</li><li>App and worker: Cloud Run or Amazon ECS</li><li>Standard Postgres and S3, no rewrite</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 22. NEXT ============ -->
+<div class="frame" data-title="What’s next">
+<section class="slide green" style="justify-content:center">
+  <p class="chapter" style="color:#d6f2e0">What’s next</p>
+  <h1 style="font-size:80px;line-height:1.08;max-width:1250px">From a working product to a platform agencies can resell.</h1>
+</section>
+</div>
+
+<!-- ============ 23. ROADMAP ============ -->
+<div class="frame" data-title="Roadmap">
+<section class="slide">
+  <p class="chapter">Roadmap</p>
+  <h2>Four phases, each usable on its own</h2>
+  <div class="track" aria-hidden="true"></div>
+  <div class="row" style="gap:18px;align-items:stretch">
+    <div class="phase"><span class="n">Phase 1</span><h3>Production-ready</h3><ul><li>Postgres and cloud storage</li><li>Email, backups, two-step login</li><li>Protected image links</li><li>Search-engine indexing, Google Analytics 4</li><li>Custom domains</li></ul></div>
+    <div class="phase"><span class="n">Phase 2</span><h3>Agencies</h3><ul><li>Organizations over many client workspaces</li><li>White-label studio and reader</li><li>Billing</li><li>Public API and webhooks</li></ul></div>
+    <div class="phase"><span class="n">Phase 3</span><h3>Stand out</h3><ul><li>Offline reader app for Android, Windows and Mac</li><li>AI studio assistant</li><li>Catalogs generated from feeds and templates</li></ul></div>
+    <div class="phase"><span class="n">Phase 4</span><h3>On demand</h3><ul><li>AI shopping assistant in the reader</li><li>Offline editing and native desktop apps</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 24. AI ============ -->
+<div class="frame" data-title="AI assistants">
+<section class="slide">
+  <p class="chapter">Roadmap · AI</p>
+  <div class="row" style="gap:48px;flex:1;align-items:center">
+    <div class="col" style="flex:1;gap:18px">
+      <h2 style="font-size:42px">An assistant for the team and one for shoppers</h2>
+      <div class="card"><h3>Studio assistant</h3><ul><li>Finds products in page photos, not only in text</li><li>Writes product descriptions and alt text</li><li>Translates a catalog; checks links and stock</li><li>Drafts a catalog from a short brief</li></ul></div>
+      <p class="note" style="font-size:16px">Runs on Claude by Anthropic. Estimated cost per shopper question: about $0.018 on Claude Opus 5.5, or about $0.0005 on Claude Haiku 5.5 for high-volume chat. Sold as a usage-based add-on.</p>
+    </div>
+    <div class="win" style="width:600px;height:600px;flex:none">
+      <div class="win-top"><i></i><i></i><i></i><span>Reader · Ask the catalog</span></div>
+      <div class="win-body" style="background:#eef2ee">
+        <div style="flex:1;display:grid;place-items:center">
+          <div class="cpage" style="width:200px;height:282px"><p class="tt" style="left:14px;top:12px;font-size:14px">Living room</p><div class="ph sw-sofa" style="left:14px;top:40px;width:172px;height:120px"></div><p class="tx" style="left:14px;top:168px">Linen sofa · ₹28,900</p></div>
+        </div>
+        <div style="width:300px;background:#f7faf7;border-left:1px solid var(--line);display:flex;flex-direction:column">
+          <p style="padding:12px 14px;font:600 15px var(--display);border-bottom:1px solid var(--line)">Ask the catalog</p>
+          <div class="chat">
+            <div class="msg me">Red or green sofas under ₹30,000?</div>
+            <div class="msg ai">Two match, both on pages 4–5:
+              <div class="col" style="gap:8px;margin-top:8px">
+                <div class="mini-prod"><i class="sw-sofa"></i><span><b>Linen sofa, three-seat</b><small>₹28,900 · green · in stock</small></span></div>
+                <div class="mini-prod"><i class="sw-rug"></i><span><b>Velvet loveseat</b><small>₹24,500 · rust red · 2 left</small></span></div>
+              </div>
+              <div class="row" style="gap:8px;margin-top:10px"><span class="pill live">Go to page 4</span><span class="pill link">Add to cart</span></div>
+            </div>
+          </div>
+        </div>
+        <span class="demo-label">Concept</span>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 25. GENERATE + OFFLINE ============ -->
+<div class="frame" data-title="Catalog generation and offline">
+<section class="slide">
+  <p class="chapter">Roadmap · Catalog generation and offline</p>
+  <h2>Catalogs without a PDF, and reading without a connection</h2>
+  <div class="row" style="gap:28px;flex:1">
+    <div class="win" style="flex:1;height:560px">
+      <div class="win-top"><i></i><i></i><i></i><span>Studio · New catalog from feed</span></div>
+      <div style="padding:18px;display:flex;flex-direction:column;gap:12px">
+        <p style="font-size:14px;color:var(--muted)">1 · Products: <span class="pill live">Category: Sale</span> <span class="pill live">In stock</span> · 24 products</p>
+        <p style="font-size:14px;color:var(--muted)">2 · Template</p>
+        <div class="row" style="gap:10px">
+          <div class="kpi" style="flex:1;border:2px solid var(--accent)"><small>Grid of 6</small><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px"><i class="sw-kettle" style="height:26px;display:block"></i><i class="sw-mug" style="height:26px;display:block"></i><i class="sw-board" style="height:26px;display:block"></i><i class="sw-lamp" style="height:26px;display:block"></i><i class="sw-sofa" style="height:26px;display:block"></i><i class="sw-rug" style="height:26px;display:block"></i></div></div>
+          <div class="kpi" style="flex:1"><small>Hero + grid</small><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-top:6px"><i class="sw-sofa" style="height:56px;display:block;grid-column:span 2"></i></div></div>
+          <div class="kpi" style="flex:1"><small>One product</small><div style="margin-top:6px"><i class="sw-board" style="height:56px;display:block"></i></div></div>
+        </div>
+        <p style="font-size:14px;color:var(--muted)">3 · Preview: 4 pages, 24 product hotspots placed exactly</p>
+        <div class="row" style="gap:8px">
+          <div class="cpage" style="width:96px;height:136px;box-shadow:0 2px 8px rgba(0,0,0,.15)"><div style="position:absolute;inset:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px"><i class="sw-kettle"></i><i class="sw-mug"></i><i class="sw-board"></i><i class="sw-lamp"></i><i class="sw-sofa"></i><i class="sw-rug"></i></div></div>
+          <div class="cpage" style="width:96px;height:136px;box-shadow:0 2px 8px rgba(0,0,0,.15)"><div style="position:absolute;inset:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px"><i class="sw-rug"></i><i class="sw-sofa"></i><i class="sw-mug"></i><i class="sw-kettle"></i><i class="sw-lamp"></i><i class="sw-board"></i></div></div>
+          <div class="cpage" style="width:96px;height:136px;box-shadow:0 2px 8px rgba(0,0,0,.15)"><div style="position:absolute;inset:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px"><i class="sw-board"></i><i class="sw-lamp"></i><i class="sw-kettle"></i><i class="sw-rug"></i><i class="sw-mug"></i><i class="sw-sofa"></i></div></div>
+          <div class="cpage" style="width:96px;height:136px;box-shadow:0 2px 8px rgba(0,0,0,.15)"><div style="position:absolute;inset:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px"><i class="sw-sofa"></i><i class="sw-kettle"></i><i class="sw-rug"></i><i class="sw-board"></i><i class="sw-mug"></i><i class="sw-lamp"></i></div></div>
+        </div>
+        <p style="font-size:13px;color:var(--muted)">Prices and stock refresh with the feed. Weekly leaflets in minutes.</p>
+        <span class="demo-label">Concept</span>
+      </div>
+    </div>
+    <div class="phone" style="height:500px">
+      <div class="phone-in">
+        <div class="phone-top"><b>Flipbook Studio</b><span>Offline</span></div>
+        <div style="flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12px">
+          <b style="font:600 14px var(--display)">Downloaded catalogs</b>
+          <div class="mini-prod"><i class="sw-cover"></i><span><b>Spring catalog 2026</b><small>48 MB · ready offline</small></span></div>
+          <div class="mini-prod"><i class="sw-board"></i><span><b>Autumn catalog 2026</b><small>Downloading 62%</small></span></div>
+          <div style="height:6px;border-radius:4px;background:#dfe7e1"><i style="display:block;width:62%;height:100%;background:var(--accent);border-radius:4px"></i></div>
+          <div class="mini-prod"><i class="sw-lamp"></i><span><b>Dealer price list</b><small>Tap to download</small></span></div>
+          <p style="color:var(--muted);margin-top:auto">Android · Windows · Mac. Syncs when back online.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 26. PRICING ============ -->
+<div class="frame" data-title="Pricing">
+<section class="slide" style="gap:22px">
+  <p class="chapter">Pricing · Try it</p>
+  <h2 style="font-size:42px">Priced per client brand, with a fee for agencies</h2>
+  <div class="row" style="gap:28px;flex:1;min-height:0">
+    <div class="col" style="flex:1.15;gap:12px">
+      <table class="tbl" style="font-size:16.5px">
+        <tr><th style="width:24%">Plan</th><th>What’s included</th><th class="r">INR / month</th><th class="r">EUR / month</th></tr>
+        <tr><td><b>Standard client</b></td><td>Links, video, images, slideshows, password, contents, analytics</td><td class="r num">₹3,999</td><td class="r num">€39</td></tr>
+        <tr><td><b>Commerce client</b></td><td>Standard plus products, feed sync, auto hotspots, scheduling</td><td class="r num">₹12,999</td><td class="r num">€129</td></tr>
+        <tr><td><b>Agency platform</b></td><td>Agency console, staff seats, white-label, custom domains, support</td><td class="r num">₹14,999</td><td class="r num">€149</td></tr>
+        <tr><td><b>Enterprise</b></td><td>Dedicated hosting or a licence, single sign-on, custom work</td><td class="r">Quoted</td><td class="r">Quoted</td></tr>
+      </table>
+      <p class="note" style="font-size:15px">Before tax. 11–25 clients −15%, 26 or more −25% on client plans. Yearly: 12 months for the price of 10. Traffic included (50 GB Standard, 150 GB Commerce, shared), then ₹799 per extra 100 GB. AI: a usage-based add-on.</p>
+    </div>
+    <div class="card" style="flex:1;gap:16px">
+      <h3>Price calculator</h3>
+      <div class="calc">
+        <label for="c-std">Standard clients <span class="num" id="c-std-v">6</span><input type="range" id="c-std" min="0" max="40" value="6"></label>
+        <label for="c-com">Commerce clients <span class="num" id="c-com-v">4</span><input type="range" id="c-com" min="0" max="40" value="4"></label>
+      </div>
+      <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
+        <span class="seg" role="group" aria-label="Billing"><button type="button" id="c-mo" aria-pressed="true">Monthly</button><button type="button" id="c-yr" aria-pressed="false">Yearly</button></span>
+        <span class="seg" role="group" aria-label="Currency"><button type="button" id="c-inr" aria-pressed="true">INR</button><button type="button" id="c-eur" aria-pressed="false">EUR</button></span>
+        <label style="display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600"><input type="checkbox" id="c-agency" checked> Agency platform</label>
+      </div>
+      <div><p class="total num" id="c-total">₹90,989</p><p class="note" id="c-detail" style="font-size:15px">per month, before tax</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 27. MODEL ============ -->
+<div class="frame" data-title="Business model">
+<section class="slide">
+  <p class="chapter">Business model</p>
+  <h2>Recurring revenue on a light cost base</h2>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><span class="tag">Revenue</span><ul><li>Subscriptions per client brand, monthly or yearly</li><li>Agency platform fee</li><li>Onboarding and migration services, one-time</li><li>AI add-on, by usage</li><li>Custom development on request</li></ul></div>
+    <div class="card"><span class="tag">Costs</span><ul><li>Hosting: about $60–110 a month to start (₹5,600–10,300)</li><li>Storage and traffic: about ₹100–500 per client a month</li><li>AI usage, passed on with a margin</li><li>Support and development time</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 28. ECONOMICS ============ -->
+<div class="frame" data-title="Unit economics">
+<section class="slide">
+  <p class="chapter">Business model · Example</p>
+  <h2>One agency with 10 clients: 4 Commerce, 6 Standard</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><span class="big num">₹90,989</span><p>Revenue a month: platform fee ₹14,999, plus 4 × ₹12,999 and 6 × ₹3,999.</p></div>
+    <div class="card"><span class="big num" style="font-size:46px;line-height:1.25">₹6,600–15,300</span><p>Running cost a month: hosting plus storage and traffic for 10 clients.</p></div>
+    <div class="card"><span class="big num">83–93%</span><p>Gross margin, before tax, support time and sales costs.</p></div>
+  </div>
+  <p class="note">About ₹10.9 lakh a year from one agency. Hosting is shared as more agencies join, so margins rise with scale.</p>
+</section>
+</div>
+
+<!-- ============ 29. GTM ============ -->
+<div class="frame" data-title="Go to market">
+<section class="slide">
+  <p class="chapter">Business model · Go to market</p>
+  <h2>Agencies first, brands next</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><span class="big" style="font-size:44px">1</span><h3>Design partners</h3><p>The first agencies get 40% off for 12 months and free migration, in return for feedback and a case study.</p></div>
+    <div class="card"><span class="big" style="font-size:44px">2</span><h3>Agencies as the channel</h3><p>Each agency brings many brands; white-label lets them resell the product under their own name.</p></div>
+    <div class="card"><span class="big" style="font-size:44px">3</span><h3>Direct brands</h3><p>Self-serve signup, and a lower India tier for single brands from ₹1,999 a month.</p></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 30. STATUS ============ -->
+<div class="frame" data-title="Status">
+<section class="slide">
+  <p class="chapter">Where things stand</p>
+  <h2>The product works end to end; production hardening is next</h2>
+  <table class="tbl status" style="font-size:17.5px">
+    <tr><th style="width:52%">Area</th><th style="width:16%">Status</th><th>Notes</th></tr>
+    <tr><td>Studio, editor, reader, feeds, media, analytics</td><td class="s-built">● Built</td><td>Covered by 51 automated tests</td></tr>
+    <tr><td>Auto hotspots, page manager, contents, versions</td><td class="s-built">● Built</td><td>Checked in the browser</td></tr>
+    <tr><td>Parallel conversion, chunked reader loading</td><td class="s-built">● Built</td><td>Tested with 1,000 pages</td></tr>
+    <tr><td>Postgres database (Supabase)</td><td class="s-prog">◐ In progress</td><td>Schema and queries moved; testing next</td></tr>
+    <tr><td>Cloud file storage and direct uploads</td><td class="s-not">○ Not started</td><td>S3-compatible</td></tr>
+    <tr><td>Email delivery, backups, two-step login, protected images</td><td class="s-not">○ Not started</td><td>Phase 1</td></tr>
+    <tr><td>Search-engine indexing, Google Analytics 4, custom domains</td><td class="s-not">○ Not started</td><td>Phase 1</td></tr>
+    <tr><td>Agencies, white-label, billing, API, AI, offline</td><td class="s-plan">◌ Planned</td><td>Phases 2–4</td></tr>
+  </table>
+</section>
+</div>
+
+<!-- ============ 31. RISKS ============ -->
+<div class="frame" data-title="Open questions">
+<section class="slide">
+  <p class="chapter">Open questions</p>
+  <h2>Risks we manage and decisions still to make</h2>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><span class="tag">Risks and how they are handled</span><ul><li>Small team: documentation, code escrow, shared admin access</li><li>Uptime: managed hosting, monitoring, daily backups</li><li>Scope creep: written scope, paid change requests</li><li>Data protection: processing agreement, chosen hosting region</li></ul></div>
+    <div class="card"><span class="tag">Decisions still open</span><ul><li>Hosting region per market</li><li>Which AI model per feature, quality against cost</li><li>Pricing currency per market</li><li>Whether to offer self-hosted licences</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 32. CLOSE ============ -->
+<div class="frame" data-title="Next steps">
+<section class="slide dark" style="justify-content:center;gap:28px">
+  <p class="chapter">Next steps</p>
+  <h2 style="font-size:56px">Ready for its first partners</h2>
+  <ol style="margin:0;padding-left:34px;display:flex;flex-direction:column;gap:12px;font-size:26px;line-height:1.45;color:#bfd8c9">
+    <li>Finish the move to Postgres and cloud storage, then run every test</li>
+    <li>Production hardening: email, backups, two-step login, protected images, indexing, analytics</li>
+    <li>Launch with design-partner agencies</li>
+    <li>Agency features, then AI and offline</li>
+  </ol>
+</section>
+</div>
+
+</div>
+
+<div class="bar">
+  <button type="button" id="b-prev" aria-label="Previous slide">←</button>
+  <button type="button" id="b-next" aria-label="Next slide">→</button>
+  <span class="count num" id="count">1 / 32</span>
+  <span class="title-now" id="title-now"></span>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+  <button type="button" id="b-grid" aria-pressed="false">All slides</button>
+  <button type="button" id="b-full">Full screen</button>
+</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var vp = document.getElementById("viewport");
+  var frames = Array.prototype.slice.call(vp.querySelectorAll(".frame"));
+  var total = frames.length;
+  var cur = 0;
+  var gridMode = false;
+
+  // footer + numbers on every slide
+  frames.forEach(function (f, i) {
+    f.setAttribute("data-n", String(i + 1));
+    var s = f.querySelector(".slide");
+    if (i === 0) return;
+    var foot = document.createElement("div");
+    foot.className = "foot";
+    foot.innerHTML = "<span>Flipbook Studio · Product overview</span><span class=\"num\">" + (i + 1) + " / " + total + "</span>";
+    s.appendChild(foot);
+  });
+
+  function fit() {
+    if (gridMode) {
+      frames.forEach(function (f) {
+        var w = f.clientWidth;
+        f.querySelector(".slide").style.transform = "scale(" + w / 1600 + ")";
+      });
+      return;
+    }
+    var w = vp.clientWidth, h = vp.clientHeight;
+    var sc = Math.min(w / 1600, h / 900);
+    var x = (w - 1600 * sc) / 2, y = (h - 900 * sc) / 2;
+    frames.forEach(function (f) {
+      f.style.transform = "translate(" + x + "px," + y + "px) scale(" + sc + ")";
+      f.querySelector(".slide").style.transform = "";
+    });
+  }
+
+  function show(i, fromHash) {
+    cur = Math.max(0, Math.min(total - 1, i));
+    frames.forEach(function (f, k) {
+      f.classList.toggle("on", k === cur);
+      f.classList.toggle("current", k === cur);
+      f.setAttribute("aria-hidden", k === cur ? "false" : "true");
+    });
+    document.getElementById("count").textContent = (cur + 1) + " / " + total;
+    document.getElementById("title-now").textContent = frames[cur].getAttribute("data-title");
+    document.getElementById("prog").style.width = ((cur + 1) / total * 100) + "%";
+    if (!fromHash) {
+      try { history.replaceState(null, "", "#slide-" + (cur + 1)); } catch (e) { location.hash = "slide-" + (cur + 1); }
+    }
+  }
+
+  function setGrid(on) {
+    gridMode = on;
+    vp.classList.toggle("grid", on);
+    document.getElementById("b-grid").setAttribute("aria-pressed", on ? "true" : "false");
+    frames.forEach(function (f) { f.style.transform = ""; });
+    fit();
+    if (on) frames[cur].scrollIntoView({ block: "center" });
+  }
+
+  frames.forEach(function (f, i) {
+    f.addEventListener("click", function () { if (gridMode) { show(i); setGrid(false); } });
+  });
+  document.getElementById("b-prev").onclick = function () { show(cur - 1); };
+  document.getElementById("b-next").onclick = function () { show(cur + 1); };
+  document.getElementById("b-grid").onclick = function () { setGrid(!gridMode); };
+  document.getElementById("b-full").onclick = function () {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(function () {});
+    } catch (e) {}
+  };
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(cur + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(total - 1);
+    else if (e.key === "g" || e.key === "G") setGrid(!gridMode);
+    else if (e.key === "Escape" && gridMode) setGrid(false);
+  });
+  function fromHash() {
+    var m = /^#slide-(\d+)$/.exec(location.hash);
+    show(m ? Number(m[1]) - 1 : 0, true);
+  }
+  window.addEventListener("hashchange", fromHash);
+  window.addEventListener("resize", fit);
+  fromHash();
+  fit();
+
+  // ---------- auto hotspot demo ----------
+  var ahPage = document.getElementById("ah-page");
+  var ahSteps = [
+    { k: "link", cls: "lk", label: "Link: store finder", box: [296, 496, 100, 42] },
+    { k: "url", cls: "lk", label: "Web address", box: [96, 448, 172, 26] },
+    { k: "mail", cls: "lk", label: "Email", box: [96, 474, 236, 26] },
+    { k: "prod", cls: "", label: "KT-2041", box: [22, 78, 182, 222] },
+    { k: "prod", cls: "", label: "MG-1100", box: [216, 78, 182, 222] }
+  ];
+  var ahTimer = null;
+  function ahReset() {
+    clearTimeout(ahTimer);
+    Array.prototype.slice.call(ahPage.querySelectorAll(".hs")).forEach(function (n) { n.remove(); });
+    Array.prototype.slice.call(document.querySelectorAll("#ah-log li")).forEach(function (li) { li.classList.remove("done"); });
+    document.getElementById("ah-sum").textContent = "Press Detect hotspots to see what happens on upload.";
+    document.getElementById("ah-run").disabled = false;
+  }
+  function ahRun() {
+    ahReset();
+    document.getElementById("ah-run").disabled = true;
+    document.getElementById("ah-sum").textContent = "Reading the page…";
+    var i = 0;
+    (function next() {
+      if (i >= ahSteps.length) {
+        document.getElementById("ah-sum").textContent = "Added 5 hotspots: 2 products, 1 PDF link, 1 web address, 1 email.";
+        document.getElementById("ah-run").disabled = false;
+        return;
+      }
+      var s = ahSteps[i++];
+      var d = document.createElement("div");
+      d.className = "hs pop " + s.cls;
+      d.style.left = s.box[0] + "px"; d.style.top = s.box[1] + "px"; d.style.width = s.box[2] + "px"; d.style.height = s.box[3] + "px";
+      d.innerHTML = "<em>" + s.label + "</em>";
+      ahPage.appendChild(d);
+      var li = document.querySelector('#ah-log li[data-k="' + s.k + '"]');
+      if (li) li.classList.add("done");
+      ahTimer = setTimeout(next, 650);
+    })();
+  }
+  document.getElementById("ah-run").onclick = ahRun;
+  document.getElementById("ah-reset").onclick = ahReset;
+
+  // ---------- page manager demo ----------
+  var swatches = ["sw-cover", "sw-kettle", "sw-mug", "sw-board", "sw-sofa", "sw-lamp", "sw-rug", "sw-kettle", "sw-mug", "sw-board"];
+  var start = swatches.map(function (sw, i) { return { id: i + 1, sw: sw }; });
+  var pages = start.slice();
+  var sel = {};
+  var pm = document.getElementById("pm");
+  function pmDraw() {
+    pm.innerHTML = "";
+    pages.forEach(function (p, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", sel[p.id] ? "true" : "false");
+      b.className = sel[p.id] ? "sel" : "";
+      var moved = p.id !== i + 1 ? " <small>(was " + p.id + ")</small>" : "";
+      b.innerHTML = '<span class="th"><u></u><i class="' + p.sw + '"></i></span><span class="ck">✓</span><span class="num">' + (i + 1) + moved + "</span>";
+      b.onclick = function () { sel[p.id] = !sel[p.id]; pmDraw(); };
+      pm.appendChild(b);
+    });
+    var n = Object.keys(sel).filter(function (k) { return sel[k]; }).length;
+    document.getElementById("pm-count").textContent = pages.length + " pages" + (n ? " · " + n + " selected" : "");
+  }
+  function pmMove(toStart) {
+    var moving = pages.filter(function (p) { return sel[p.id]; });
+    if (!moving.length) return;
+    var rest = pages.filter(function (p) { return !sel[p.id]; });
+    pages = toStart ? moving.concat(rest) : rest.concat(moving);
+    pmDraw();
+  }
+  document.getElementById("pm-start").onclick = function () { pmMove(true); };
+  document.getElementById("pm-end").onclick = function () { pmMove(false); };
+  document.getElementById("pm-reset").onclick = function () { pages = start.slice(); sel = {}; pmDraw(); };
+  sel[3] = true; sel[6] = true;
+  pmDraw();
+
+  // ---------- media grid ----------
+  var mg = document.getElementById("media-grid");
+  [["sw-sofa", "living-room.jpg", "2400×1600"], ["sw-kettle", "kettle-hero.png", "1800×1800"], ["sw-mug", "mugs.webp", "1600×1200"], ["sw-board", "oak-board.jpg", "2000×1333"], ["sw-lamp", "brass-lamp.jpg", "1500×2000"], ["sw-rug", "rug-detail.jpg", "2400×2400"], ["sw-cover", "spring-teaser.mp4", "Video · 0:24"], ["sw-sofa", "sofa-angle.jpg", "2400×1600"], ["sw-kettle", "pour.mp4", "Video · 0:12"], ["sw-board", "table-set.jpg", "2000×1500"]].forEach(function (m) {
+    var d = document.createElement("div");
+    d.style.cssText = "display:flex;flex-direction:column;gap:5px;font-size:12px";
+    d.innerHTML = '<i class="' + m[0] + '" style="display:block;aspect-ratio:1;border-radius:8px"></i><b style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + m[1] + '</b><span style="color:var(--muted)">' + m[2] + "</span>";
+    mg.appendChild(d);
+  });
+
+  // ---------- analytics chart ----------
+  var views = [620, 710, 680, 750, 820, 900, 2100, 1650, 1320, 1180, 1090, 1150, 1240, 1310];
+  var svg = document.getElementById("an-chart");
+  var max = 2400, bw = 700 / views.length;
+  var out = "";
+  [0, 800, 1600, 2400].forEach(function (v) {
+    var y = 160 - v / max * 150;
+    out += '<line x1="40" x2="700" y1="' + y + '" y2="' + y + '" stroke="#e3eae5"/><text x="34" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="#5b6b61">' + v.toLocaleString("en-US") + "</text>";
+  });
+  views.forEach(function (v, i) {
+    var h = v / max * 150, x = 46 + i * ((700 - 46) / views.length);
+    var peak = v === Math.max.apply(null, views);
+    out += '<rect x="' + x + '" y="' + (160 - h) + '" width="' + (bw - 12) + '" height="' + h + '" rx="3" fill="' + (peak ? "#15803d" : "#b9dcc5") + '"><title>Day ' + (i + 1) + ": " + v.toLocaleString("en-US") + " views</title></rect>";
+    if (peak) out += '<text x="' + (x + (bw - 12) / 2) + '" y="' + (160 - h - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">Launch day · 2,100</text>';
+  });
+  svg.innerHTML = out;
+
+  // ---------- pipeline ----------
+  var pipe = document.getElementById("pipe");
+  [["1", "Upload", "Size and type checked; stored safely"], ["2", "Plan", "Spreads split into two pages"], ["3", "Render", "Each page drawn once, at full size"], ["4", "Images", "Four WebP sizes, thumbnail to zoom"], ["5", "Read", "Text, links and photo positions"], ["6", "Hotspots", "Links and products detected, then saved"]].forEach(function (s, i) {
+    if (i) pipe.insertAdjacentHTML("beforeend", '<svg class="arrow" viewBox="0 0 34 20" aria-hidden="true"><path d="M0 10h26M20 3l9 7-9 7" fill="none" stroke="#15803d" stroke-width="3"/></svg>');
+    pipe.insertAdjacentHTML("beforeend", '<div class="step"><b>' + s[0] + "</b><h3>" + s[1] + "</h3><p>" + s[2] + "</p></div>");
+  });
+
+  // ---------- flipbook demo ----------
+  var products = {
+    "KT-2041": { t: "Pour-over kettle", sw: "sw-kettle", p: "₹4,499", was: "₹4,999", st: "In stock", d: "Gooseneck spout for a slow, even pour. Stainless steel, 1 litre." },
+    "MG-1100": { t: "Stoneware mug set of four", sw: "sw-mug", p: "₹1,899", was: "", st: "Low stock", d: "Hand-glazed stoneware, 350 ml each, dishwasher safe." },
+    "BR-3300": { t: "Oak serving board", sw: "sw-board", p: "₹2,450", was: "", st: "In stock", d: "Solid oak with a juice groove, 45 × 25 cm." },
+    "SF-3300": { t: "Linen sofa, three-seat", sw: "sw-sofa", p: "₹28,900", was: "₹32,500", st: "In stock", d: "Washable linen covers over a solid wood frame, 210 cm wide." },
+    "LP-0912": { t: "Brass table lamp", sw: "sw-lamp", p: "₹6,200", was: "", st: "Out of stock", d: "Brushed brass with a linen shade, warm dimmable light." },
+    "RG-7781": { t: "Hand-knotted rug", sw: "sw-rug", p: "₹18,750", was: "", st: "In stock", d: "Wool and cotton, 160 × 230 cm, knotted by hand." }
+  };
+  function pageHtml(n) {
+    switch (n) {
+      case 1: return '<div class="cpage fb-page"><div class="ph sw-cover" style="inset:0"></div><p class="tt" style="left:26px;top:28px;color:#eaf6ee;font-size:26px">Northwind Home</p><p class="tx" style="left:26px;top:66px;color:#cfe7d6;font-size:15px">Spring catalog 2026</p><p class="tx" style="left:26px;bottom:26px;color:#cfe7d6;font-size:13px">Kitchen · Dining · Living</p></div>';
+      case 2: return '<div class="cpage fb-page"><p class="tt" style="left:22px;top:20px">Coffee corner</p><div class="ph sw-kettle" style="left:22px;top:60px;width:122px;height:150px"></div><div class="ph sw-mug" style="left:156px;top:60px;width:122px;height:150px"></div><p class="tx" style="left:22px;top:218px;font-size:12px">Pour-over kettle<br><b>₹4,499</b></p><p class="tx" style="left:156px;top:218px;font-size:12px">Mug set of four<br><b>₹1,899</b></p><p class="tx" style="left:22px;top:290px;width:256px;font-size:12px">Brew better at home with tools made to last.</p>' + dot(83, 135, "KT-2041") + dot(217, 135, "MG-1100") + "</div>";
+      case 3: return '<div class="cpage fb-page"><p class="tt" style="left:22px;top:20px">Dining</p><div class="ph sw-board" style="left:22px;top:60px;width:256px;height:180px"></div><p class="tx" style="left:22px;top:250px;font-size:12px">Oak serving board · <b>₹2,450</b></p>' + dot(150, 150, "BR-3300") + "</div>";
+      case 4: return '<div class="cpage fb-page"><p class="tt" style="left:22px;top:20px">Living room</p><div class="ph sw-sofa" style="left:22px;top:60px;width:256px;height:200px"></div><p class="tx" style="left:22px;top:270px;font-size:12px">Linen sofa, three-seat · <b>₹28,900</b> <s style="color:#888">₹32,500</s></p>' + dot(150, 160, "SF-3300") + "</div>";
+      case 5: return '<div class="cpage fb-page"><div class="ph sw-lamp" style="left:22px;top:30px;width:122px;height:170px"></div><div class="ph sw-rug" style="left:156px;top:30px;width:122px;height:170px"></div><p class="tx" style="left:22px;top:208px;font-size:12px">Brass lamp<br><b>₹6,200</b></p><p class="tx" style="left:156px;top:208px;font-size:12px">Hand-knotted rug<br><b>₹18,750</b></p>' + dot(83, 115, "LP-0912") + dot(217, 115, "RG-7781") + "</div>";
+      default: return '<div class="cpage fb-page" style="background:#f6f9f6"><p class="tt" style="left:26px;top:30px;font-size:20px">Visit us</p><p class="tx" style="left:26px;top:70px;font-size:13px;width:240px">Shop the full range online and in our stores.</p><p class="tx" style="left:26px;top:120px;font-size:13px">www.northwind.example</p></div>';
+    }
+  }
+  function dot(x, y, sku) { return '<button class="dot" type="button" style="left:' + x + "px;top:" + y + 'px" data-sku="' + sku + '" aria-label="View ' + products[sku].t + '">+</button>'; }
+  var spreads = [[1], [2, 3], [4, 5], [6]];
+  var toc = [["Cover", 1], ["Coffee corner", 2], ["Dining", 3], ["Living room", 4], ["Lighting and rugs", 5], ["Visit us", 6]];
+  var si = 0;
+  var savedN = 0;
+  var spreadEl = document.getElementById("fb-spread");
+  var tocEl = document.getElementById("fb-toc");
+  toc.forEach(function (t) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = "<span>" + t[0] + '</span><span class="num" style="color:var(--muted)">' + t[1] + "</span>";
+    b.onclick = function () { goPage(t[1]); };
+    b.setAttribute("data-page", String(t[1]));
+    tocEl.appendChild(b);
+  });
+  function goPage(p) { for (var k = 0; k < spreads.length; k++) if (spreads[k].indexOf(p) >= 0) { fbShow(k); return; } }
+  function fbShow(k) {
+    si = Math.max(0, Math.min(spreads.length - 1, k));
+    spreadEl.classList.add("turn");
+    setTimeout(function () {
+      spreadEl.innerHTML = spreads[si].map(pageHtml).join("");
+      spreadEl.classList.remove("turn");
+      Array.prototype.slice.call(spreadEl.querySelectorAll(".dot")).forEach(function (d) { d.onclick = function () { openProduct(d.getAttribute("data-sku")); }; });
+    }, 160);
+    document.getElementById("fb-prev").disabled = si === 0;
+    document.getElementById("fb-next").disabled = si === spreads.length - 1;
+    document.getElementById("fb-pages").textContent = "Page " + spreads[si].join("–") + " of 6";
+    Array.prototype.slice.call(tocEl.querySelectorAll("button")).forEach(function (b) {
+      b.classList.toggle("here", spreads[si].indexOf(Number(b.getAttribute("data-page"))) >= 0);
+    });
+  }
+  var openSku = null;
+  function openProduct(sku) {
+    var p = products[sku];
+    openSku = sku;
+    document.getElementById("fbp-img").className = "img " + p.sw;
+    document.getElementById("fbp-title").textContent = p.t;
+    document.getElementById("fbp-sku").textContent = "SKU " + sku + " · live from the product feed";
+    document.getElementById("fbp-price").textContent = p.p;
+    document.getElementById("fbp-was").textContent = p.was;
+    var st = document.getElementById("fbp-stock");
+    st.textContent = p.st;
+    st.className = "pill " + (p.st === "In stock" ? "live" : p.st === "Low stock" ? "sched" : "draft");
+    document.getElementById("fbp-desc").textContent = p.d;
+    var panel = document.getElementById("fb-product");
+    panel.classList.add("open");
+    panel.setAttribute("aria-hidden", "false");
+  }
+  document.getElementById("fb-close").onclick = function () { var pn = document.getElementById("fb-product"); pn.classList.remove("open"); pn.setAttribute("aria-hidden", "true"); };
+  document.getElementById("fbp-save").onclick = function () {
+    savedN++;
+    document.getElementById("fb-saved-n").textContent = String(savedN);
+    var t = document.getElementById("fb-toast");
+    t.textContent = products[openSku].t + " saved";
+    t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 1400);
+  };
+  document.getElementById("fb-prev").onclick = function () { fbShow(si - 1); };
+  document.getElementById("fb-next").onclick = function () { fbShow(si + 1); };
+  document.getElementById("fb-toc-btn").onclick = function () {
+    var open = !tocEl.classList.contains("open");
+    tocEl.classList.toggle("open", open);
+    this.setAttribute("aria-pressed", open ? "true" : "false");
+  };
+  fbShow(1);
+
+  // ---------- pricing calculator ----------
+  var cur$ = "INR", yearly = false;
+  var price = { INR: { std: 3999, com: 12999, ag: 14999, sym: "₹", loc: "en-IN" }, EUR: { std: 39, com: 129, ag: 149, sym: "€", loc: "en-IE" } };
+  function calc() {
+    var s = Number(document.getElementById("c-std").value), c = Number(document.getElementById("c-com").value);
+    var ag = document.getElementById("c-agency").checked;
+    document.getElementById("c-std-v").textContent = s;
+    document.getElementById("c-com-v").textContent = c;
+    var P = price[cur$];
+    var n = s + c;
+    var disc = n >= 26 ? 0.25 : n >= 11 ? 0.15 : 0;
+    var clients = (s * P.std + c * P.com) * (1 - disc);
+    var month = clients + (ag ? P.ag : 0);
+    var fmt = function (v) { return P.sym + Math.round(v).toLocaleString(P.loc); };
+    if (yearly) {
+      document.getElementById("c-total").textContent = fmt(month * 10);
+      document.getElementById("c-detail").textContent = "per year, before tax (12 months for the price of 10, " + fmt(month * 10 / 12) + " a month)" + (disc ? ". Includes " + disc * 100 + "% off client plans for " + n + " clients." : ".");
+    } else {
+      document.getElementById("c-total").textContent = fmt(month);
+      document.getElementById("c-detail").textContent = "per month, before tax" + (disc ? ". Includes " + disc * 100 + "% off client plans for " + n + " clients." : ".");
+    }
+  }
+  ["c-std", "c-com", "c-agency"].forEach(function (id) { document.getElementById(id).addEventListener("input", calc); });
+  function seg(onId, offId, fn) { document.getElementById(onId).onclick = function () { this.setAttribute("aria-pressed", "true"); document.getElementById(offId).setAttribute("aria-pressed", "false"); fn(); calc(); }; }
+  seg("c-mo", "c-yr", function () { yearly = false; });
+  seg("c-yr", "c-mo", function () { yearly = true; });
+  seg("c-inr", "c-eur", function () { cur$ = "INR"; });
+  seg("c-eur", "c-inr", function () { cur$ = "EUR"; });
+  calc();
+})();
+</script>
+</body>
+</html>

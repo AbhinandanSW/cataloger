@@ -1,0 +1,105 @@
+.wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(160deg, #f1f7f3, #e3efe7);
+}
+
+.card {
+  width: min(400px, 100%);
+  padding: 32px 28px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(15, 36, 26, 0.08),
+    0 18px 48px rgba(15, 36, 26, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #0f241a;
+}
+
+.lock {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #dcf3e4;
+  color: #15803d;
+  display: grid;
+  place-items: center;
+}
+
+.lock svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ws {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #15803d;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.card p {
+  margin: 0;
+  color: #5b6b62;
+  font-size: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field input {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #c9d6ce;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.field input:focus {
+  outline: 2px solid #15803d;
+  outline-offset: 1px;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.error {
+  color: #b42318 !important;
+  font-weight: 600;
+}
+
+.card button {
+  height: 44px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: #15803d;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.card button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipbook Platform Build Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a print-shop "job ticket" — narrow reading column for the story,
+   full-width bands for screens, diagrams and reference tables. */
+:root {
+  --paper: #f5f7f9;
+  --surface: #ffffff;
+  --ink: #14202e;
+  --muted: #5a6777;
+  --line: #dce2e8;
+  --accent: #0a6e8a;
+  --accent-soft: #e2f0f4;
+  --ok: #1d7a4b; --ok-soft: #e3f3ea;
+  --warn: #9a5c00; --warn-soft: #fbf0dc;
+  --bad: #b42318;
+  --idle: #5f6b78; --idle-soft: #eceff2;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e141b; --surface: #151d26; --ink: #e5ebf0; --muted: #98a5b3; --line: #29343f;
+    --accent: #4fc2df; --accent-soft: #123039;
+    --ok: #5fd39a; --ok-soft: #13301f; --warn: #f0b552; --warn-soft: #36290f;
+    --bad: #ff8a7a; --idle: #a3adb8; --idle-soft: #232d38;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e141b; --surface: #151d26; --ink: #e5ebf0; --muted: #98a5b3; --line: #29343f;
+  --accent: #4fc2df; --accent-soft: #123039;
+  --ok: #5fd39a; --ok-soft: #13301f; --warn: #f0b552; --warn-soft: #36290f;
+  --bad: #ff8a7a; --idle: #a3adb8; --idle-soft: #232d38;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.125rem; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.875em; }
+
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.prose { max-width: 68ch; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+section.band { padding: 56px 0; border-top: 1px solid var(--line); }
+.sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 8px 16px; align-items: baseline; margin-bottom: 28px; }
+.sec-num { font-family: var(--font-mono); color: var(--accent); font-size: 0.9rem; }
+.sec-head p { grid-column: 2; color: var(--muted); max-width: 68ch; }
+
+/* header */
+header.top { padding: 48px 0 40px; }
+.ticket { display: flex; flex-wrap: wrap; gap: 8px 24px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 20px; }
+.ticket span b { color: var(--ink); font-weight: 500; }
+.lede { font-size: 1.2rem; color: var(--muted); max-width: 62ch; margin-top: 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.toc a { text-decoration: none; font-size: 0.875rem; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); }
+.toc a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* summary tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.tile .k { font-family: var(--font-display); font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .l { font-weight: 600; }
+.tile p { color: var(--muted); font-size: 0.925rem; }
+
+/* journey */
+.journey { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; counter-reset: step; }
+.step { position: relative; padding: 16px 16px 16px 0; border-top: 3px solid var(--line); }
+.step:first-child { border-top-color: var(--accent); }
+.step::before { counter-increment: step; content: counter(step, decimal-leading-zero); font-family: var(--font-mono); color: var(--accent); font-size: 0.8rem; display: block; margin-bottom: 6px; }
+.step h3 { font-size: 1rem; margin-bottom: 4px; }
+.step p { font-size: 0.9rem; color: var(--muted); }
+@media (max-width: 860px) { .journey { grid-template-columns: repeat(2, 1fr); gap: 0 16px; } }
+
+/* modules */
+.modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.module { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.module ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.925rem; display: flex; flex-direction: column; gap: 4px; }
+.tag { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); width: fit-content; }
+
+/* figures */
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+figure svg { width: 100%; height: auto; display: block; color: var(--ink); }
+figcaption { margin-top: 16px; color: var(--muted); font-size: 0.9rem; max-width: 80ch; }
+.scroll-x { overflow-x: auto; }
+
+/* tables */
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--paper); }
+td code { white-space: nowrap; }
+.tbl { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+.tbl table tr:last-child td { border-bottom: 0; }
+.verb { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; padding: 2px 6px; border-radius: 4px; display: inline-block; min-width: 52px; text-align: center; }
+.v-get { background: var(--ok-soft); color: var(--ok); }
+.v-post { background: var(--accent-soft); color: var(--accent); }
+.v-patch, .v-put { background: var(--warn-soft); color: var(--warn); }
+.v-del { background: var(--idle-soft); color: var(--bad); }
+.group-row td { background: var(--paper); font-weight: 600; font-family: var(--font-display); }
+
+/* data model cards */
+.er-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.er { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; scroll-margin-top: 24px; }
+.er:target { outline: 2px solid var(--accent); }
+.er header { padding: 10px 14px; background: var(--accent-soft); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.er header b { font-family: var(--font-mono); font-size: 0.9rem; color: var(--ink); }
+.er header span { font-size: 0.75rem; color: var(--muted); }
+.er ul { list-style: none; margin: 0; padding: 6px 0; font-family: var(--font-mono); font-size: 0.78rem; }
+.er li { padding: 3px 14px; display: flex; justify-content: space-between; gap: 8px; }
+.er li .t { color: var(--muted); }
+.er li.pk .n::before { content: "PK "; color: var(--accent); font-weight: 500; }
+.er li.fk a { text-decoration: none; font-size: 0.72rem; }
+.er li.js .t { color: var(--warn); }
+.er .note { padding: 8px 14px 12px; font-family: var(--font-body); font-size: 0.8rem; color: var(--muted); border-top: 1px dashed var(--line); }
+
+pre.json { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; color: var(--ink); }
+pre.json .c { color: var(--muted); }
+pre.json .s { color: var(--accent); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+
+/* status pills */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.p-live { background: var(--ok-soft); color: var(--ok); }
+.p-unl { background: var(--accent-soft); color: var(--accent); }
+.p-draft { background: var(--idle-soft); color: var(--idle); }
+.p-arch { background: var(--idle-soft); color: var(--muted); }
+.p-proc { background: var(--warn-soft); color: var(--warn); }
+
+/* lifecycle */
+.lifecycle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lifecycle .arrow { color: var(--muted); font-family: var(--font-mono); }
+.lc-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; min-width: 150px; display: flex; flex-direction: column; gap: 6px; }
+.lc-box small { color: var(--muted); font-size: 0.8rem; }
+
+/* ============ MOCKUPS ============ */
+.screen { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,32,46,.06); }
+.chrome { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.chrome i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.chrome .url { margin-left: 8px; padding: 3px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; flex: 1; max-width: 460px; }
+.mock-wrap { overflow-x: auto; }
+.mock { min-width: 940px; font-size: 13px; line-height: 1.4; }
+.mock-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 40px 0 12px; flex-wrap: wrap; }
+.mock-label:first-of-type { margin-top: 0; }
+.mock-label p { color: var(--muted); font-size: 0.9rem; max-width: 70ch; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 12px var(--font-body); white-space: nowrap; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.muted { color: var(--muted); }
+
+/* dashboard mock */
+.dash { display: grid; grid-template-columns: 220px 1fr; min-height: 470px; }
+.side { border-right: 1px solid var(--line); padding: 14px 12px; display: flex; flex-direction: column; gap: 14px; background: var(--paper); }
+.ws { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-weight: 600; }
+.ws .logo { width: 22px; height: 22px; border-radius: 5px; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav div { padding: 6px 8px; border-radius: 5px; color: var(--muted); }
+.nav div.on { background: var(--surface); color: var(--ink); font-weight: 600; border: 1px solid var(--line); }
+.side h4 { margin: 0; font: 600 10px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 8px; }
+.tree div { padding: 4px 8px; border-radius: 4px; color: var(--muted); }
+.tree div.on { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.tree .in1 { padding-left: 22px; } .tree .in2 { padding-left: 36px; }
+.main { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; position: relative; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.crumbs { color: var(--muted); } .crumbs b { color: var(--ink); }
+.filters { display: flex; gap: 6px; align-items: center; }
+.chip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--muted); }
+.chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.search { padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); width: 200px; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.cover { height: 150px; position: relative; display: grid; place-items: center; }
+.cover .pg { width: 92px; height: 124px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); display: flex; flex-direction: column; padding: 6px; gap: 4px; }
+.cover .pg .ph { flex: 1; border-radius: 2px; }
+.cover .pg .ln { height: 4px; background: #d9dde2; border-radius: 2px; }
+.cover .pg .ln.s { width: 60%; }
+.card .meta { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.card .meta .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.card .meta .name { font-weight: 600; }
+.card .meta small { color: var(--muted); font-size: 11px; }
+.prog { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.prog i { display: block; height: 100%; width: 28%; background: var(--warn); }
+.menu { position: absolute; top: 210px; left: 512px; width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.16); padding: 6px; z-index: 2; }
+.menu div { padding: 6px 10px; border-radius: 5px; display: flex; justify-content: space-between; gap: 8px; }
+.menu div.hl { background: var(--accent-soft); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.menu .sub { position: absolute; left: 196px; top: 70px; width: 150px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.16); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.menu .danger { color: var(--bad); }
+
+/* fake catalog page art */
+.art-a { background: linear-gradient(135deg, #c9b8a2, #8f7a64); }
+.art-b { background: linear-gradient(135deg, #9fb7c4, #4f6f80); }
+.art-c { background: linear-gradient(135deg, #c4c9a0, #7d8a4f); }
+.art-d { background: linear-gradient(135deg, #d3a9a0, #9a5f55); }
+.bg-a { background: #e9e3da; } .bg-b { background: #dfe7ec; } .bg-c { background: #e6e8da; } .bg-d { background: #efe1de; }
+
+/* editor mock */
+.ed-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); gap: 12px; }
+.ed-top .t { display: flex; align-items: center; gap: 10px; }
+.ed-top .saved { font-size: 11px; color: var(--ok); }
+.ed { display: grid; grid-template-columns: 92px 1fr 270px; min-height: 520px; }
+.tools { border-right: 1px solid var(--line); padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); }
+.tool { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border-radius: 6px; color: var(--muted); font-size: 11px; text-align: center; }
+.tool svg { width: 18px; height: 18px; }
+.tool.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tool kbd { font-family: var(--font-mono); font-size: 9px; color: var(--muted); }
+.canvas { background: var(--idle-soft); display: flex; flex-direction: column; }
+.stage { flex: 1; display: grid; place-items: center; padding: 18px; }
+.spread { display: flex; box-shadow: 0 4px 18px rgba(0,0,0,.18); }
+.page { width: 230px; height: 320px; background: #fbfaf8; position: relative; padding: 14px; display: flex; flex-direction: column; gap: 8px; color: #2a2a2a; }
+.page + .page { border-left: 1px solid #e3e0da; }
+.page .hd { font: 700 15px var(--font-display); letter-spacing: -.01em; }
+.page .sub { font-size: 9px; color: #777; text-transform: uppercase; letter-spacing: .08em; }
+.page .img { border-radius: 2px; }
+.page .price { font: 700 12px var(--font-display); }
+.page .lines { display: flex; flex-direction: column; gap: 3px; }
+.page .lines i { height: 3px; background: #ddd; border-radius: 2px; display: block; }
+.prod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
+.prod-grid > div { display: flex; flex-direction: column; gap: 3px; }
+.prod-grid .img { flex: 1; }
+.hs { position: absolute; border: 1.5px dashed var(--accent); background: rgba(10,110,138,.10); border-radius: 3px; }
+.hs .lbl { position: absolute; top: -9px; left: 4px; background: var(--accent); color: #fff; font: 600 9px var(--font-body); padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+.hs.sel { border-style: solid; border-width: 2px; background: rgba(10,110,138,.16); }
+.hs.sel .h { position: absolute; width: 7px; height: 7px; background: #fff; border: 1.5px solid var(--accent); }
+.h.tl { top: -4px; left: -4px; } .h.tr { top: -4px; right: -4px; } .h.bl { bottom: -4px; left: -4px; } .h.br { bottom: -4px; right: -4px; }
+.hs.link { border-color: #7a4fd0; background: rgba(122,79,208,.10); } .hs.link .lbl { background: #7a4fd0; }
+.hs.video { border-color: #c2410c; background: rgba(194,65,12,.10); } .hs.video .lbl { background: #c2410c; }
+.thumbs { border-top: 1px solid var(--line); background: var(--surface); padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+.thumbs .t { display: flex; gap: 3px; padding: 3px; border-radius: 4px; border: 1px solid transparent; }
+.thumbs .t.on { border-color: var(--accent); background: var(--accent-soft); }
+.thumbs .t i { width: 22px; height: 30px; display: block; border: 1px solid var(--line); }
+.thumbs .num { font-size: 10px; color: var(--muted); text-align: center; }
+.pager { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; }
+.props { border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.props h5 { margin: 0; font: 600 10px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: var(--surface); display: flex; justify-content: space-between; }
+.plist { display: flex; flex-direction: column; gap: 6px; }
+.pitem { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
+.pitem .sw { width: 34px; height: 34px; border-radius: 4px; }
+.pitem b { display: block; font-size: 12px; }
+.pitem small { color: var(--muted); font-size: 10px; font-family: var(--font-mono); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg span { flex: 1; text-align: center; padding: 5px 4px; font-size: 11px; color: var(--muted); }
+.seg span.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.stock { font-size: 10px; color: var(--ok); font-weight: 600; }
+
+/* viewer mock */
+.vw { background: #1d2329; color: #e9edf1; }
+.vw-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid #2c343c; }
+.vw-top .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.vw-top .brand .logo { width: 24px; height: 24px; border-radius: 5px; background: #e9edf1; color: #1d2329; display: grid; place-items: center; font: 800 11px var(--font-display); }
+.vw-top .ctrl { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #aab4be; }
+.vw-seg { display: flex; border: 1px solid #3a434c; border-radius: 6px; overflow: hidden; }
+.vw-seg span { padding: 4px 10px; } .vw-seg span.on { background: #e9edf1; color: #1d2329; font-weight: 600; }
+.vw-body { display: grid; grid-template-columns: 66px 1fr 290px; min-height: 470px; }
+.vw-rail { border-right: 1px solid #2c343c; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
+.vw-rail div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: #aab4be; padding: 6px 4px; border-radius: 6px; width: 56px; position: relative; }
+.vw-rail div.on { background: #2c343c; color: #fff; }
+.vw-rail svg { width: 18px; height: 18px; }
+.vw-rail .badge { position: absolute; top: 2px; right: 8px; background: #4fc2df; color: #0e141b; font-size: 9px; font-weight: 700; border-radius: 999px; padding: 0 5px; }
+.vw-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 18px; }
+.dot { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(255,255,255,.35), 0 2px 6px rgba(0,0,0,.3); display: grid; place-items: center; color: #1d2329; font: 700 11px var(--font-body); }
+.dot.act { background: #4fc2df; box-shadow: 0 0 0 6px rgba(79,194,223,.35), 0 2px 6px rgba(0,0,0,.3); }
+.vw-nav { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 11px; color: #aab4be; width: 470px; }
+.vw-nav .track { flex: 1; height: 4px; background: #3a434c; border-radius: 2px; position: relative; }
+.vw-nav .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 4%; background: #4fc2df; border-radius: 2px; }
+.vw-nav .arr { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #3a434c; display: grid; place-items: center; }
+.vw-panel { background: #fff; color: #1d2329; border-left: 1px solid #2c343c; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.vw-panel .x { align-self: flex-end; color: #8a96a2; font-size: 16px; line-height: 1; }
+.vw-panel .hero { height: 170px; border-radius: 6px; }
+.vw-panel .thumbsrow { display: flex; gap: 6px; }
+.vw-panel .thumbsrow i { width: 40px; height: 40px; border-radius: 4px; display: block; border: 2px solid transparent; }
+.vw-panel .thumbsrow i.on { border-color: #1d2329; }
+.vw-panel h4 { margin: 0; font: 700 16px var(--font-display); }
+.vw-panel .pr { display: flex; align-items: baseline; gap: 8px; }
+.vw-panel .pr b { font: 700 18px var(--font-display); color: #b42318; }
+.vw-panel .pr s { color: #8a96a2; font-size: 12px; }
+.vw-panel .cta { background: #1d2329; color: #fff; text-align: center; padding: 9px; border-radius: 6px; font-weight: 600; }
+.vw-panel .cta2 { border: 1px solid #c9d0d7; text-align: center; padding: 8px; border-radius: 6px; font-weight: 500; }
+.vw-panel .other { border-top: 1px solid #e5e8eb; padding-top: 8px; font-size: 11px; color: #5a6777; }
+
+/* feeds mock */
+.feeds { display: grid; grid-template-columns: 220px 1fr; min-height: 440px; }
+.feed-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.mt { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mt table { font-size: 12px; }
+.mt th { font-size: 10px; padding: 7px 10px; }
+.mt td { padding: 7px 10px; }
+.feed-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.map-row { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: center; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.map-row:last-child { border-bottom: 0; }
+.map-row code { font-size: 11px; }
+.map-row .ar { color: var(--muted); text-align: center; }
+.panel-h { padding: 8px 10px; font: 600 11px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--paper); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+.plus { color: var(--ok); } .minus { color: var(--bad); } .upd { color: var(--warn); }
+
+/* roadmap */
+.road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 900px) { .road { grid-template-columns: 1fr; } }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid var(--line); }
+.phase.p1 { border-top-color: var(--accent); }
+.phase .when { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.phase ul { margin: 0; padding-left: 18px; font-size: 0.925rem; display: flex; flex-direction: column; gap: 4px; }
+.phase .out { font-size: 0.875rem; padding: 10px 12px; background: var(--paper); border-radius: 6px; color: var(--muted); }
+.phase .out b { color: var(--ink); }
+
+.risks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.risk { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.risk p { color: var(--muted); font-size: 0.925rem; }
+
+.stackgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.stackgrid div { padding: 14px 16px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.stackgrid small { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: .05em; font-family: var(--font-display); font-weight: 600; }
+.stackgrid span { color: var(--muted); font-size: 0.85rem; }
+
+footer { padding: 40px 0 64px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
+
+@media (max-width: 600px) {
+  .wrap { padding: 0 16px; }
+  .sec-head { grid-template-columns: 1fr; }
+  .sec-head p { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="ticket">
+      <span>Document <b>Architecture &amp; build plan</b></span>
+      <span>Version <b>1.0 · draft for review</b></span>
+      <span>Date <b>6 Nov 2026</b></span>
+      <span>Status <b>Design approved for discussion, no code written</b></span>
+    </div>
+    <h1>Flipbook Platform: how we will build it</h1>
+    <p class="lede">A web platform where teams upload a PDF catalog, add clickable and shoppable hotspots, and publish it as an interactive flipbook. Prices and stock come from the retailer's product feed. The model is Publitas-style digital catalogs, built on our own stack.</p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#summary">Summary</a>
+      <a href="#journey">How it works</a>
+      <a href="#modules">Modules</a>
+      <a href="#screens">Screens</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#data">Data model</a>
+      <a href="#pages">Pages</a>
+      <a href="#apis">APIs</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#risks">Risks</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 01 SUMMARY -->
+<section class="band" id="summary">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Summary</h2>
+      <p>The product splits into two apps: a private <b>Studio</b> where our customers build publications, and a public <b>Viewer</b> where their readers browse and shop.</p></div>
+    <div class="tiles">
+      <div class="tile"><span class="k">2 apps</span><span class="l">Studio + Viewer</span><p>Studio is behind a login. Viewer runs on its own domain, cached at the edge, so a busy catalog launch cannot slow down editors.</p></div>
+      <div class="tile"><span class="k">8</span><span class="l">Hotspot types at launch</span><p>Link, page jump, product, image, video, external content, slideshow and custom action, each drawn as an area on the page.</p></div>
+      <div class="tile"><span class="k">1 JSON</span><span class="l">Per page, per publication</span><p>All hotspots for a page are stored as one JSON document. Publishing freezes them into a single versioned snapshot the Viewer reads.</p></div>
+      <div class="tile"><span class="k">Live</span><span class="l">Prices from product feeds</span><p>Hotspots point to a product SKU. The price, sale price and stock are read from the latest feed sync, so the catalog never shows an old price.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 JOURNEY -->
+<section class="band" id="journey">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02</span><h2>How it works, end to end</h2>
+      <p>Each step below is one part of the system. Steps 1 to 4 happen in the Studio; steps 5 and 6 are what the customer's readers experience.</p></div>
+    <div class="journey">
+      <div class="step"><h3>Organise</h3><p>The user signs in, picks a workspace and creates folders such as "Catalogs 2026 / Autumn".</p></div>
+      <div class="step"><h3>Upload PDF</h3><p>The PDF goes straight to file storage. A publication record with its own ID and URL slug is created at once.</p></div>
+      <div class="step"><h3>Convert</h3><p>A background worker turns every page into images in 4 sizes, splits double-page spreads, extracts text and existing PDF links.</p></div>
+      <div class="step"><h3>Enrich</h3><p>In the editor the user draws hotspots on pages and links them to products, videos, images, links or custom actions.</p></div>
+      <div class="step"><h3>Publish</h3><p>Status moves Draft → Unlisted or Live. The Viewer gets a frozen snapshot; edits continue safely on the draft.</p></div>
+      <div class="step"><h3>Read &amp; shop</h3><p>Readers flip pages in 1 or 2-page view, open products, save favourites and go to the shop. Every click is tracked.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 MODULES -->
+<section class="band" id="modules">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Product modules</h2>
+      <p>Six modules, each owning its own screens, data and background jobs. They can be built and tested one at a time.</p></div>
+    <div class="modules">
+      <div class="module"><span class="tag">Studio</span><h3>Workspaces &amp; folders</h3><ul>
+        <li>One login can belong to several workspaces (brands or markets)</li>
+        <li>Nested folders; settings such as language, currency and product feed are inherited from workspace → folder → publication</li>
+        <li>Roles: owner, admin, editor, viewer</li></ul></div>
+      <div class="module"><span class="tag">Studio + Worker</span><h3>Publication pipeline</h3><ul>
+        <li>Upload, convert and show live progress ("34 of 120 pages")</li>
+        <li>Booklet (spreads) or single-page layout</li>
+        <li>Replace PDF later while keeping the URL and all hotspots</li>
+        <li>Statuses: Draft, Unlisted, Live, Archived, plus scheduled go-live</li></ul></div>
+      <div class="module"><span class="tag">Studio</span><h3>Hotspot editor</h3><ul>
+        <li>Tool panel left, page canvas centre with page strip below, properties right</li>
+        <li>Draw, resize, copy and paste between pages, align, undo and redo</li>
+        <li>Autosave per page, import hotspots from another publication</li></ul></div>
+      <div class="module"><span class="tag">Viewer</span><h3>Flipbook viewer</h3><ul>
+        <li>1 or 2-page view, page-flip or scroll mode, works on phones</li>
+        <li>Sidebar: pages, search, share, download, favourites</li>
+        <li>Embeddable on customer websites; custom domain later</li></ul></div>
+      <div class="module"><span class="tag">Studio + Worker</span><h3>Product feeds</h3><ul>
+        <li>Connect a TSV, XML or CSV feed, or a Google Sheet; Shopify in phase 3</li>
+        <li>Map feed columns to our fields once, then sync on a schedule</li>
+        <li>New products are added, changed ones updated, missing ones switched off</li></ul></div>
+      <div class="module"><span class="tag">All</span><h3>Analytics &amp; integrations</h3><ul>
+        <li>Views, page views, hotspot and product clicks, click-through to shop</li>
+        <li>Google Analytics / Tag Manager events, UTM tags on all links</li>
+        <li>Viewer JavaScript API for custom actions such as add-to-cart</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 SCREENS -->
+<section class="band" id="screens">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Key screens</h2>
+      <p>Wireframes of the four main screens, with example data. Final visual design comes later; layout and content are what we are agreeing on here.</p></div>
+
+    <!-- Dashboard -->
+    <div class="mock-label"><h3>A · Publication list (Studio)</h3><p>Folder tree on the left, publications as covers. A new upload appears instantly with a progress bar. The ⋯ menu holds edit, status change, move and delete.</p></div>
+    <div class="screen"><div class="chrome"><i></i><i></i><i></i><span class="url">app.flipbook.example/w/northwind/folders/autumn-2026</span></div>
+    <div class="mock-wrap"><div class="mock dash">
+      <aside class="side">
+        <div class="ws"><span class="logo">N</span>Northwind Home <span class="muted" style="margin-left:auto">▾</span></div>
+        <div class="nav"><div class="on">Publications</div><div>Products</div><div>Analytics</div><div>Settings</div></div>
+        <h4>Folders</h4>
+        <div class="tree">
+          <div>All publications</div>
+          <div>▾ Catalogs 2026</div>
+          <div class="in1">Spring</div>
+          <div class="in1 on">Autumn</div>
+          <div>▸ Weekly leaflets</div>
+          <div>▸ Brand books</div>
+          <div class="muted">+ New folder</div>
+        </div>
+      </aside>
+      <div class="main">
+        <div class="bar"><div class="crumbs">Catalogs 2026 / <b>Autumn</b> <span class="muted">· 4 publications</span></div>
+          <div style="display:flex;gap:8px"><span class="btn">New folder</span><span class="btn pri">↑ Upload PDF</span></div></div>
+        <div class="bar"><div class="filters"><span class="chip on">All</span><span class="chip">Live</span><span class="chip">Unlisted</span><span class="chip">Draft</span><span class="chip">Archived</span></div><span class="search">Search publications…</span></div>
+        <div class="cards">
+          <div class="card"><div class="cover bg-a"><div class="pg"><div class="ph art-a"></div><div class="ln"></div><div class="ln s"></div></div></div>
+            <div class="meta"><div class="row"><span class="name">Autumn Catalog 2026</span><span class="muted">⋯</span></div>
+            <div class="row"><span class="pill p-live">Live</span><small>120 pages · edited 2h ago</small></div></div></div>
+          <div class="card"><div class="cover bg-b"><div class="pg"><div class="ph art-b"></div><div class="ln"></div><div class="ln s"></div></div></div>
+            <div class="meta"><div class="row"><span class="name">Outdoor Living</span><span class="muted">⋯</span></div>
+            <div class="row"><span class="pill p-unl">Unlisted</span><small>48 pages · edited yesterday</small></div></div></div>
+          <div class="card" style="outline:2px solid var(--accent)"><div class="cover bg-c"><div class="pg"><div class="ph art-c"></div><div class="ln"></div><div class="ln s"></div></div></div>
+            <div class="meta"><div class="row"><span class="name">Kitchen Lookbook</span><span style="color:var(--accent);font-weight:700">⋯</span></div>
+            <div class="row"><span class="pill p-draft">Draft</span><small>32 pages · edited 5m ago</small></div></div></div>
+          <div class="card"><div class="cover bg-d"><div class="pg" style="opacity:.55"><div class="ph art-d"></div><div class="ln"></div><div class="ln s"></div></div></div>
+            <div class="meta"><div class="row"><span class="name">Black Friday Leaflet</span><span class="muted">⋯</span></div>
+            <div class="prog" aria-label="Processing 28 percent"><i></i></div>
+            <div class="row"><span class="pill p-proc">Processing</span><small>34 of 120 pages</small></div></div></div>
+        </div>
+        <div class="menu" aria-hidden="true">
+          <div><span>Edit hotspots</span><span class="muted mono">E</span></div>
+          <div><span>Preview</span></div>
+          <div class="hl"><span>Change status</span><span>▸</span></div>
+          <div><span>Share &amp; embed</span></div>
+          <div><span>Replace PDF</span></div>
+          <hr>
+          <div><span>Move to folder</span></div>
+          <div><span>Duplicate</span></div>
+          <div class="danger"><span>Delete</span></div>
+          <div class="sub">
+            <div><span class="pill p-draft">Draft</span></div>
+            <div><span class="pill p-unl">Unlisted</span></div>
+            <div><span class="pill p-live">Live</span></div>
+            <div><span class="pill p-arch">Archived</span></div>
+          </div>
+        </div>
+      </div>
+    </div></div></div>
+
+    <!-- Editor -->
+    <div class="mock-label"><h3>B · Publication editor (Studio)</h3><p>Pick a hotspot type on the left and draw it on the page. Page strip and paging below the canvas. Properties of the selected hotspot on the right; here a product hotspot linked to two SKUs from the feed.</p></div>
+    <div class="screen"><div class="chrome"><i></i><i></i><i></i><span class="url">app.flipbook.example/w/northwind/p/7f3c…/edit?page=4</span></div>
+    <div class="mock-wrap"><div class="mock">
+      <div class="ed-top">
+        <div class="t"><span class="muted">← Autumn</span><b>Kitchen Lookbook</b><span class="pill p-draft">Draft</span><span class="saved">● All changes saved</span></div>
+        <div style="display:flex;gap:8px"><span class="btn">Undo</span><span class="btn">Redo</span><span class="btn">Preview</span><span class="btn pri">Publish</span></div>
+      </div>
+      <div class="ed">
+        <div class="tools" aria-label="Hotspot tools">
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 8-6 2-2 6z"/></svg>Select<kbd>V</kbd></div>
+          <div class="tool on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-2 9H8z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>Product<kbd>P</kbd></div>
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg>Link<kbd>L</kbd></div>
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h10v16H4z"/><path d="M14 12h7M18 9l3 3-3 3"/></svg>Page jump<kbd>J</kbd></div>
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Image<kbd>I</kbd></div>
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Video<kbd>M</kbd></div>
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>External<kbd>X</kbd></div>
+          <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Custom<kbd>C</kbd></div>
+        </div>
+        <div class="canvas">
+          <div class="stage">
+            <div class="spread">
+              <div class="page">
+                <span class="sub">Kitchen · p.4</span>
+                <span class="hd">Slow mornings,<br>good coffee</span>
+                <div class="img art-a" style="height:150px"></div>
+                <div class="lines"><i style="width:90%"></i><i style="width:75%"></i><i style="width:82%"></i></div>
+                <div class="hs video" style="left:14px;top:84px;width:202px;height:150px"><span class="lbl">Video · brewing guide</span></div>
+                <div class="hs link" style="left:12px;top:278px;width:120px;height:26px"><span class="lbl">Link · /coffee</span></div>
+              </div>
+              <div class="page">
+                <span class="sub">p.5</span>
+                <div class="prod-grid">
+                  <div><div class="img art-b"></div><span style="font-size:10px">Stoneware mug set</span><span class="price">€ 24.95</span></div>
+                  <div><div class="img art-c"></div><span style="font-size:10px">Pour-over kettle</span><span class="price">€ 89.95</span></div>
+                  <div><div class="img art-d"></div><span style="font-size:10px">Oak serving board</span><span class="price">€ 34.00</span></div>
+                  <div><div class="img art-a"></div><span style="font-size:10px">Linen napkins ×4</span><span class="price">€ 19.50</span></div>
+                </div>
+                <div class="hs" style="left:12px;top:30px;width:100px;height:130px"><span class="lbl">Product · 1</span></div>
+                <div class="hs sel" style="left:118px;top:30px;width:100px;height:130px"><span class="lbl">Product · 2</span><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i></div>
+                <div class="hs" style="left:12px;top:166px;width:206px;height:136px"><span class="lbl">Product · 2 items</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="thumbs">
+            <div><div class="t"><i class="bg-a"></i></div><div class="num">1</div></div>
+            <div><div class="t"><i class="bg-b"></i><i class="bg-c"></i></div><div class="num">2–3</div></div>
+            <div><div class="t on"><i class="bg-a"></i><i class="bg-b"></i></div><div class="num">4–5</div></div>
+            <div><div class="t"><i class="bg-d"></i><i class="bg-c"></i></div><div class="num">6–7</div></div>
+            <div><div class="t"><i class="bg-b"></i><i class="bg-a"></i></div><div class="num">8–9</div></div>
+            <div class="pager"><span class="btn">◀</span><span>4–5 / 32</span><span class="btn">▶</span><span class="muted">Zoom 100%</span></div>
+          </div>
+        </div>
+        <div class="props">
+          <div style="display:flex;justify-content:space-between;align-items:center"><b>Product hotspot</b><span class="muted mono" style="font-size:10px">hs_8f2a</span></div>
+          <div class="field"><h5>Products (from feed)</h5>
+            <div class="plist">
+              <div class="pitem"><span class="sw art-c"></span><span><b>Pour-over kettle</b><small>SKU KT-2041 · € 89.95</small></span><span class="stock">In stock</span></div>
+              <div class="pitem"><span class="sw art-b"></span><span><b>Kettle stand</b><small>SKU KT-2042 · € 19.95</small></span><span class="stock">In stock</span></div>
+            </div>
+            <div class="input"><span>Search name or SKU…</span><span>+</span></div>
+          </div>
+          <div class="field"><h5>When clicked</h5><div class="seg"><span class="on">Product overlay</span><span>Go to shop</span><span>Custom</span></div></div>
+          <div class="field"><h5>Hotspot icon</h5><div class="seg"><span class="on">Pulse dot</span><span>Tag</span><span>Hidden</span></div></div>
+          <div class="field"><h5>Position (% of page)</h5><div class="input"><span class="mono">x 51.3 · y 9.4 · w 43.5 · h 40.6</span></div></div>
+          <div class="field"><h5>Label for analytics &amp; screen readers</h5><div class="input"><span style="color:var(--ink)">Pour-over kettle</span></div></div>
+          <span class="btn" style="color:var(--bad);justify-content:center">Delete hotspot</span>
+        </div>
+      </div>
+    </div></div></div>
+
+    <!-- Viewer -->
+    <div class="mock-label"><h3>C · Flipbook viewer (public)</h3><p>What the reader sees. Pulse dots mark hotspots; a click on a product opens the overlay with live price and stock. 1 or 2-page view is switched at top right; phones default to 1 page.</p></div>
+    <div class="screen"><div class="chrome"><i></i><i></i><i></i><span class="url">view.flipbook.example/northwind/kitchen-lookbook?page=5</span></div>
+    <div class="mock-wrap"><div class="mock vw">
+      <div class="vw-top">
+        <div class="brand"><span class="logo">N</span>Northwind Home <span style="color:#aab4be;font-weight:400">· Kitchen Lookbook</span></div>
+        <div class="ctrl"><span>Page 4–5 of 32</span><div class="vw-seg"><span>1 page</span><span class="on">2 pages</span></div><span>⤢ Full screen</span></div>
+      </div>
+      <div class="vw-body">
+        <div class="vw-rail">
+          <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/></svg>Pages</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>Saved<span class="badge">2</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>PDF</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-2 9H8z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>Cart</div>
+        </div>
+        <div class="vw-stage">
+          <div class="spread">
+            <div class="page">
+              <span class="sub">Kitchen · p.4</span>
+              <span class="hd">Slow mornings,<br>good coffee</span>
+              <div class="img art-a" style="height:150px;position:relative"><span class="dot" style="left:92px;top:64px">▶</span></div>
+              <div class="lines"><i style="width:90%"></i><i style="width:75%"></i><i style="width:82%"></i></div>
+            </div>
+            <div class="page">
+              <span class="sub">p.5</span>
+              <div class="prod-grid">
+                <div><div class="img art-b"></div><span style="font-size:10px">Stoneware mug set</span><span class="price">€ 24.95</span></div>
+                <div><div class="img art-c"></div><span style="font-size:10px">Pour-over kettle</span><span class="price">€ 89.95</span></div>
+                <div><div class="img art-d"></div><span style="font-size:10px">Oak serving board</span><span class="price">€ 34.00</span></div>
+                <div><div class="img art-a"></div><span style="font-size:10px">Linen napkins ×4</span><span class="price">€ 19.50</span></div>
+              </div>
+              <span class="dot" style="left:52px;top:80px">+</span>
+              <span class="dot act" style="left:158px;top:80px">+</span>
+              <span class="dot" style="left:52px;top:214px">+</span>
+              <span class="dot" style="left:158px;top:214px">+</span>
+            </div>
+          </div>
+          <div class="vw-nav"><span class="arr">‹</span><span>4–5</span><span class="track"><i style="width:15%"></i></span><span>32</span><span class="arr">›</span></div>
+        </div>
+        <div class="vw-panel">
+          <span class="x" aria-hidden="true">×</span>
+          <div class="hero art-c"></div>
+          <div class="thumbsrow"><i class="art-c on"></i><i class="art-b"></i><i class="art-a"></i></div>
+          <h4>Pour-over kettle 1.0 L</h4>
+          <div class="pr"><b>€ 89.95</b><s>€ 119.00</s><span class="stock">In stock</span></div>
+          <p style="font-size:12px;color:#5a6777">Gooseneck spout for precise pouring. Brushed steel, works on gas and induction.</p>
+          <div class="cta">Add to cart</div>
+          <div class="cta2">♡ Save to favourites</div>
+          <div class="other">Also in this hotspot: <b>Kettle stand</b> · € 19.95</div>
+        </div>
+      </div>
+    </div></div></div>
+
+    <!-- Feeds -->
+    <div class="mock-label"><h3>D · Product feeds (Studio)</h3><p>Connect a feed URL, map its columns to our product fields once, and the system syncs on a schedule. Each run reports products added, updated and switched off.</p></div>
+    <div class="screen"><div class="chrome"><i></i><i></i><i></i><span class="url">app.flipbook.example/w/northwind/products/feeds/nl-main</span></div>
+    <div class="mock-wrap"><div class="mock feeds">
+      <aside class="side">
+        <div class="ws"><span class="logo">N</span>Northwind Home <span class="muted" style="margin-left:auto">▾</span></div>
+        <div class="nav"><div>Publications</div><div class="on">Products</div><div>Analytics</div><div>Settings</div></div>
+        <h4>Products</h4>
+        <div class="tree"><div>All products · 18,402</div><div class="on">Feeds</div><div>Out of stock in live books · 7</div></div>
+      </aside>
+      <div class="feed-main">
+        <div class="bar"><div class="crumbs">Products / Feeds / <b>NL main catalog</b></div><div style="display:flex;gap:8px"><span class="btn">Edit mapping</span><span class="btn pri">↻ Sync now</span></div></div>
+        <div class="mt"><table>
+          <thead><tr><th>Feed</th><th>Source</th><th>Products</th><th>Schedule</th><th>Last sync</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><b>NL main catalog</b></td><td class="mono">TSV · https://shop…/feed.tsv</td><td class="mono">17,880</td><td>Every hour</td><td>12 min ago</td><td><span class="pill p-live">Healthy</span></td></tr>
+            <tr><td><b>BE outlet</b></td><td class="mono">XML · Google Shopping</td><td class="mono">522</td><td>Every 6 h</td><td>3 h ago</td><td><span class="pill p-proc">3 warnings</span></td></tr>
+          </tbody></table></div>
+        <div class="feed-split">
+          <div class="mt"><div class="panel-h"><span>Field mapping</span><span>feed column → our field</span></div>
+            <div class="map-row"><code>id</code><span class="ar">→</span><span>SKU <span class="muted">(required)</span></span></div>
+            <div class="map-row"><code>title</code><span class="ar">→</span><span>Title <span class="muted">(required)</span></span></div>
+            <div class="map-row"><code>price</code><span class="ar">→</span><span>Price <span class="muted">(required)</span></span></div>
+            <div class="map-row"><code>sale_price</code><span class="ar">→</span><span>Sale price</span></div>
+            <div class="map-row"><code>link</code><span class="ar">→</span><span>Product URL <span class="muted">(required)</span></span></div>
+            <div class="map-row"><code>image_link</code><span class="ar">→</span><span>Image URLs <span class="muted">(up to 6)</span></span></div>
+            <div class="map-row"><code>availability</code><span class="ar">→</span><span>Stock status</span></div>
+            <div class="map-row"><code>gtin</code><span class="ar">→</span><span>GTIN / EAN</span></div>
+          </div>
+          <div class="mt"><div class="panel-h"><span>Sync history</span><span>last 5 runs</span></div>
+            <table><thead><tr><th>Run</th><th>Added</th><th>Updated</th><th>Off</th><th>Time</th></tr></thead>
+            <tbody>
+              <tr><td>Today 14:00</td><td class="plus mono">+12</td><td class="upd mono">318</td><td class="minus mono">−4</td><td class="mono">41 s</td></tr>
+              <tr><td>Today 13:00</td><td class="plus mono">+0</td><td class="upd mono">96</td><td class="minus mono">−0</td><td class="mono">38 s</td></tr>
+              <tr><td>Today 12:00</td><td class="plus mono">+3</td><td class="upd mono">1,204</td><td class="minus mono">−1</td><td class="mono">52 s</td></tr>
+              <tr><td>Today 11:00</td><td class="plus mono">+0</td><td class="upd mono">72</td><td class="minus mono">−0</td><td class="mono">37 s</td></tr>
+              <tr><td>Today 10:00</td><td colspan="3" style="color:var(--bad)">Failed: feed URL returned 503, retried at 10:05</td><td class="mono">—</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+    </div></div></div>
+  </div>
+</section>
+
+<!-- 05 ARCHITECTURE -->
+<section class="band" id="architecture">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05</span><h2>System architecture</h2>
+      <p>Heavy work (PDF conversion, feed syncs) runs in background workers, never inside a web request. The public Viewer is on a separate domain and served from a CDN, so customer scripts there can never touch Studio logins.</p></div>
+    <figure>
+      <div class="scroll-x">
+      <svg viewBox="0 0 920 470" role="img" aria-label="Editors use the Studio, which saves to Postgres and queues PDF jobs. Workers convert PDFs into page images in storage and sync product feeds into Postgres. Readers use the Viewer, which reads published snapshots and live prices from Postgres and page images from the CDN." style="min-width:760px">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+        </defs>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="13" fill="currentColor">
+          <!-- people -->
+          <rect x="80" y="20" width="200" height="48" rx="24" fill="var(--paper)" stroke="currentColor" stroke-opacity=".35"/>
+          <text x="180" y="49" text-anchor="middle" font-weight="600">Customer's team (editors)</text>
+          <rect x="660" y="20" width="180" height="48" rx="24" fill="var(--paper)" stroke="currentColor" stroke-opacity=".35"/>
+          <text x="750" y="49" text-anchor="middle" font-weight="600">Readers / shoppers</text>
+
+          <!-- apps -->
+          <rect x="60" y="130" width="240" height="60" rx="8" fill="var(--surface)" stroke="currentColor"/>
+          <text x="180" y="155" text-anchor="middle" font-weight="700">Studio app</text>
+          <text x="180" y="174" text-anchor="middle" font-size="11" fill="var(--muted)">app.domain · login required</text>
+          <rect x="640" y="130" width="240" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="760" y="155" text-anchor="middle" font-weight="700">Viewer app</text>
+          <text x="760" y="174" text-anchor="middle" font-size="11" fill="var(--muted)">view.domain · public, CDN-cached</text>
+
+          <!-- layer 3 -->
+          <rect x="60" y="250" width="240" height="60" rx="8" fill="var(--surface)" stroke="currentColor"/>
+          <text x="180" y="275" text-anchor="middle" font-weight="700">Job queue</text>
+          <text x="180" y="294" text-anchor="middle" font-size="11" fill="var(--muted)">Redis · retries, progress</text>
+          <rect x="340" y="250" width="220" height="60" rx="8" fill="var(--surface)" stroke="currentColor"/>
+          <text x="450" y="275" text-anchor="middle" font-weight="700">Database</text>
+          <text x="450" y="294" text-anchor="middle" font-size="11" fill="var(--muted)">PostgreSQL · data + hotspot JSON</text>
+          <rect x="640" y="250" width="240" height="60" rx="8" fill="var(--surface)" stroke="currentColor"/>
+          <text x="760" y="275" text-anchor="middle" font-weight="700">File storage + CDN</text>
+          <text x="760" y="294" text-anchor="middle" font-size="11" fill="var(--muted)">S3-compatible · PDFs, page images</text>
+
+          <!-- layer 4 -->
+          <rect x="60" y="370" width="240" height="60" rx="8" fill="var(--surface)" stroke="currentColor"/>
+          <text x="180" y="395" text-anchor="middle" font-weight="700">PDF worker</text>
+          <text x="180" y="414" text-anchor="middle" font-size="11" fill="var(--muted)">renders pages, text, links</text>
+          <rect x="340" y="370" width="220" height="60" rx="8" fill="var(--surface)" stroke="currentColor"/>
+          <text x="450" y="395" text-anchor="middle" font-weight="700">Feed sync worker</text>
+          <text x="450" y="414" text-anchor="middle" font-size="11" fill="var(--muted)">runs on a schedule</text>
+          <rect x="640" y="370" width="240" height="60" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+          <text x="760" y="395" text-anchor="middle" font-weight="700">Retailer product feed</text>
+          <text x="760" y="414" text-anchor="middle" font-size="11" fill="var(--muted)">external · TSV / XML / Sheet</text>
+
+          <!-- arrows -->
+          <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+            <line x1="180" y1="70" x2="180" y2="127"/>
+            <line x1="180" y1="192" x2="180" y2="247"/>
+            <line x1="300" y1="186" x2="378" y2="247"/>
+            <line x1="180" y1="312" x2="180" y2="367"/>
+            <line x1="292" y1="370" x2="372" y2="314"/>
+            <line x1="450" y1="370" x2="450" y2="314"/>
+            <line x1="640" y1="400" x2="563" y2="400"/>
+            <path d="M220,432 V452 H610 V280 H637"/>
+          </g>
+          <g stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#arrA)">
+            <line x1="750" y1="70" x2="750" y2="127"/>
+            <line x1="640" y1="186" x2="532" y2="247"/>
+            <line x1="760" y1="250" x2="760" y2="193"/>
+          </g>
+
+          <!-- arrow labels -->
+          <g font-size="11" fill="var(--muted)">
+            <text x="190" y="104">edit &amp; upload</text>
+            <text x="760" y="104">read &amp; shop</text>
+            <text x="190" y="224">queue job</text>
+            <text x="350" y="212">save hotspots</text>
+            <text x="582" y="206" text-anchor="end">published book,</text>
+            <text x="582" y="220" text-anchor="end">live prices</text>
+            <text x="770" y="224">page images</text>
+            <text x="190" y="344">convert PDF</text>
+            <text x="338" y="352">pages + status</text>
+            <text x="460" y="344">upsert products</text>
+            <text x="601" y="392" text-anchor="middle">pull feed</text>
+            <text x="415" y="465" text-anchor="middle">writes page images (4 sizes, WebP)</text>
+          </g>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Studio and Viewer share one database but run as separate deployments. Blue marks the public path a reader's request takes: the Viewer app, the published snapshot and live prices from the database, and page images from the CDN. PDFs upload from the browser straight to storage through a signed URL, so large files never pass through our servers.</figcaption>
+    </figure>
+
+    <div style="margin-top:28px" class="stack">
+      <h3>Two status tracks per publication</h3>
+      <p class="muted prose">Conversion progress and publishing status are kept separate. A publication can only go Unlisted or Live once conversion is Ready.</p>
+      <div class="lifecycle">
+        <div class="lc-box"><span class="pill p-proc">Queued</span><small>record created, job waiting</small></div><span class="arrow">→</span>
+        <div class="lc-box"><span class="pill p-proc">Processing</span><small>page 34 of 120</small></div><span class="arrow">→</span>
+        <div class="lc-box"><span class="pill p-live">Ready</span><small>or <b style="color:var(--bad)">Failed</b> with reason</small></div>
+      </div>
+      <div class="lifecycle">
+        <div class="lc-box"><span class="pill p-draft">Draft</span><small>only signed-in team can see it</small></div><span class="arrow">⇄</span>
+        <div class="lc-box"><span class="pill p-unl">Unlisted</span><small>anyone with the link, no Google</small></div><span class="arrow">⇄</span>
+        <div class="lc-box"><span class="pill p-live">Live</span><small>public, indexed, embeddable</small></div><span class="arrow">⇄</span>
+        <div class="lc-box"><span class="pill p-arch">Archived</span><small>hidden from list and viewer</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 DATA MODEL -->
+<section class="band" id="data">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">06</span><h2>Data model</h2>
+      <p>PostgreSQL tables and how they link. Click any <b>→ link</b> to jump to the table it points to. Hotspots live as JSON on each page row and point to products by SKU.</p></div>
+
+    <figure style="margin-bottom:24px">
+      <div class="scroll-x">
+      <svg viewBox="0 0 920 200" role="img" aria-label="A workspace contains folders, folders contain publications, publications contain pages, and each page's hotspot JSON points to products by SKU. Products come from product feeds that belong to the workspace." style="min-width:760px">
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-family="IBM Plex Mono, monospace" font-size="12" fill="currentColor">
+          <g fill="var(--surface)" stroke="currentColor">
+            <rect x="10" y="30" width="140" height="44" rx="6"/>
+            <rect x="200" y="30" width="140" height="44" rx="6"/>
+            <rect x="390" y="30" width="140" height="44" rx="6"/>
+            <rect x="580" y="30" width="140" height="44" rx="6"/>
+            <rect x="770" y="30" width="140" height="44" rx="6" stroke="var(--accent)" stroke-width="2"/>
+            <rect x="580" y="130" width="140" height="44" rx="6"/>
+            <rect x="200" y="130" width="140" height="44" rx="6"/>
+          </g>
+          <g text-anchor="middle" font-weight="500">
+            <text x="80" y="57">workspaces</text>
+            <text x="270" y="57">folders</text>
+            <text x="460" y="57">publications</text>
+            <text x="650" y="57">pages</text>
+            <text x="840" y="51">overlays</text>
+            <text x="840" y="66" font-size="10" fill="var(--muted)">JSON on page</text>
+            <text x="650" y="157">products</text>
+            <text x="270" y="157">product_feeds</text>
+          </g>
+          <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr2)">
+            <line x1="150" y1="52" x2="197" y2="52"/>
+            <line x1="340" y1="52" x2="387" y2="52"/>
+            <line x1="530" y1="52" x2="577" y2="52"/>
+            <line x1="720" y1="52" x2="767" y2="52"/>
+            <path d="M80,74 V152 H197"/>
+            <line x1="340" y1="152" x2="577" y2="152"/>
+          </g>
+          <path d="M840,74 V152 H723" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#arr2)"/>
+          <g font-size="10.5" fill="var(--muted)" text-anchor="middle">
+            <text x="174" y="24">has many</text>
+            <text x="364" y="24">has many</text>
+            <text x="554" y="24">has many</text>
+            <text x="744" y="24">holds</text>
+            <text x="140" y="144">has many</text>
+            <text x="458" y="144">imports</text>
+            <text x="780" y="144" fill="var(--accent)">by SKU, at view time</text>
+          </g>
+        </g>
+      </svg>
+      </div>
+      <figcaption>The core chain. The dashed link is the important one: hotspots store a SKU, not a copy of the product, so a price change in the feed appears in every live catalog within one sync.</figcaption>
+    </figure>
+
+    <div class="er-grid">
+      <div class="er" id="t-users"><header><b>users</b><span>who can sign in</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li><span class="n">email</span><span class="t">text unique</span></li>
+        <li><span class="n">name</span><span class="t">text</span></li>
+        <li><span class="n">password_hash</span><span class="t">text</span></li>
+        <li><span class="n">created_at</span><span class="t">timestamptz</span></li></ul></div>
+
+      <div class="er" id="t-workspaces"><header><b>workspaces</b><span>brand / market</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li><span class="n">name</span><span class="t">text</span></li>
+        <li><span class="n">slug</span><span class="t">text unique</span></li>
+        <li class="fk"><span class="n">owner_id</span><a href="#t-users">→ users</a></li>
+        <li class="js"><span class="n">settings</span><span class="t">jsonb</span></li>
+        <li><span class="n">custom_domain</span><span class="t">text null</span></li></ul>
+        <div class="note">settings: default language, currency, viewer theme, default product feed, code injection.</div></div>
+
+      <div class="er" id="t-members"><header><b>workspace_members</b><span>access</span></header><ul>
+        <li class="fk"><span class="n">workspace_id</span><a href="#t-workspaces">→ workspaces</a></li>
+        <li class="fk"><span class="n">user_id</span><a href="#t-users">→ users</a></li>
+        <li><span class="n">role</span><span class="t">owner|admin|editor|viewer</span></li></ul>
+        <div class="note">Primary key is the pair (workspace_id, user_id).</div></div>
+
+      <div class="er" id="t-folders"><header><b>folders</b><span>nested</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">workspace_id</span><a href="#t-workspaces">→ workspaces</a></li>
+        <li class="fk"><span class="n">parent_id</span><a href="#t-folders">→ folders (null)</a></li>
+        <li><span class="n">name</span><span class="t">text</span></li>
+        <li><span class="n">position</span><span class="t">int</span></li>
+        <li class="js"><span class="n">settings</span><span class="t">jsonb</span></li></ul>
+        <div class="note">Overrides workspace settings, e.g. a BE folder uses the BE feed and € prices.</div></div>
+
+      <div class="er" id="t-publications"><header><b>publications</b><span>one uploaded PDF</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">workspace_id</span><a href="#t-workspaces">→ workspaces</a></li>
+        <li class="fk"><span class="n">folder_id</span><a href="#t-folders">→ folders</a></li>
+        <li class="fk"><span class="n">created_by</span><a href="#t-users">→ users</a></li>
+        <li><span class="n">name</span><span class="t">text</span></li>
+        <li><span class="n">slug</span><span class="t">unique per workspace</span></li>
+        <li><span class="n">status</span><span class="t">draft|unlisted|live|archived</span></li>
+        <li><span class="n">processing_status</span><span class="t">queued|processing|ready|failed</span></li>
+        <li><span class="n">processing_progress</span><span class="t">int (pages done)</span></li>
+        <li><span class="n">layout</span><span class="t">booklet|single</span></li>
+        <li><span class="n">page_count</span><span class="t">int</span></li>
+        <li class="fk"><span class="n">current_source_id</span><a href="#t-sources">→ sources</a></li>
+        <li class="fk"><span class="n">published_snapshot_id</span><a href="#t-snapshots">→ snapshots</a></li>
+        <li class="js"><span class="n">settings</span><span class="t">jsonb</span></li>
+        <li><span class="n">publish_at / unpublish_at</span><span class="t">timestamptz</span></li>
+        <li><span class="n">password_hash</span><span class="t">text null</span></li></ul></div>
+
+      <div class="er" id="t-sources"><header><b>publication_sources</b><span>PDF versions</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">publication_id</span><a href="#t-publications">→ publications</a></li>
+        <li><span class="n">file_key</span><span class="t">storage path</span></li>
+        <li><span class="n">file_name / size</span><span class="t">text / bigint</span></li>
+        <li><span class="n">page_count</span><span class="t">int</span></li>
+        <li class="fk"><span class="n">uploaded_by</span><a href="#t-users">→ users</a></li></ul>
+        <div class="note">"Replace PDF" adds a row here; pages and hotspots stay in place.</div></div>
+
+      <div class="er" id="t-pages"><header><b>publication_pages</b><span>one per page</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">publication_id</span><a href="#t-publications">→ publications</a></li>
+        <li><span class="n">page_number</span><span class="t">int</span></li>
+        <li class="fk"><span class="n">source_id</span><a href="#t-sources">→ sources</a></li>
+        <li><span class="n">source_page / split</span><span class="t">int / full|left|right</span></li>
+        <li><span class="n">width, height</span><span class="t">int (px)</span></li>
+        <li class="js"><span class="n">image_keys</span><span class="t">jsonb {thumb,md,lg,xl}</span></li>
+        <li><span class="n">text</span><span class="t">text (for search)</span></li>
+        <li class="js"><span class="n">overlays</span><span class="t">jsonb (draft hotspots)</span></li>
+        <li><span class="n">overlays_version</span><span class="t">int</span></li></ul>
+        <div class="note">Unique (publication_id, page_number). overlays_version stops two tabs overwriting each other.</div></div>
+
+      <div class="er" id="t-snapshots"><header><b>publication_snapshots</b><span>published versions</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">publication_id</span><a href="#t-publications">→ publications</a></li>
+        <li><span class="n">version</span><span class="t">int</span></li>
+        <li class="js"><span class="n">data</span><span class="t">jsonb (all pages)</span></li>
+        <li class="fk"><span class="n">published_by</span><a href="#t-users">→ users</a></li>
+        <li><span class="n">created_at</span><span class="t">timestamptz</span></li></ul>
+        <div class="note">What the Viewer reads. Restoring an older version is one click.</div></div>
+
+      <div class="er" id="t-assets"><header><b>assets</b><span>media library</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">workspace_id</span><a href="#t-workspaces">→ workspaces</a></li>
+        <li><span class="n">kind</span><span class="t">image|video</span></li>
+        <li><span class="n">file_key, mime, size</span><span class="t">…</span></li>
+        <li><span class="n">width, height, duration</span><span class="t">…</span></li></ul>
+        <div class="note">Images and videos uploaded for hotspots, referenced from overlay JSON by id.</div></div>
+
+      <div class="er" id="t-feeds"><header><b>product_feeds</b><span>feed source</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">workspace_id</span><a href="#t-workspaces">→ workspaces</a></li>
+        <li><span class="n">name</span><span class="t">text</span></li>
+        <li><span class="n">source_type</span><span class="t">tsv|xml|csv|gsheet|shopify</span></li>
+        <li><span class="n">source_url</span><span class="t">text (encrypted creds)</span></li>
+        <li class="js"><span class="n">field_mapping</span><span class="t">jsonb</span></li>
+        <li><span class="n">currency</span><span class="t">char(3)</span></li>
+        <li><span class="n">sync_interval</span><span class="t">interval</span></li>
+        <li><span class="n">last_synced_at, last_error</span><span class="t">…</span></li></ul></div>
+
+      <div class="er" id="t-products"><header><b>products</b><span>synced from feed</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">feed_id</span><a href="#t-feeds">→ product_feeds</a></li>
+        <li><span class="n">sku</span><span class="t">text</span></li>
+        <li><span class="n">title, description, brand</span><span class="t">text</span></li>
+        <li><span class="n">price, sale_price</span><span class="t">numeric</span></li>
+        <li><span class="n">url</span><span class="t">text</span></li>
+        <li class="js"><span class="n">images</span><span class="t">jsonb (≤ 6)</span></li>
+        <li><span class="n">availability, gtin</span><span class="t">text</span></li>
+        <li><span class="n">active</span><span class="t">bool</span></li>
+        <li class="js"><span class="n">extra</span><span class="t">jsonb (unmapped cols)</span></li></ul>
+        <div class="note">Unique (feed_id, sku). A product missing from the feed is set active = false, never deleted.</div></div>
+
+      <div class="er" id="t-runs"><header><b>feed_sync_runs</b><span>sync log</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">uuid</span></li>
+        <li class="fk"><span class="n">feed_id</span><a href="#t-feeds">→ product_feeds</a></li>
+        <li><span class="n">status</span><span class="t">running|ok|failed</span></li>
+        <li><span class="n">added, updated, deactivated</span><span class="t">int</span></li>
+        <li class="js"><span class="n">errors</span><span class="t">jsonb</span></li>
+        <li><span class="n">started_at, finished_at</span><span class="t">timestamptz</span></li></ul></div>
+
+      <div class="er" id="t-refs"><header><b>publication_product_refs</b><span>reverse index</span></header><ul>
+        <li class="fk"><span class="n">publication_id</span><a href="#t-publications">→ publications</a></li>
+        <li><span class="n">page_number</span><span class="t">int</span></li>
+        <li><span class="n">hotspot_id</span><span class="t">text</span></li>
+        <li><span class="n">sku</span><span class="t">text</span></li></ul>
+        <div class="note">Rebuilt on each save. Answers "which live catalogs show a product that just sold out?"</div></div>
+
+      <div class="er" id="t-events"><header><b>analytics_events</b><span>reader activity</span></header><ul>
+        <li class="pk"><span class="n">id</span><span class="t">bigint</span></li>
+        <li class="fk"><span class="n">publication_id</span><a href="#t-publications">→ publications</a></li>
+        <li><span class="n">session_id</span><span class="t">text</span></li>
+        <li><span class="n">type</span><span class="t">view|page|hotspot|product|cta</span></li>
+        <li><span class="n">page_number, hotspot_id, sku</span><span class="t">…</span></li>
+        <li><span class="n">device, country, referrer</span><span class="t">text</span></li>
+        <li><span class="n">created_at</span><span class="t">timestamptz</span></li></ul>
+        <div class="note">Partitioned by month; can move to a dedicated analytics store at scale.</div></div>
+    </div>
+
+    <div class="two" style="margin-top:32px">
+      <div class="stack">
+        <h3>What one page's hotspot JSON looks like</h3>
+        <p class="muted">Stored in <code>publication_pages.overlays</code>. Positions are fractions of the page (0 to 1), so hotspots stay in place at any zoom level and on any screen size.</p>
+        <p class="muted">Every action type has a strict schema that is checked on save, so the Viewer never receives broken data.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>Action type</th><th>What the reader gets</th></tr></thead>
+          <tbody>
+            <tr><td><code>link</code></td><td>Opens a URL, email or phone number</td></tr>
+            <tr><td><code>page</code></td><td>Jumps to another page in the book</td></tr>
+            <tr><td><code>product</code></td><td>Overlay with live price, stock, photos, add to cart</td></tr>
+            <tr><td><code>image</code></td><td>Image on click, on the page, or both</td></tr>
+            <tr><td><code>video</code></td><td>Upload, YouTube or Vimeo, inline or popup</td></tr>
+            <tr><td><code>external</code></td><td>Web page or form inside a lightbox</td></tr>
+            <tr><td><code>slideshow</code></td><td>Up to 10 images, looping</td></tr>
+            <tr><td><code>custom</code></td><td>Named action handled by the customer's script</td></tr>
+          </tbody></table></div>
+      </div>
+<pre class="json"><span class="c">// publication_pages.overlays  (page 5)</span>
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": <span class="s">"hs_8f2a"</span>,
+      "shape": { "kind": <span class="s">"rect"</span>,
+                 "x": 0.513, "y": 0.094,
+                 "w": 0.435, "h": 0.406 },
+      "style": { "icon": <span class="s">"pulse"</span>,
+                 "color": <span class="s">"#0A6E8A"</span> },
+      "label": <span class="s">"Pour-over kettle"</span>,
+      "action": {
+        "type": <span class="s">"product"</span>,
+        "skus": [<span class="s">"KT-2041"</span>, <span class="s">"KT-2042"</span>],
+        "open": <span class="s">"overlay"</span>
+      }
+    },
+    {
+      "id": <span class="s">"hs_91bc"</span>,
+      "shape": { "kind": <span class="s">"rect"</span>,
+                 "x": 0.05, "y": 0.87,
+                 "w": 0.52, "h": 0.08 },
+      "action": { "type": <span class="s">"link"</span>,
+                  "url": <span class="s">"https://shop…/coffee"</span>,
+                  "newTab": true }
+    },
+    {
+      "id": <span class="s">"hs_a710"</span>,
+      "shape": { "kind": <span class="s">"rect"</span>, … },
+      "action": { "type": <span class="s">"custom"</span>,
+                  "key": <span class="s">"add_to_cart"</span>,
+                  "config": { "sku": <span class="s">"MG-1100"</span> } }
+    }
+  ]
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 07 PAGES -->
+<section class="band" id="pages">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Pages in the application</h2>
+      <p>Every screen, its address, and who can open it. The Studio needs a login; the Viewer pages are public unless a publication is Draft or password-protected.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:34%">Address</th><th>Page</th><th style="width:16%">Access</th></tr></thead>
+      <tbody>
+        <tr class="group-row"><td colspan="3">Studio · app.domain</td></tr>
+        <tr><td><code>/login</code> · <code>/signup</code> · <code>/forgot-password</code></td><td>Sign in, create account, reset password</td><td>Public</td></tr>
+        <tr><td><code>/onboarding</code></td><td>Create the first workspace after sign-up</td><td>Signed in</td></tr>
+        <tr><td><code>/w/[workspace]</code></td><td>Publication list with folder tree (screen A)</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/folders/[folderId]</code></td><td>Same list, filtered to one folder</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/p/[id]</code></td><td>Publication overview: details, share &amp; embed code, status, versions</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/p/[id]/edit</code></td><td>Hotspot editor (screen B)</td><td>Editor+</td></tr>
+        <tr><td><code>/w/[workspace]/p/[id]/pages</code></td><td>Page manager: replace PDF, reorder, add or remove pages</td><td>Editor+</td></tr>
+        <tr><td><code>/w/[workspace]/p/[id]/preview</code></td><td>Draft preview on desktop, tablet and phone frames</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/p/[id]/analytics</code></td><td>Views, clicks and top products for one publication</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/products</code></td><td>Product catalog search, out-of-stock warnings</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/products/feeds</code> · <code>/new</code> · <code>/[feedId]</code></td><td>Feed list, connect a feed, mapping and sync history (screen D)</td><td>Admin+</td></tr>
+        <tr><td><code>/w/[workspace]/media</code></td><td>Uploaded images and videos for hotspots</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/analytics</code></td><td>Workspace-wide dashboard, compare publications</td><td>Member</td></tr>
+        <tr><td><code>/w/[workspace]/settings/…</code></td><td>General, viewer branding, members, domains, code injection, API keys</td><td>Admin+</td></tr>
+        <tr><td><code>/account</code></td><td>Profile, password, workspaces I belong to</td><td>Signed in</td></tr>
+        <tr class="group-row"><td colspan="3">Viewer · view.domain</td></tr>
+        <tr><td><code>/[workspace]/[slug]</code></td><td>The flipbook (screen C); <code>?page=12</code> opens a page</td><td>Unlisted / Live</td></tr>
+        <tr><td><code>/[workspace]/[slug]/embed</code></td><td>Same viewer without header, for iframes on customer sites</td><td>Unlisted / Live</td></tr>
+        <tr><td><code>/[workspace]/[slug]/unlock</code></td><td>Password prompt for protected publications</td><td>Public</td></tr>
+        <tr><td><code>/[workspace]</code></td><td>Archive page listing all Live publications</td><td>Public</td></tr>
+        <tr><td><code>/[workspace]/latest/[folder]</code></td><td>Always redirects to the newest Live publication in a folder</td><td>Public</td></tr>
+      </tbody></table></div>
+  </div>
+</section>
+
+<!-- 08 APIS -->
+<section class="band" id="apis">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">08</span><h2>APIs</h2>
+      <p>One REST API under <code>/api/v1</code> for the Studio, and a small, cache-friendly public API for the Viewer. Every Studio call checks the user's role in that workspace.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:80px">Method</th><th style="width:42%">Endpoint</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr class="group-row"><td colspan="3">Auth &amp; workspaces</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/auth/signup</code> · <code>/auth/login</code> · <code>/auth/logout</code></td><td>Account and session</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/me</code></td><td>Current user and their workspaces</td></tr>
+        <tr><td><span class="verb v-get">GET</span> <span class="verb v-post">POST</span></td><td><code>/workspaces</code></td><td>List or create workspaces</td></tr>
+        <tr><td><span class="verb v-patch">PATCH</span></td><td><code>/workspaces/:ws</code></td><td>Rename, change settings</td></tr>
+        <tr><td><span class="verb v-get">GET</span> <span class="verb v-post">POST</span> <span class="verb v-del">DEL</span></td><td><code>/workspaces/:ws/members</code></td><td>Invite, change role, remove</td></tr>
+
+        <tr class="group-row"><td colspan="3">Folders</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/workspaces/:ws/folders</code></td><td>Full folder tree</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/workspaces/:ws/folders</code></td><td>Create folder (optionally inside a parent)</td></tr>
+        <tr><td><span class="verb v-patch">PATCH</span> <span class="verb v-del">DEL</span></td><td><code>/folders/:id</code></td><td>Rename, move, change settings, delete if empty</td></tr>
+
+        <tr class="group-row"><td colspan="3">Publications</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/uploads/presign</code></td><td>Signed URL so the browser uploads the PDF straight to storage</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/workspaces/:ws/publications</code></td><td>Create from an uploaded file: name, folder, layout. Queues conversion</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/workspaces/:ws/publications?folder=&amp;status=&amp;q=</code></td><td>List with filters, search and paging</td></tr>
+        <tr><td><span class="verb v-get">GET</span> <span class="verb v-patch">PATCH</span> <span class="verb v-del">DEL</span></td><td><code>/publications/:id</code></td><td>Details; rename, change slug, move folder, settings; delete</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/publications/:id/events</code></td><td>Live conversion progress (server-sent events)</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/publications/:id/status</code></td><td>Draft / Unlisted / Live / Archived, or schedule a change</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/publications/:id/publish</code></td><td>Freeze current hotspots into a new snapshot</td></tr>
+        <tr><td><span class="verb v-get">GET</span> <span class="verb v-post">POST</span></td><td><code>/publications/:id/versions</code> · <code>/:v/restore</code></td><td>Published history and rollback</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/publications/:id/replace-pdf</code></td><td>New PDF, same URL and hotspots</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/publications/:id/duplicate</code></td><td>Copy with all hotspots</td></tr>
+
+        <tr class="group-row"><td colspan="3">Pages &amp; hotspots (editor)</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/publications/:id/pages</code></td><td>All pages with image URLs and draft hotspots</td></tr>
+        <tr><td><span class="verb v-put">PUT</span></td><td><code>/publications/:id/pages/:n/overlays</code></td><td>Autosave one page's hotspots; rejects a stale version with 409</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/publications/:id/pages/reorder</code></td><td>Change page order, remove pages</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/publications/:id/overlays/import</code></td><td>Copy hotspots from another publication</td></tr>
+        <tr><td><span class="verb v-get">GET</span> <span class="verb v-post">POST</span></td><td><code>/workspaces/:ws/assets</code></td><td>Media library: list and register uploaded images and videos</td></tr>
+
+        <tr class="group-row"><td colspan="3">Products &amp; feeds</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/workspaces/:ws/products?q=&amp;feed=</code></td><td>Search by name or SKU (product picker in the editor)</td></tr>
+        <tr><td><span class="verb v-get">GET</span> <span class="verb v-post">POST</span></td><td><code>/workspaces/:ws/feeds</code></td><td>List or connect feeds</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/feeds/preview</code></td><td>Fetch the first rows of a feed URL and suggest a column mapping</td></tr>
+        <tr><td><span class="verb v-patch">PATCH</span> <span class="verb v-del">DEL</span></td><td><code>/feeds/:id</code></td><td>Edit mapping and schedule; disconnect</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/feeds/:id/sync</code></td><td>Run a sync now</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/feeds/:id/runs</code></td><td>Sync history with counts and errors</td></tr>
+
+        <tr class="group-row"><td colspan="3">Analytics</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/publications/:id/analytics?from=&amp;to=</code></td><td>Views, page views, clicks, top products</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/workspaces/:ws/analytics</code></td><td>Totals and comparison across publications</td></tr>
+
+        <tr class="group-row"><td colspan="3">Public Viewer API · view.domain (no login)</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/v/:ws/:slug/manifest</code></td><td>Published snapshot: pages, image URLs, hotspots. Cached at the CDN</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/v/products/resolve</code></td><td>SKUs in, live price, stock and photos out. Cached for 5 minutes</td></tr>
+        <tr><td><span class="verb v-get">GET</span></td><td><code>/v/:ws/:slug/search?q=</code></td><td>Find text across pages</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/v/:ws/:slug/unlock</code></td><td>Check the password, set a viewer cookie</td></tr>
+        <tr><td><span class="verb v-post">POST</span></td><td><code>/v/events</code></td><td>Batched reader events for analytics</td></tr>
+      </tbody></table></div>
+
+    <div class="two" style="margin-top:28px">
+      <div class="stack">
+        <h3>Background jobs</h3>
+        <div class="tbl"><table>
+          <thead><tr><th>Job</th><th>Trigger</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><code>pdf.process</code></td><td>Upload</td><td>Render pages, split spreads, text, PDF links → hotspots</td></tr>
+            <tr><td><code>pdf.replace</code></td><td>Replace PDF</td><td>Same as above, keeps hotspots</td></tr>
+            <tr><td><code>feed.sync</code></td><td>Schedule / Sync now</td><td>Download, map, add/update/switch off products</td></tr>
+            <tr><td><code>publication.schedule</code></td><td>Every minute</td><td>Apply scheduled go-live and go-offline times</td></tr>
+            <tr><td><code>analytics.rollup</code></td><td>Hourly</td><td>Turn raw events into daily totals</td></tr>
+          </tbody></table></div>
+      </div>
+      <div class="stack">
+        <h3>Custom actions for customer developers</h3>
+        <p class="muted">Customers paste a script in settings. The Viewer calls it with a small API, so their developers can connect hotspots to their own shop. Because the Viewer runs on its own domain, this script cannot reach Studio accounts.</p>
+<pre class="json">window.viewerReady = (api, platform) =&gt; {
+  api.on(<span class="s">"product:click"</span>, (products) =&gt; {
+    myShop.quickView(products[0].sku);
+  });
+  api.on(<span class="s">"custom:add_to_cart"</span>, ({ sku }) =&gt; {
+    myShop.cart.add(sku);
+    api.setCartCount(myShop.cart.count());
+  });
+};</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 ROADMAP -->
+<section class="band" id="roadmap">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">09</span><h2>Roadmap</h2>
+      <p>Three phases, each ending in something we can demo and ship. Durations are first estimates for a team of two full-stack engineers with part-time design support. We will firm them up after the first two weeks.</p></div>
+    <div class="road">
+      <div class="phase p1"><span class="when">Phase 1 · ~10 weeks</span><h3>Core product with product feeds</h3><ul>
+        <li>Sign-in, workspaces, members, folders</li>
+        <li>PDF upload, conversion, spreads, progress</li>
+        <li>Editor: link, page jump, product, image, video, external</li>
+        <li>Product feeds: TSV / XML / CSV, mapping, hourly sync</li>
+        <li>Statuses, publish snapshots, version restore</li>
+        <li>Viewer: 1/2 page, page strip, search, share, favourites</li>
+        <li>Embed code</li></ul>
+        <div class="out"><b>Outcome:</b> a customer can upload a catalog, tag products, and publish a shoppable flipbook with live prices.</div></div>
+      <div class="phase"><span class="when">Phase 2 · ~6 weeks</span><h3>Control &amp; insight</h3><ul>
+        <li>Analytics dashboard, GA / Tag Manager, UTM tags</li>
+        <li>Custom actions and Viewer JavaScript API</li>
+        <li>Scheduling and password protection</li>
+        <li>Replace PDF, page manager</li>
+        <li>Slideshow hotspot, import hotspots</li>
+        <li>Viewer branding per workspace and folder</li></ul>
+        <div class="out"><b>Outcome:</b> customers measure results and connect add-to-cart on their own site.</div></div>
+      <div class="phase"><span class="when">Phase 3 · ~6–8 weeks</span><h3>Scale &amp; automation</h3><ul>
+        <li>Custom domains with automatic SSL</li>
+        <li>Shopify and Google Sheets feed connectors</li>
+        <li>Auto-hotspots from SKUs printed in the PDF</li>
+        <li>Product info drawn on the page, updated from the feed</li>
+        <li>Public REST API and API keys</li>
+        <li>Billing and plan limits</li></ul>
+        <div class="out"><b>Outcome:</b> ready for larger retailers with many markets and weekly leaflets.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 RISKS -->
+<section class="band" id="risks">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Risks and how we handle them</h2>
+      <p>The points most likely to cost time or money, and the decision already made for each.</p></div>
+    <div class="risks">
+      <div class="risk"><h3>Large or unusual PDFs</h3><p>300-page catalogs with heavy images take minutes to convert. Conversion runs in a separate worker with retries and per-page progress, so a slow file never blocks the app.</p></div>
+      <div class="risk"><h3>Viewer traffic spikes</h3><p>A newsletter can send thousands of readers in a minute. Viewer pages, snapshots and images are served from the CDN; only live prices hit our servers, and those are cached for 5 minutes.</p></div>
+      <div class="risk"><h3>Customer scripts</h3><p>Running customer JavaScript is a security risk. It only runs on the separate Viewer domain, which holds no login cookies.</p></div>
+      <div class="risk"><h3>Feed quality</h3><p>Retailer feeds are often messy. A preview-and-map step, validation per row and a sync log with clear errors keep bad rows out without stopping the whole sync.</p></div>
+      <div class="risk"><h3>Two people editing one book</h3><p>Each page save carries a version number; a stale save is rejected and the editor reloads that page instead of overwriting a colleague's work.</p></div>
+      <div class="risk"><h3>Storage cost</h3><p>Four image sizes per page adds up. WebP output and CDN caching keep the cost low; archived publications can move to cheaper storage.</p></div>
+    </div>
+
+    <div class="stack" style="margin-top:36px">
+      <h3>Technology choices</h3>
+      <div class="stackgrid">
+        <div><small>Web apps</small><b>Next.js + React + TypeScript</b><span>Studio and Viewer, server rendering for SEO</span></div>
+        <div><small>Database</small><b>PostgreSQL</b><span>Relational data plus JSON for hotspots</span></div>
+        <div><small>Files</small><b>S3-compatible storage + CDN</b><span>PDFs and page images</span></div>
+        <div><small>Background work</small><b>Redis + BullMQ workers</b><span>PDF conversion, feed sync, schedules</span></div>
+        <div><small>PDF rendering</small><b>MuPDF / Poppler</b><span>Fast, accurate page images and text</span></div>
+        <div><small>Validation</small><b>Zod schemas</b><span>One definition for editor, API and Viewer</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Flipbook Platform · architecture and build plan v1.0 · 6 Nov 2026. Screens are wireframes with example data; durations are estimates to be confirmed after the first sprint.</div>
+</footer>
+
+</body>
+</html>

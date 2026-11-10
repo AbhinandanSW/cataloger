@@ -1,0 +1,282 @@
+.wrap {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(380px, 1fr) minmax(420px, 1fr);
+  background: var(--surface);
+}
+
+/* ---- brand panel ---- */
+
+.brandPanel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  padding: 40px 48px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #15803d 0%, #0f5f2d 100%);
+  color: #ffffff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 650 17px var(--font-display);
+}
+
+.mark {
+  width: 26px;
+  height: 22px;
+  position: relative;
+}
+
+.mark::before,
+.mark::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 22px;
+  background: #ffffff;
+  border-radius: 2px 1px 1px 2px;
+}
+
+.mark::before {
+  left: 0;
+}
+
+.mark::after {
+  right: 0;
+  border-radius: 1px 2px 2px 1px;
+  background: #b8f0cd;
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 440px;
+}
+
+.tagline {
+  font: 700 38px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* open catalog illustration */
+.book {
+  position: relative;
+  display: flex;
+  align-self: flex-start;
+  width: min(440px, 100%);
+  aspect-ratio: 1.45;
+  border-radius: 4px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+  transform: rotate(-2deg);
+}
+
+.bookPage {
+  flex: 1;
+  background: #fbfaf6;
+  padding: 7%;
+  display: flex;
+  flex-direction: column;
+  gap: 6%;
+}
+
+.bookPage + .bookPage {
+  box-shadow: inset 12px 0 16px -12px rgba(0, 0, 0, 0.3);
+}
+
+.bookPage b {
+  height: 6px;
+  border-radius: 3px;
+  background: #d9ded9;
+}
+
+.bookPage .short {
+  width: 60%;
+}
+
+.photoA,
+.photoB,
+.photoC {
+  border-radius: 2px;
+}
+
+.photoA {
+  flex: 1;
+  background: linear-gradient(140deg, #c8d8c6, #6f9a77);
+}
+
+.photoB {
+  flex: 1.2;
+  background: linear-gradient(140deg, #e6d6c3, #b08a63);
+}
+
+.photoC {
+  flex: 1;
+  background: linear-gradient(140deg, #cfd9e2, #7d93a8);
+}
+
+.dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #15803d;
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.productCard {
+  position: absolute;
+  right: -6%;
+  bottom: -12%;
+  width: 46%;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  transform: rotate(2deg);
+}
+
+.productCard i {
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  background: linear-gradient(140deg, #e6d6c3, #b08a63);
+  flex: none;
+}
+
+.productCard span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.productCard b {
+  height: 6px;
+  border-radius: 3px;
+  background: #d9ded9;
+}
+
+.productCard .short {
+  width: 50%;
+  background: #15803d;
+}
+
+.features {
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.features li::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+
+/* ---- form side ---- */
+
+.formSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 40px 24px;
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head h1 {
+  font-size: 28px;
+}
+
+.head p {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.footer {
+  width: 100%;
+  max-width: 400px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.footer a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .brandPanel {
+    padding: 24px;
+    gap: 16px;
+  }
+
+  .tagline {
+    font-size: 26px;
+  }
+
+  .book,
+  .features,
+  .lead {
+    display: none;
+  }
+}

@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env*
+storage
+data
+docs
+.bench
+tests
+cloudflare
+*.log

@@ -1,0 +1,29 @@
+# The background worker (PDF conversion, auto hotspots, feed syncs, schedules) as a container.
+# Used by Cloudflare Containers (cloudflare/wrangler.jsonc), and runs anywhere Docker does
+# (Railway, Render, Fly.io, Cloud Run):
+#   docker build -f Dockerfile.worker -t flipbook-worker .
+#   docker run --env-file .env -e WORKER_SECRET=... -p 8080:8080 flipbook-worker
+# The default command is the HTTP worker (wakes on POST /run and /tick, see workers/server.ts).
+# For a host that keeps it running all the time instead, use: npx tsx workers/index.ts
+FROM node:24-slim
+
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=8080 \
+    UV_THREADPOOL_SIZE=8 \
+    NODE_OPTIONS=--disable-warning=MODULE_TYPELESS_PACKAGE_JSON
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# Only what the worker imports (see .dockerignore).
+COPY tsconfig.json ./
+COPY api ./api
+COPY db ./db
+COPY types ./types
+COPY utils ./utils
+COPY workers ./workers
+
+USER node
+EXPOSE 8080
+CMD ["npx", "tsx", "workers/server.ts"]

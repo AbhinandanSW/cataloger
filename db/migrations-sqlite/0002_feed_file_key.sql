@@ -1,0 +1,1 @@
+ALTER TABLE `product_feeds` ADD `file_key` text;

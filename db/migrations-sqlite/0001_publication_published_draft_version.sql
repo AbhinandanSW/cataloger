@@ -1,0 +1,1 @@
+ALTER TABLE `publications` ADD `published_draft_version` integer;

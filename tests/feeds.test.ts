@@ -1,0 +1,124 @@
+import { describe, expect, it } from "vitest";
+import type { FeedPreview, FeedSummary, PresignResponse, ProductCard, ProductListItem, PublicationSummary, WorkspaceResponse } from "@/types/api";
+import { mapRow, parseFeed, parsePrice, suggestMapping } from "@/utils/server/feedParser";
+import { drainJobs } from "@/workers/handlers";
+import { TestClient } from "./apiClient";
+import { makeTestPdf } from "./fixtures/pdf";
+
+const TSV = [
+  "id\ttitle\tprice\tsale_price\tlink\timage_link\tavailability\tbrand",
+  "KT-2041\tPour-over kettle\t119.00 EUR\t89.95 EUR\thttps://shop.example/kt-2041\thttps://img.example/kt.jpg\tin stock\tNorthwind",
+  "MG-1100\tStoneware mug set\t24.95 EUR\t\thttps://shop.example/mg-1100\thttps://img.example/mg.jpg\tout of stock\tNorthwind",
+  "\tNo SKU row\t1.00\t\thttps://shop.example/x\t\t\t",
+].join("\n");
+
+const XML = `<?xml version="1.0"?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel>
+  <item><g:id>A-1</g:id><title>Oak board</title><g:price>34.00 EUR</g:price><link>https://shop.example/a1</link>
+    <g:image_link>https://img.example/a1.jpg</g:image_link><g:additional_image_link>https://img.example/a1b.jpg</g:additional_image_link></item>
+  <item><g:id>A-2</g:id><title>Linen napkins</title><g:price>1.299,50 EUR</g:price><link>https://shop.example/a2</link></item>
+</channel></rss>`;
+
+/** Runs queued jobs in-process. */
+async function runWorker() {
+  await drainJobs();
+}
+
+async function upload(c: TestClient, text: string) {
+  const bytes = new Uint8Array(Buffer.from(text));
+  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "feed.tsv", contentType: "text/feed", size: bytes.byteLength });
+  expect((await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes)).status).toBe(200);
+  return pre.body.uploadKey;
+}
+
+describe("feed parsing", () => {
+  it("parses TSV and Google Shopping XML and suggests a mapping", () => {
+    const tsv = parseFeed(TSV, "tsv");
+    expect(tsv.columns).toContain("sale_price");
+    expect(suggestMapping(tsv.columns)).toMatchObject({ sku: "id", title: "title", price: "price", salePrice: "sale_price", url: "link", images: "image_link" });
+
+    const xml = parseFeed(XML, "xml");
+    expect(xml.rows).toHaveLength(2);
+    const mapping = suggestMapping(xml.columns);
+    const first = mapRow(xml.rows[0], mapping);
+    expect(first).toMatchObject({ sku: "A-1", price: 34, images: ["https://img.example/a1.jpg"] });
+  });
+
+  it("reads prices in both decimal styles", () => {
+    expect(parsePrice("1.299,50 EUR")).toBe(1299.5);
+    expect(parsePrice("1,299.50 USD")).toBe(1299.5);
+    expect(parsePrice("89.95")).toBe(89.95);
+    expect(parsePrice("")).toBeNull();
+  });
+});
+
+describe("feeds API + sync", () => {
+  it("previews, connects, syncs, searches and resolves products for the viewer", async () => {
+    const c = new TestClient();
+    await c.signup("Admin");
+    const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Shop" })).body.workspace.slug;
+
+    const key = await upload(c, TSV);
+    const preview = await c.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: key });
+    expect(preview.status).toBe(200);
+    expect(preview.body).toMatchObject({ type: "tsv", totalRows: 3 });
+
+    // Required fields must be mapped.
+    expect((await c.post(`/workspaces/${ws}/feeds`, { name: "NL", sourceType: "tsv", uploadKey: key, fieldMapping: { sku: "id" } })).status).toBe(400);
+
+    const created = await c.post<FeedSummary>(`/workspaces/${ws}/feeds`, {
+      name: "NL main",
+      sourceType: "tsv",
+      uploadKey: key,
+      fieldMapping: preview.body.suggested,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ isFile: true, syncing: true });
+
+    await runWorker();
+
+    const feed = await c.get<FeedSummary>(`/feeds/${created.body.id}`);
+    expect(feed.body).toMatchObject({ productCount: 2, activeCount: 2, syncing: false });
+    expect(feed.body.lastRun).toMatchObject({ status: "ok", added: 2, updated: 0 });
+    expect(feed.body.lastRun!.errors[0].message).toMatch(/Missing SKU/);
+
+    const found = await c.get<ProductListItem[]>(`/workspaces/${ws}/products?q=kettle`);
+    expect(found.body.map((x) => x.sku)).toEqual(["KT-2041"]);
+    expect(found.body[0]).toMatchObject({ price: 119, salePrice: 89.95, currency: "EUR", image: "https://img.example/kt.jpg" });
+
+    // Viewer resolves SKUs on a publication of this workspace.
+    const pub = await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, {
+      name: "Book",
+      uploadKey: await (async () => {
+        const bytes = makeTestPdf();
+        const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "b.pdf", contentType: "application/pdf", size: bytes.byteLength });
+        await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
+        return pre.body.uploadKey;
+      })(),
+    });
+    const cards = await new TestClient().post<ProductCard[]>("/v/products/resolve", { publicationId: pub.body.id, skus: ["KT-2041", "NOPE"] });
+    expect(cards.body).toHaveLength(1);
+    expect(cards.body[0]).toMatchObject({ sku: "KT-2041", title: "Pour-over kettle", availability: "in stock" });
+
+    // Re-sync with one product removed: it is switched off, not deleted.
+    const key2 = await upload(c, TSV.split("\n").slice(0, 2).join("\n"));
+    await c.patch(`/feeds/${created.body.id}`, { uploadKey: key2 });
+    await runWorker();
+    const after = await c.get<FeedSummary>(`/feeds/${created.body.id}`);
+    expect(after.body).toMatchObject({ productCount: 2, activeCount: 1 });
+    expect(after.body.lastRun).toMatchObject({ added: 0, updated: 1, deactivated: 1 });
+
+    expect((await c.del(`/feeds/${created.body.id}`)).status).toBe(204);
+    expect((await c.get<ProductListItem[]>(`/workspaces/${ws}/products?active=all`)).body).toHaveLength(0);
+  });
+
+  it("only admins connect feeds; non-members get 404", async () => {
+    const owner = new TestClient();
+    await owner.signup("Owner");
+    const ws = (await owner.post<WorkspaceResponse>("/workspaces", { name: "Shop2" })).body.workspace.slug;
+    const stranger = new TestClient();
+    await stranger.signup("Stranger");
+    expect((await stranger.get(`/workspaces/${ws}/feeds`)).status).toBe(404);
+    expect((await stranger.get(`/workspaces/${ws}/products`)).status).toBe(404);
+  });
+});

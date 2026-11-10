@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+/cloudflare/node_modules
+/cloudflare/.wrangler
 /.pnp
 .pnp.*
 .yarn/*
@@ -32,6 +34,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# local data (embedded database + uploaded/rendered files)
+/data/
+/storage/
 
 # vercel
 .vercel
