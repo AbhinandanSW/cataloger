@@ -2,10 +2,12 @@ import { copyFile as fsCopyFile, mkdir, readFile, writeFile, rm, stat, rename } 
 import { createReadStream, createWriteStream } from "node:fs";
 import path from "node:path";
 import { S3Store, s3ConfigFromEnv } from "./s3.ts";
+import { SupabaseStore, supabaseConfigFromEnv } from "./supabaseStorage.ts";
 
 /**
- * File storage behind one set of functions:
- *  - S3_ENDPOINT + S3_BUCKET set: S3-compatible object storage (Cloudflare R2, Supabase, S3).
+ * File storage behind one set of functions, the first that is configured:
+ *  - S3_ENDPOINT + S3_BUCKET: S3-compatible object storage (Cloudflare R2, Amazon S3, …).
+ *  - NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY: Supabase Storage (bucket created for you).
  *  - Otherwise: a local folder (./storage), for development and tests.
  * SERVER ONLY — do not import from client components.
  *
@@ -19,15 +21,28 @@ import { S3Store, s3ConfigFromEnv } from "./s3.ts";
 export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "storage");
 
 const s3Config = s3ConfigFromEnv();
+const supabaseConfig = s3Config ? null : supabaseConfigFromEnv();
+const supabase = supabaseConfig ? new SupabaseStore(supabaseConfig) : null;
+
 /** The object store, or null when files live in the local folder. */
-export const remote: S3Store | null = s3Config ? new S3Store(s3Config) : null;
-export const STORAGE_LABEL = s3Config ? `s3 ${s3Config.endpoint.replace(/^https?:\/\//, "")}/${s3Config.bucket}` : `local ${STORAGE_DIR}`;
+export const remote: S3Store | SupabaseStore | null = s3Config ? new S3Store(s3Config) : supabase;
+export const STORAGE_LABEL = s3Config
+  ? `s3 ${s3Config.endpoint.replace(/^https?:\/\//, "")}/${s3Config.bucket}`
+  : (supabase?.label ?? `local ${STORAGE_DIR}`);
 
 /**
- * Where browsers load public files (page images, media) from: a CDN domain in front of the
- * bucket, e.g. https://files.example.com. Without it files go through /api/v1/files/*.
+ * Where browsers load public files (page images, media) from: FILES_PUBLIC_URL (e.g. a CDN
+ * domain in front of the bucket), else the Supabase bucket's public address. Without either,
+ * files go through /api/v1/files/*.
  */
-const PUBLIC_BASE = process.env.FILES_PUBLIC_URL?.replace(/\/+$/, "") || null;
+const PUBLIC_BASE = process.env.FILES_PUBLIC_URL?.replace(/\/+$/, "") || supabase?.publicBase || null;
+
+/** Largest file the storage accepts, in MB (Supabase Free: 50), or null for no extra limit. */
+export const storageMaxFileMb = (): number | null => {
+  const configured = Number(process.env.STORAGE_MAX_FILE_MB);
+  if (configured > 0) return configured;
+  return supabase ? 50 : null;
+};
 const isPublicKey = (key: string) => key.startsWith("pages/") || key.startsWith("assets/");
 
 /** URL the browser uses to load a stored file. */

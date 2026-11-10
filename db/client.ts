@@ -54,6 +54,9 @@ function createHandles(): Handles {
     // corrupts it. Pages must not query the database while building.
     throw new Error("The embedded database is not opened during `next build`. Set DATABASE_URL to build against Postgres.");
   }
+  if (process.env.VERCEL) {
+    throw new Error("DATABASE_URL is not set. Add Supabase's transaction pooler connection string in Vercel > Settings > Environment Variables, then redeploy.");
+  }
   if (PGLITE_DIR.startsWith("memory://")) {
     const client = new PGlite(PGLITE_DIR);
     return { db: drizzlePglite(client, { schema }) as unknown as Db, close: () => client.close() };

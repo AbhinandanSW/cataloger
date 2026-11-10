@@ -2,7 +2,7 @@ import { presignUploadBody, type PresignResponse } from "@/types/api";
 import { maxUploadBytes, type UploadContentType } from "@/types/enums";
 import { API_BASE } from "@/utils/apiClient";
 import { formatBytes } from "@/utils/format";
-import { FileTooLargeError, deleteFile, fileHead, fileInfo, getJson, putJson, putStream, remote, signedPutUrl } from "@/utils/server/storage";
+import { FileTooLargeError, deleteFile, fileHead, fileInfo, getJson, putJson, putStream, remote, signedPutUrl, storageMaxFileMb } from "@/utils/server/storage";
 import { HttpError, badRequest, conflict, created, json, parseBody } from "../_lib/http";
 import type { AuthedContext } from "../_lib/router";
 
@@ -31,12 +31,12 @@ const uploadMetaKey = (key: string) => `uploads/${key}.json`;
 const KEY_RE = /^[0-9a-f-]{36}$/;
 
 /**
- * Largest file accepted: the app's limit per file type, lowered by STORAGE_MAX_FILE_MB when
- * the storage has its own cap (Supabase Storage's free plan: 50 MB per file).
+ * Largest file accepted: the app's limit per file type, lowered when the storage has its own
+ * cap (STORAGE_MAX_FILE_MB; Supabase Storage defaults to its free plan's 50 MB per file).
  */
 function uploadLimit(type: UploadContentType) {
-  const cap = Number(process.env.STORAGE_MAX_FILE_MB);
-  return cap > 0 ? Math.min(maxUploadBytes(type), cap * 1024 * 1024) : maxUploadBytes(type);
+  const cap = storageMaxFileMb();
+  return cap ? Math.min(maxUploadBytes(type), cap * 1024 * 1024) : maxUploadBytes(type);
 }
 
 const tooLarge = (type: UploadContentType) =>
