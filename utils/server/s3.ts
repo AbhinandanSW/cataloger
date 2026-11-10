@@ -53,7 +53,7 @@ export class S3Store {
 
   private async call(url: string, init: RequestInit & { okStatuses?: number[] } = {}) {
     const { okStatuses = [], ...rest } = init;
-    const res = await this.client.fetch(url, rest);
+    const res = await this.client.fetch(url, { signal: AbortSignal.timeout(120_000), ...rest });
     if (!res.ok && !okStatuses.includes(res.status)) {
       const text = await res.text().catch(() => "");
       throw new S3Error(res.status, `S3 ${rest.method ?? "GET"} ${url.replace(this.cfg.endpoint, "")} failed: ${res.status} ${text.slice(0, 300)}`);
@@ -74,6 +74,16 @@ export class S3Store {
   async head(key: string, bytes: number): Promise<Buffer> {
     const res = await this.call(this.url(key), { headers: { range: `bytes=0-${bytes - 1}` }, okStatuses: [416] });
     return res.status === 416 ? Buffer.alloc(0) : Buffer.from(await res.arrayBuffer());
+  }
+
+  /** Size and first bytes of a file in one request (a ranged GET), or null if it is missing. */
+  async probe(key: string, bytes: number): Promise<{ size: number; head: Buffer } | null> {
+    const res = await this.call(this.url(key), { headers: { range: `bytes=0-${bytes - 1}` }, okStatuses: [404, 416] });
+    if (res.status === 404) return null;
+    if (res.status === 416) return { size: 0, head: Buffer.alloc(0) };
+    const head = Buffer.from(await res.arrayBuffer()).subarray(0, bytes);
+    const total = /\/(\d+)$/.exec(res.headers.get("content-range") ?? "")?.[1];
+    return { size: Number(total ?? res.headers.get("content-length") ?? head.length), head };
   }
 
   async info(key: string): Promise<{ size: number } | null> {

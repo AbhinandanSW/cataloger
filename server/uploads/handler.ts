@@ -2,7 +2,7 @@ import { presignUploadBody, type PresignResponse } from "@/types/api";
 import { maxUploadBytes, type UploadContentType } from "@/types/enums";
 import { API_BASE } from "@/utils/apiClient";
 import { formatBytes } from "@/utils/format";
-import { FileTooLargeError, deleteFile, fileHead, fileInfo, getJson, putJson, putStream, remote, signedPutUrl, storageMaxFileMb } from "@/utils/server/storage";
+import { FileTooLargeError, deleteFile, fileProbe, getJson, putJson, putStream, remote, signedPutUrl, storageMaxFileMb } from "@/utils/server/storage";
 import { HttpError, badRequest, conflict, created, json, parseBody } from "../_lib/http";
 import type { AuthedContext } from "../_lib/router";
 
@@ -59,9 +59,12 @@ export async function requireCompletedUpload(key: string, userId: string, conten
   return meta;
 }
 
-/** Checks a file the browser put straight into the bucket, and records it as complete. */
+/**
+ * Checks a file the browser put straight into the bucket. Not written back as complete: the
+ * caller moves the file and removes its note straight away.
+ */
 async function checkRemoteUpload(key: string, meta: UploadMeta): Promise<UploadMeta> {
-  const info = await fileInfo(uploadDataKey(key));
+  const info = await fileProbe(uploadDataKey(key), 5); // size and the "%PDF-" signature, one request
   if (!info) throw badRequest("Upload has not finished");
   const reject = async (err: Error) => {
     await deleteFile(uploadDataKey(key));
@@ -69,12 +72,10 @@ async function checkRemoteUpload(key: string, meta: UploadMeta): Promise<UploadM
   };
   if (info.size === 0) await reject(badRequest("The file is empty"));
   if (info.size > uploadLimit(meta.contentType)) await reject(tooLarge(meta.contentType));
-  if (meta.contentType === "application/pdf" && !(await fileHead(uploadDataKey(key), 5)).equals(Buffer.from("%PDF-"))) {
+  if (meta.contentType === "application/pdf" && !info.head.equals(Buffer.from("%PDF-"))) {
     await reject(badRequest("This file is not a PDF"));
   }
-  const done = { ...meta, size: info.size, completedAt: new Date().toISOString() };
-  await putJson(uploadMetaKey(key), done);
-  return done;
+  return { ...meta, size: info.size, completedAt: new Date().toISOString() };
 }
 
 /** Removes the sidecar once an upload has been moved to its final place. */

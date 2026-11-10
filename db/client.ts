@@ -38,8 +38,15 @@ type Handles = { db: Db; close: () => Promise<void> };
 function createHandles(): Handles {
   if (DATABASE_URL) {
     const url = new URL(DATABASE_URL);
+    // Serverless (Vercel) runs many short-lived copies of the app, each with its own pool: keep
+    // each pool small and let idle connections go, or the database's connection limit (Supabase
+    // session pooler: about 15) fills up and requests wait until they time out.
+    const serverless = !!process.env.VERCEL;
     const client = postgres(DATABASE_URL, {
-      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      max: Number(process.env.DATABASE_POOL_MAX ?? (serverless ? 3 : 10)),
+      idle_timeout: serverless ? 5 : 30, // seconds an unused connection stays open
+      max_lifetime: 60 * 30,
+      connect_timeout: 10, // fail with a clear error instead of waiting for a free connection
       // Supabase's transaction pooler (port 6543) does not support prepared statements.
       prepare: process.env.DATABASE_PREPARE ? process.env.DATABASE_PREPARE !== "false" : url.port !== "6543",
       // Managed Postgres needs TLS; local servers usually do not offer it.

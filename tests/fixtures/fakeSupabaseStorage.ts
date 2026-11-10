@@ -48,12 +48,13 @@ export async function startFakeSupabase(secretKey: string) {
     if (req.method === "POST" && path.startsWith("/object/sign/")) {
       return send(200, { signedURL: `${path}?token=t` });
     }
-    if (req.method === "POST" && path === "/object/copy") {
+    if (req.method === "POST" && (path === "/object/copy" || path === "/object/move")) {
       const b = json();
       const from = objects.get(`${b.bucketId}/${b.sourceKey}`);
       if (!from) return send(400, { error: "not_found" });
       objects.set(`${b.bucketId}/${b.destinationKey}`, { ...from });
-      return send(200, { Key: b.destinationKey });
+      if (path === "/object/move") objects.delete(`${b.bucketId}/${b.sourceKey}`);
+      return send(200, { message: "Successfully moved" });
     }
     if (req.method === "POST" && path.startsWith("/object/list/")) {
       const bucket = path.slice("/object/list/".length);

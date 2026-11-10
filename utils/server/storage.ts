@@ -101,6 +101,14 @@ export async function fileInfo(key: string): Promise<{ size: number } | null> {
   }
 }
 
+/** Size and first bytes of a file (one request on remote storage), or null if it is missing. */
+export async function fileProbe(key: string, bytes = 8): Promise<{ size: number; head: Buffer } | null> {
+  resolveKey(key);
+  if (remote) return remote.probe(key, bytes);
+  const info = await fileInfo(key);
+  return info ? { size: info.size, head: await fileHead(key, bytes) } : null;
+}
+
 /** First bytes of a file, for file-type checks. */
 export async function fileHead(key: string, bytes = 8): Promise<Buffer> {
   const full = resolveKey(key);
@@ -172,6 +180,7 @@ export async function moveFile(fromKey: string, toKey: string): Promise<void> {
   const to = resolveKey(toKey);
   if (remote) {
     resolveKey(fromKey);
+    if ("move" in remote) return remote.move(fromKey, toKey); // Supabase: a rename, no copy
     await remote.copy(fromKey, toKey);
     return remote.delete(fromKey);
   }
