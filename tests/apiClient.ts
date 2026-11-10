@@ -1,4 +1,4 @@
-import { dispatch } from "@/api";
+import { dispatch } from "@/server";
 import { API_BASE } from "@/utils/apiClient";
 
 /** Calls the API router in-process like a browser would, keeping a cookie jar. */

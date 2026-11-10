@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
 import { db, schema } from "@/db/client";
-import { publishSnapshot } from "@/api/_lib/publications";
+import { publishSnapshot } from "@/server/_lib/publications";
 
 const p = schema.publications;
 

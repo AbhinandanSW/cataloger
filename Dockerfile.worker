@@ -18,7 +18,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Only what the worker imports (see .dockerignore).
 COPY tsconfig.json ./
-COPY api ./api
+COPY server ./server
 COPY db ./db
 COPY types ./types
 COPY utils ./utils

@@ -1,9 +1,9 @@
 import { connection } from "next/server";
-import { dispatch } from "@/api";
+import { dispatch } from "@/server";
 
 /**
  * Single Next.js entry for the whole backend. Every request under /api/v1/*
- * is handed to api/routes.ts, which calls the matching api/<area>/handler.ts.
+ * is handed to server/routes.ts, which calls the matching server/<area>/handler.ts.
  */
 async function handle(req: Request) {
   await connection(); // never prerender API responses

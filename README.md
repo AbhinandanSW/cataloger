@@ -44,8 +44,8 @@ Product hotspots show placeholders until product feeds are built (next step). Im
 
 ```
 app/          Next.js pages — one folder per page: page.tsx + page.module.css
-  api/v1/[...path]/route.ts   single entry that hands every API call to api/
-api/          Backend
+  api/v1/[...path]/route.ts   single entry that hands every API call to server/
+server/       Backend (not named api/: Vercel would deploy each file there as its own function)
   routes.ts   every endpoint: method, path, auth, handler
   <area>/handler.ts           handlers for that area (publications, feeds, …)
   _lib/       router, auth/session, http helpers
@@ -53,9 +53,9 @@ components/   Small shared UI components (Component.tsx + Component.module.css)
 hooks/        React hooks (data fetching with React Query, editor state)
 types/        Shared types + Zod schemas (overlay JSON, API bodies, enums, DB row types)
 utils/        Shared helpers; utils/server/ is Node-only (storage, passwords, jobs)
-db/           Drizzle schema, client (node:sqlite), migrations
-workers/      Background worker: job queue on SQLite, PDF conversion, feed sync, cron
-data/         SQLite database (git-ignored)
+db/           Drizzle schema, Postgres client (Supabase, or embedded PGlite locally), migrations
+workers/      Background worker: job queue in Postgres, PDF conversion, feed sync, cron
+data/         Embedded local database (git-ignored)
 storage/      Uploaded PDFs and rendered page images (git-ignored)
 ```
 
