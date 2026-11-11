@@ -24,3 +24,8 @@ export function formatBytes(bytes: number) {
   }
   return `${n.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
+
+/** "11 Nov 2026, 14:05" in the reader's locale and time zone. */
+export function formatDateTime(iso: string | Date) {
+  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}

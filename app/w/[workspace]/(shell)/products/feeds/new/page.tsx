@@ -7,6 +7,7 @@ import { Button } from "@/components/Button/Button";
 import { FeedMappingEditor } from "@/components/FeedMappingEditor/FeedMappingEditor";
 import { FormError } from "@/components/FormError/FormError";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { PlanNotice } from "@/components/PlanNotice/PlanNotice";
 import { RadioCards } from "@/components/RadioCards/RadioCards";
 import { Select } from "@/components/Select/Select";
 import { TextField } from "@/components/TextField/TextField";
@@ -15,6 +16,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import type { FeedSourceType } from "@/types/enums";
 import type { FeedFieldMapping } from "@/types/settings";
 import { SCHEDULE_OPTIONS } from "@/utils/feeds";
+import { can } from "@/utils/roles";
 import { formatBytes } from "@/utils/format";
 import { uploadFile } from "@/utils/upload";
 import styles from "./page.module.css";
@@ -112,6 +114,12 @@ function NewFeed() {
         title="Connect a product feed"
         description="We read your feed, you check the column mapping, and we keep products in sync."
       />
+      <PlanNotice ws={ws} feature="products" />
+      {workspace.data && !can(workspace.data.role, "feeds.manage") && (
+        <p className={styles.muted} role="note">
+          Only admins can connect product feeds. Your role is {workspace.data.role}.
+        </p>
+      )}
 
       <ol className={styles.steps}>
         <li className={styles.stepOn}>1. Source</li>

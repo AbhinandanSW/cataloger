@@ -268,15 +268,53 @@
 }
 
 @media (max-width: 760px) {
-  .shell {
-    grid-template-columns: 1fr;
+  /* Phones: a compact header (workspace + scrolling nav row) instead of a tall sidebar. */
+  .shell,
+  .shell.collapsed {
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
 
   .side {
+    min-width: 0;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    max-height: 45vh;
+    padding: 10px 12px 8px;
+    gap: 8px;
+  }
+
+  .side .collapseBtn,
+  .side .foldersHead,
+  .side .folders {
+    display: none;
+  }
+
+  .account {
+    padding-top: 6px;
+  }
+
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -4px;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav a {
+    flex: none;
+    height: 32px;
+    padding: 0 10px;
+  }
+
+  .shell.collapsed .navLabel,
+  .shell.collapsed .productName,
+  .shell.collapsed .who,
+  .shell.collapsed .signOut {
+    display: revert;
   }
 }
 

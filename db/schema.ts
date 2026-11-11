@@ -26,6 +26,7 @@ import type {
   AnalyticsEventType,
 } from "@/types/enums";
 import type { PageOverlays, TocEntry } from "@/types/overlay";
+import type { PlanId, PlanOverrides } from "@/types/plans";
 import type {
   WorkspaceSettings,
   FolderSettings,
@@ -128,9 +129,36 @@ export const workspaces = pgTable("workspaces", {
     .references(() => users.id),
   settings: json<WorkspaceSettings>("settings").notNull().default({}),
   customDomain: text("custom_domain"),
+  /** Plan id (types/plans.ts) and per-workspace overrides set by a platform admin. */
+  plan: text("plan").$type<PlanId>().notNull().default("free"),
+  planOverrides: json<PlanOverrides>("plan_overrides").notNull().default({}),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * Keys for server-to-server API calls. Only a SHA-256 of the key is stored; `prefix` (the
+ * first characters) lets people recognise a key. Access is "read" (viewer) or "write" (editor),
+ * always limited to the key's own workspace.
+ */
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: id(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    prefix: text("prefix").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    access: text("access").$type<"read" | "write">().notNull().default("read"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("api_keys_workspace_idx").on(t.workspaceId)],
+);
 
 export const workspaceMembers = pgTable(
   "workspace_members",

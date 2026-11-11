@@ -1,6 +1,8 @@
 import type { Route } from "./_lib/router";
 import * as health from "./health/handler";
+import * as apiKeys from "./apiKeys/handler";
 import * as auth from "./auth/handler";
+import * as plan from "./plan/handler";
 import * as workspaces from "./workspaces/handler";
 import * as members from "./members/handler";
 import * as folders from "./folders/handler";
@@ -41,8 +43,13 @@ export const routes: Route[] = [
   // ---- Workspaces & members
   { method: "GET", path: "/workspaces", auth: "user", handler: workspaces.list },
   { method: "POST", path: "/workspaces", auth: "user", handler: workspaces.create },
-  { method: "GET", path: "/workspaces/:ws", auth: "user", handler: workspaces.get },
+  { method: "GET", path: "/workspaces/:ws", auth: "user", handler: workspaces.get, apiKey: true },
   { method: "PATCH", path: "/workspaces/:ws", auth: "user", handler: workspaces.update },
+  { method: "GET", path: "/workspaces/:ws/plan", auth: "user", handler: plan.get },
+  { method: "PUT", path: "/workspaces/:ws/plan", auth: "user", handler: plan.update },
+  { method: "GET", path: "/workspaces/:ws/api-keys", auth: "user", handler: apiKeys.list },
+  { method: "POST", path: "/workspaces/:ws/api-keys", auth: "user", handler: apiKeys.create },
+  { method: "DELETE", path: "/api-keys/:id", auth: "user", handler: apiKeys.revoke },
   { method: "GET", path: "/workspaces/:ws/members", auth: "user", handler: members.list },
   { method: "POST", path: "/workspaces/:ws/members", auth: "user", handler: members.invite },
   { method: "PATCH", path: "/workspaces/:ws/members/:userId", auth: "user", handler: members.updateRole },
@@ -56,20 +63,20 @@ export const routes: Route[] = [
   { method: "POST", path: "/uploads/presign", auth: "user", handler: uploads.presign },
   { method: "PUT", path: "/uploads/:key", auth: "user", handler: uploads.receive },
   // ---- Publications
-  { method: "GET", path: "/workspaces/:ws/publications", auth: "user", handler: publications.list },
+  { method: "GET", path: "/workspaces/:ws/publications", auth: "user", handler: publications.list, apiKey: true },
   { method: "POST", path: "/workspaces/:ws/publications", auth: "user", handler: publications.create },
-  { method: "GET", path: "/publications/:id", auth: "user", handler: publications.get },
+  { method: "GET", path: "/publications/:id", auth: "user", handler: publications.get, apiKey: true },
   { method: "PATCH", path: "/publications/:id", auth: "user", handler: publications.update },
   { method: "DELETE", path: "/publications/:id", auth: "user", handler: publications.remove },
-  { method: "GET", path: "/publications/:id/progress", auth: "user", handler: publications.progress },
-  { method: "POST", path: "/publications/:id/status", auth: "user", handler: publications.changeStatus },
-  { method: "POST", path: "/publications/:id/publish", auth: "user", handler: publications.publish },
-  { method: "GET", path: "/publications/:id/versions", auth: "user", handler: publications.versions },
+  { method: "GET", path: "/publications/:id/progress", auth: "user", handler: publications.progress, apiKey: true },
+  { method: "POST", path: "/publications/:id/status", auth: "user", handler: publications.changeStatus, apiKey: true },
+  { method: "POST", path: "/publications/:id/publish", auth: "user", handler: publications.publish, apiKey: true },
+  { method: "GET", path: "/publications/:id/versions", auth: "user", handler: publications.versions, apiKey: true },
   { method: "POST", path: "/publications/:id/versions/:version/restore", auth: "user", handler: publications.restoreVersion },
   { method: "POST", path: "/publications/:id/replace-pdf", auth: "user", handler: publications.replacePdf },
   { method: "POST", path: "/publications/:id/duplicate", auth: "user", handler: publications.duplicate },
   // ---- Pages & hotspots (editor)
-  { method: "GET", path: "/publications/:id/pages", auth: "user", handler: pages.list },
+  { method: "GET", path: "/publications/:id/pages", auth: "user", handler: pages.list, apiKey: true },
   { method: "PUT", path: "/publications/:id/pages/:n/overlays", auth: "user", handler: pages.saveOverlays },
   { method: "POST", path: "/publications/:id/pages/reorder", auth: "user", handler: pages.reorder },
   { method: "GET", path: "/publications/:id/outline", auth: "user", handler: pages.outline },
@@ -83,19 +90,19 @@ export const routes: Route[] = [
   { method: "PATCH", path: "/assets/:id", auth: "user", handler: assets.update },
   { method: "DELETE", path: "/assets/:id", auth: "user", handler: assets.remove },
   // ---- Products & feeds
-  { method: "GET", path: "/workspaces/:ws/products", auth: "user", handler: products.search },
-  { method: "GET", path: "/products/:id", auth: "user", handler: products.get },
-  { method: "GET", path: "/workspaces/:ws/feeds", auth: "user", handler: feeds.list },
+  { method: "GET", path: "/workspaces/:ws/products", auth: "user", handler: products.search, apiKey: true },
+  { method: "GET", path: "/products/:id", auth: "user", handler: products.get, apiKey: true },
+  { method: "GET", path: "/workspaces/:ws/feeds", auth: "user", handler: feeds.list, apiKey: true },
   { method: "POST", path: "/workspaces/:ws/feeds", auth: "user", handler: feeds.create },
   { method: "POST", path: "/feeds/preview", auth: "user", handler: feeds.preview },
-  { method: "GET", path: "/feeds/:id", auth: "user", handler: feeds.get },
+  { method: "GET", path: "/feeds/:id", auth: "user", handler: feeds.get, apiKey: true },
   { method: "PATCH", path: "/feeds/:id", auth: "user", handler: feeds.update },
   { method: "DELETE", path: "/feeds/:id", auth: "user", handler: feeds.remove },
-  { method: "POST", path: "/feeds/:id/sync", auth: "user", handler: feeds.sync },
-  { method: "GET", path: "/feeds/:id/runs", auth: "user", handler: feeds.runs },
+  { method: "POST", path: "/feeds/:id/sync", auth: "user", handler: feeds.sync, apiKey: true },
+  { method: "GET", path: "/feeds/:id/runs", auth: "user", handler: feeds.runs, apiKey: true },
   // ---- Analytics
-  { method: "GET", path: "/publications/:id/analytics", auth: "user", handler: analytics.publication },
-  { method: "GET", path: "/workspaces/:ws/analytics", auth: "user", handler: analytics.workspace },
+  { method: "GET", path: "/publications/:id/analytics", auth: "user", handler: analytics.publication, apiKey: true },
+  { method: "GET", path: "/workspaces/:ws/analytics", auth: "user", handler: analytics.workspace, apiKey: true },
   // ---- Public viewer API (no login)
   { method: "GET", path: "/v/:ws/publications", auth: "public", handler: viewer.archive },
   { method: "GET", path: "/v/:ws/:slug/manifest", auth: "optional", handler: viewer.manifest },

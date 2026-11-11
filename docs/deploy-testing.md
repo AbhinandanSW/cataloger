@@ -23,6 +23,8 @@ domain. Production setup (own domain, Cloudflare R2, paid plans): [deploy.md](de
 | `WORKER_WAKE_URL` | Your Render address, e.g. `https://cataloger-worker.onrender.com` | ✓ | | |
 | `PDF_WORKERS` | `0` | | ✓ | |
 | Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | See "Email" below | optional | optional | optional |
+| `PLATFORM_ADMIN_EMAILS` | Your own sign-in email: lets you change plans and limits in Settings > Plan & usage | ✓ | | ✓ |
+| `DEFAULT_PLAN` | Plan for new workspaces: `free` (default), `standard`, `commerce`, `agency` | optional | | optional |
 
 - Forgot the database password: Supabase > **Project Settings > Database > Reset database password**.
 - The **secret key** and **database password** are like admin passwords: put them only in these dashboards and your local `.env` (git ignores it). Never in code or chat. The publishable key is not used by this app.

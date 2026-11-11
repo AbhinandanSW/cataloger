@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 960px;
+  max-width: 1000px;
 }
 
 .page h1 {
@@ -184,10 +184,19 @@
   gap: 4px;
   border-bottom: 1px solid var(--line);
   margin-bottom: -4px;
+  /* Six tabs do not fit a phone: scroll the bar, not the page. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab,
 .tabOn {
+  flex: none;
+  white-space: nowrap;
   height: 40px;
   padding: 0 14px;
   border: 0;
@@ -207,4 +216,64 @@
   color: var(--accent);
   font-weight: 650;
   border-bottom-color: var(--accent);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.roles {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.roles th,
+.roles td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+.roles thead th {
+  font-weight: 600;
+}
+
+.roles tbody th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.roles .yes {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.roles .no {
+  color: var(--faint);
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 20px 16px 48px;
+  }
+  .invite {
+    grid-template-columns: 1fr;
+  }
+  .invite button[type="submit"] {
+    margin-top: 0;
+  }
+  .member {
+    grid-template-columns: 36px 1fr;
+  }
+  .member > :nth-child(n + 3) {
+    grid-column: 2;
+  }
 }

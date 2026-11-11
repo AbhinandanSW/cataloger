@@ -29,6 +29,8 @@ import { useProducts } from "@/hooks/useFeeds";
 import { formatPrice } from "@/utils/format";
 import { StatusPill } from "@/components/StatusPill/StatusPill";
 import { useEditorStore, type Tool } from "@/hooks/useEditorStore";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { can } from "@/utils/roles";
 import {
   saveOverlays,
   useChangePublicationStatus,
@@ -61,6 +63,7 @@ type SaveState = "saved" | "saving" | "pending" | "invalid" | "error" | "conflic
 function Editor() {
   const { workspace: ws, id } = useParams<{ workspace: string; id: string }>();
   const pub = usePublication(id);
+  const workspace = useWorkspace(ws);
   const ready = pub.data?.processingStatus === "ready";
   const pagesQuery = usePages(id, ready);
   const loadedFor = useEditorStore((s) => s.publicationId);
@@ -78,6 +81,18 @@ function Editor() {
     );
   }
   if (!pub.data) return <div className={styles.center}>Loading editor…</div>;
+
+  if (workspace.data && !can(workspace.data.role, "publications.edit")) {
+    return (
+      <div className={styles.center}>
+        <title>{`${pub.data.name} · Editor`}</title>
+        <h1>View-only access</h1>
+        <p className={styles.muted}>Your role in this workspace is {workspace.data.role}. Ask an admin for editor access to change hotspots.</p>
+        <Link href={`/w/${ws}/p/${id}/preview`}>Open the preview</Link>
+        <Link href={`/w/${ws}/p/${id}`}>Back to the publication</Link>
+      </div>
+    );
+  }
 
   if (!ready) {
     const p = pub.data;

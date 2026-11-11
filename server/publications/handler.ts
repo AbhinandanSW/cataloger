@@ -21,7 +21,9 @@ import { pageRefStatements } from "@/utils/server/productRefs";
 import { enqueueJob } from "@/utils/server/jobs";
 import { copyFile, deletePrefix, moveFile } from "@/utils/server/storage";
 import { uniqueSlug } from "@/utils/slug";
+import { actingUserId } from "../_lib/apiKeys";
 import { requireWorkspaceRole } from "../_lib/auth";
+import { allowedDetectOptions, requireFeature, requireRoom, requireRoomToGoLive } from "../_lib/plan";
 import { assertFolderInWorkspace } from "../_lib/folders";
 import { badRequest, conflict, containsText, created, json, noContent, notFound, parseBody, parseParams } from "../_lib/http";
 import { publishSnapshot, requirePublication, toDetail, toSummary, type SnapshotData } from "../_lib/publications";
@@ -80,6 +82,8 @@ export async function create({ req, user, params }: AuthedContext): Promise<Resp
   const body = await parseBody(req, createPublicationBody);
   if (body.folderId) await assertFolderInWorkspace(body.folderId, workspace.id);
   const upload = await requireCompletedUpload(body.uploadKey, user.id, "application/pdf");
+  await requireRoom(workspace, "storageMb", upload.size ?? 0);
+  const autoHotspots = allowedDetectOptions(workspace, body.autoHotspots);
 
   const id = crypto.randomUUID();
   const sourceId = crypto.randomUUID();
@@ -112,7 +116,7 @@ export async function create({ req, user, params }: AuthedContext): Promise<Resp
     return row;
   });
   await forgetUpload(body.uploadKey);
-  await enqueueJob("pdf.process", { publicationId: id, sourceId, ...(body.autoHotspots ? { autoHotspots: body.autoHotspots } : {}) });
+  await enqueueJob("pdf.process", { publicationId: id, sourceId, ...(autoHotspots ? { autoHotspots } : {}) });
 
   return created(toSummary(pub, null));
 }
@@ -140,6 +144,7 @@ export async function update({ req, user, params }: AuthedContext): Promise<Resp
   }
 
   const { password, ...fields } = body;
+  if (password) requireFeature(workspace, "passwordProtection");
   const [updated] = await db
     .update(p)
     // undefined fields are skipped; the contents are part of the draft, like hotspots
@@ -194,6 +199,7 @@ export async function changeStatus({ req, user, params }: AuthedContext): Promis
     return json(await toDetail(updated, workspace.slug));
   }
   if (body.at) {
+    requireFeature(workspace, "scheduling");
     const at = new Date(body.at);
     if (at.getTime() <= Date.now()) throw badRequest("Scheduled time must be in the future");
     if (body.status !== "live" && body.status !== "draft") throw badRequest("Only going live or back to draft can be scheduled");
@@ -205,9 +211,10 @@ export async function changeStatus({ req, user, params }: AuthedContext): Promis
     return json(await toDetail(updated, workspace.slug));
   }
 
+  if (isPublicStatus(body.status)) await requireRoomToGoLive(workspace, pub);
   let current = pub;
   if (isPublicStatus(body.status) && !pub.publishedSnapshotId) {
-    current = (await publishSnapshot(pub, user.id)).pub; // throws 409 while still converting
+    current = (await publishSnapshot(pub, await actingUserId(user, workspace))).pub; // throws 409 while still converting
   }
   const [updated] = await db
     .update(p)
@@ -225,7 +232,7 @@ export async function changeStatus({ req, user, params }: AuthedContext): Promis
 /** POST /publications/:id/publish — Freeze draft hotspots into a new snapshot. */
 export async function publish({ user, params }: AuthedContext): Promise<Response> {
   const { pub, workspace } = await requirePublication(user.id, params.id, "editor");
-  const { pub: updated } = await publishSnapshot(pub, user.id);
+  const { pub: updated } = await publishSnapshot(pub, await actingUserId(user, workspace));
   return json(await toDetail(updated, workspace.slug));
 }
 
@@ -299,8 +306,9 @@ export async function restoreVersion({ user, params }: AuthedContext): Promise<R
 }
 
 /** Moves a finished PDF upload into the publication as a new source row. */
-async function addSource(publicationId: string, uploadKey: string, userId: string) {
+async function addSource(workspace: Parameters<typeof requireRoom>[0], publicationId: string, uploadKey: string, userId: string) {
   const upload = await requireCompletedUpload(uploadKey, userId, "application/pdf");
+  await requireRoom(workspace, "storageMb", upload.size ?? 0);
   const sourceId = crypto.randomUUID();
   const fileKey = `pdfs/${publicationId}/${sourceId}.pdf`;
   await moveFile(uploadDataKey(uploadKey), fileKey);
@@ -325,13 +333,14 @@ export async function replacePdf({ req, user, params }: AuthedContext): Promise<
   const { pub, workspace } = await requirePublication(user.id, params.id, "editor");
   const body = await parseBody(req, replacePdfBody);
   if (pub.processingStatus === "queued" || pub.processingStatus === "processing") throw conflict("The PDF is still being converted.");
-  const sourceId = await addSource(pub.id, body.uploadKey, user.id);
+  const sourceId = await addSource(workspace, pub.id, body.uploadKey, user.id);
   const [updated] = await db
     .update(p)
     .set({ currentSourceId: sourceId, processingStatus: "queued", processingProgress: 0, processingError: null })
     .where(eq(p.id, pub.id))
     .returning();
-  await enqueueJob("pdf.process", { publicationId: pub.id, sourceId, ...(body.autoHotspots ? { autoHotspots: body.autoHotspots } : {}) });
+  const autoHotspots = allowedDetectOptions(workspace, body.autoHotspots);
+  await enqueueJob("pdf.process", { publicationId: pub.id, sourceId, ...(autoHotspots ? { autoHotspots } : {}) });
   return json(await toDetail(updated, workspace.slug), { status: 202 });
 }
 
@@ -341,7 +350,7 @@ export async function insertPages({ req, user, params }: AuthedContext): Promise
   const body = await parseBody(req, insertPagesBody);
   if (pub.processingStatus !== "ready") throw conflict("Wait until the PDF has finished converting.");
   if (body.after > pub.pageCount) throw badRequest(`There are only ${pub.pageCount} pages`);
-  const sourceId = await addSource(pub.id, body.uploadKey, user.id);
+  const sourceId = await addSource(workspace, pub.id, body.uploadKey, user.id);
   const [updated] = await db
     .update(p)
     .set({ processingStatus: "queued", processingProgress: 0, processingError: null })
@@ -351,7 +360,7 @@ export async function insertPages({ req, user, params }: AuthedContext): Promise
     publicationId: pub.id,
     sourceId,
     insertAfter: body.after,
-    ...(body.autoHotspots ? { autoHotspots: body.autoHotspots } : {}),
+    ...(allowedDetectOptions(workspace, body.autoHotspots) ? { autoHotspots: allowedDetectOptions(workspace, body.autoHotspots) } : {}),
   });
   return json(await toDetail(updated, workspace.slug), { status: 202 });
 }
@@ -379,6 +388,7 @@ export async function duplicate({ req, user, params }: AuthedContext): Promise<R
       .from(schema.publicationPages)
       .where(and(eq(schema.publicationPages.publicationId, pub.id), gt(schema.publicationPages.pageNumber, 0))),
   ]);
+  await requireRoom(workspace, "storageMb", sources.reduce((n, s) => n + s.fileSize, 0)); // the copy has its own files
   const sourceIds = new Map(sources.map((s) => [s.id, crypto.randomUUID()]));
   const copyKeys = (k: PageImageKeys): PageImageKeys => ({ thumb: newKey(k.thumb), md: newKey(k.md), lg: newKey(k.lg), xl: newKey(k.xl) });
 

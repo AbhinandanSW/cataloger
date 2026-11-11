@@ -10,6 +10,7 @@ import type { WorkspaceRole } from "@/types/enums";
 import { uniqueSlug } from "@/utils/slug";
 import { listUserWorkspaces, requireWorkspaceRole } from "../_lib/auth";
 import { conflict, created, json, parseBody } from "../_lib/http";
+import { defaultPlan, requireFeature } from "../_lib/plan";
 import type { AuthedContext } from "../_lib/router";
 
 /** Slugs that would clash with app routes or look official. */
@@ -56,7 +57,7 @@ export async function create({ req, user }: AuthedContext): Promise<Response> {
 
   const id = crypto.randomUUID();
   const workspace = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(schema.workspaces).values({ id, name: body.name, slug, ownerId: user.id }).returning();
+    const [row] = await tx.insert(schema.workspaces).values({ id, name: body.name, slug, ownerId: user.id, plan: defaultPlan() }).returning();
     await tx.insert(schema.workspaceMembers).values({ workspaceId: id, userId: user.id, role: "owner" });
     return row;
   });
@@ -74,6 +75,9 @@ export async function get({ user, params }: AuthedContext): Promise<Response> {
 export async function update({ req, user, params }: AuthedContext): Promise<Response> {
   const { workspace, role } = await requireWorkspaceRole(user.id, params.ws, "admin");
   const body = await parseBody(req, updateWorkspaceBody);
+  // Turning on a paid feature needs the plan; clearing it is always allowed.
+  if (body.settings?.codeInjection?.trim() && body.settings.codeInjection !== workspace.settings.codeInjection) requireFeature(workspace, "customCode");
+  if (body.settings?.googleAnalyticsId && body.settings.googleAnalyticsId !== workspace.settings.googleAnalyticsId) requireFeature(workspace, "googleAnalytics");
 
   if (body.name === undefined && body.settings === undefined) return json(toResponse(workspace, role));
   const [updated] = await db

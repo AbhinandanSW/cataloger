@@ -6,6 +6,7 @@ import type { PageImages, PublicationDetail, PublicationSummary, ViewerPage } fr
 import type { PageImageKeys } from "@/types/settings";
 import type { TocEntry } from "@/types/overlay";
 import { fileUrl } from "@/utils/server/storage";
+import { apiKeyAccess, isApiKeyUser } from "./apiKeys";
 import { checkRole } from "./auth";
 import { HttpError } from "./http";
 
@@ -17,6 +18,16 @@ const pages = schema.publicationPages;
  * the role (404 "Publication" for non-members). Runs on every editor autosave and poll.
  */
 export async function requirePublication(userId: string, id: string, minRole: WorkspaceRole) {
+  if (isApiKeyUser(userId)) {
+    const key = await apiKeyAccess(userId);
+    const [row] = await db
+      .select({ pub: p, workspace: schema.workspaces })
+      .from(p)
+      .innerJoin(schema.workspaces, eq(schema.workspaces.id, p.workspaceId))
+      .where(eq(p.id, id));
+    const role = key && row && row.pub.workspaceId === key.workspaceId ? key.role : null;
+    return checkRole(row ? { ...row, role } : undefined, minRole, "Publication");
+  }
   const [row] = await db
     .select({ pub: p, workspace: schema.workspaces, role: schema.workspaceMembers.role })
     .from(p)

@@ -11,6 +11,7 @@ import { badRequest, conflict, json, notFound, parseBody, parseParams } from "..
 import { imageUrls, loadDraftPages, requirePublication } from "../_lib/publications";
 
 const pageParams = z.object({ n: z.coerce.number().int().min(1) });
+import { allowedDetectOptions, hasFeature, requireFeature } from "../_lib/plan";
 import type { AuthedContext } from "../_lib/router";
 
 /** GET /publications/:id/pages — All pages with image URLs and draft overlays. */
@@ -35,9 +36,12 @@ export async function list({ user, params }: AuthedContext): Promise<Response> {
  * 409 with the current overlays so the editor can reload that page instead of overwriting.
  */
 export async function saveOverlays({ req, user, params }: AuthedContext): Promise<Response> {
-  const { pub } = await requirePublication(user.id, params.id, "editor");
+  const { pub, workspace } = await requirePublication(user.id, params.id, "editor");
   const { n: pageNumber } = parseParams(params, pageParams);
   const body = await parseBody(req, saveOverlaysBody);
+  if (!hasFeature(workspace, "products") && body.overlays.items.some((h) => h.action.type === "product")) {
+    requireFeature(workspace, "products"); // throws with the plan's message
+  }
 
   const ids = new Set<string>();
   for (const h of body.overlays.items) {
@@ -156,11 +160,13 @@ export async function importOverlays({ req, user, params }: AuthedContext): Prom
  * product hotspots found in the PDF (links, printed URLs, product feed matches). Returns the job.
  */
 export async function detectHotspots({ req, user, params }: AuthedContext): Promise<Response> {
-  const { pub } = await requirePublication(user.id, params.id, "editor");
+  const { pub, workspace } = await requirePublication(user.id, params.id, "editor");
   const body = await parseBody(req, detectHotspotsBody);
   if (pub.processingStatus !== "ready") throw conflict("Wait until the PDF has finished converting.");
-  if (!body.links && !body.urls && !body.products) throw badRequest("Pick at least one thing to detect.");
-  const job = await enqueueJob("hotspots.detect", { publicationId: pub.id, options: body }, { maxAttempts: 1 });
+  requireFeature(workspace, "autoHotspots");
+  const options = allowedDetectOptions(workspace, body)!;
+  if (!options.links && !options.urls && !options.products) throw badRequest("Pick at least one thing to detect.");
+  const job = await enqueueJob("hotspots.detect", { publicationId: pub.id, options }, { maxAttempts: 1 });
   return json(toJob(job), { status: 202 });
 }
 

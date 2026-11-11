@@ -6,11 +6,15 @@ import { Button } from "@/components/Button/Button";
 import { FormError, fieldErrors } from "@/components/FormError/FormError";
 import { TextField } from "@/components/TextField/TextField";
 import { Modal } from "@/components/Modal/Modal";
+import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { CustomCodeEditor } from "@/components/CustomCodeEditor/CustomCodeEditor";
 import { ViewerSettingsForm } from "@/components/ViewerSettingsForm/ViewerSettingsForm";
 import { Select, type SelectOption } from "@/components/Select/Select";
 import type { MemberResponse } from "@/types/api";
-import { hasAdminRights, ROLE_LABELS } from "@/utils/roles";
+import { ApiKeysCard, CopyField } from "@/components/ApiKeysCard/ApiKeysCard";
+import { PlanNotice } from "@/components/PlanNotice/PlanNotice";
+import { PlanUsage } from "@/components/PlanUsage/PlanUsage";
+import { can, hasAdminRights, hasRole, PERMISSION_LABELS, PERMISSIONS, ROLE_LABELS, type Permission } from "@/utils/roles";
 import { useMe } from "@/hooks/useMe";
 import {
   useInviteMember,
@@ -44,6 +48,8 @@ const TABS = [
   { key: "members", label: "Members" },
   { key: "viewer", label: "Viewer" },
   { key: "code", label: "Custom code" },
+  { key: "plan", label: "Plan & usage" },
+  { key: "api", label: "API" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -62,9 +68,7 @@ function Settings() {
   return (
     <div className={styles.page}>
       <title>{`Settings · ${name}`}</title>
-      <header>
-        <h1>Workspace settings</h1>
-      </header>
+      <PageHeader crumbs={name} title="Settings" description="Workspace details, members, the reader's look, plan and API access." />
       <nav className={styles.tabs} role="tablist" aria-label="Settings sections">
         {TABS.map((t) => (
           <button
@@ -79,21 +83,33 @@ function Settings() {
           </button>
         ))}
       </nav>
-      <div role="tabpanel">
-        {tab === "general" && <GeneralCard ws={ws} name={name} canEdit={isAdmin} />}
-        {tab === "members" && <MembersCard ws={ws} isAdmin={isAdmin} />}
+      <div role="tabpanel" className={styles.panel}>
+        {tab === "general" && <GeneralCard ws={ws} id={workspace.data.workspace.id} name={name} canEdit={isAdmin} />}
+        {tab === "members" && (
+          <>
+            <MembersCard ws={ws} isAdmin={isAdmin} />
+            <RolesCard />
+          </>
+        )}
         {tab === "viewer" && (
           <ViewerSettingsForm key={JSON.stringify(settings)} ws={ws} settings={settings} canEdit={isAdmin} />
         )}
         {tab === "code" && (
-          <CustomCodeEditor key={settings.codeInjection ?? ""} ws={ws} code={settings.codeInjection ?? ""} canEdit={isAdmin} />
+          <>
+            <PlanNotice ws={ws} feature="customCode">
+              Saved code is kept but does not run in the reader until the feature is included again.
+            </PlanNotice>
+            <CustomCodeEditor key={settings.codeInjection ?? ""} ws={ws} code={settings.codeInjection ?? ""} canEdit={isAdmin} />
+          </>
         )}
+        {tab === "plan" && <PlanUsage ws={ws} />}
+        {tab === "api" && <ApiKeysCard ws={ws} workspaceId={workspace.data.workspace.id} canManage={can(workspace.data.role, "apiKeys.manage")} />}
       </div>
     </div>
   );
 }
 
-function GeneralCard({ ws, name, canEdit }: { ws: string; name: string; canEdit: boolean }) {
+function GeneralCard({ ws, id, name, canEdit }: { ws: string; id: string; name: string; canEdit: boolean }) {
   const update = useUpdateWorkspace(ws);
   const [value, setValue] = useState(name);
   const [saved, setSaved] = useState(false);
@@ -133,6 +149,7 @@ function GeneralCard({ ws, name, canEdit }: { ws: string; name: string; canEdit:
             </>
           }
         />
+        <CopyField label="Workspace ID" value={id} />
         {canEdit && (
           <div className={styles.row}>
             <Button type="submit" variant="primary" disabled={update.isPending || !value.trim() || value.trim() === name}>
@@ -174,7 +191,7 @@ function MembersCard({ ws, isAdmin }: { ws: string; isAdmin: boolean }) {
     <section className={styles.card} aria-labelledby="members-h">
       <div className={styles.cardHead}>
         <h2 id="members-h">Members</h2>
-        <span className={styles.muted}>{members.data?.length ?? 0} people</span>
+        <span className={styles.muted}>{members.data?.length === 1 ? "1 person" : `${members.data?.length ?? 0} people`}</span>
       </div>
 
       {isAdmin && (
@@ -269,3 +286,49 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
+
+const ALL_ROLES: WorkspaceRole[] = ["viewer", "editor", "admin", "owner"];
+
+/** What each role may do (the same table the API enforces). */
+function RolesCard() {
+  return (
+    <section className={styles.card} aria-labelledby="roles-h">
+      <div className={styles.cardHead}>
+        <h2 id="roles-h">What each role can do</h2>
+      </div>
+      <div className={styles.tableWrap}>
+        <table className={styles.roles}>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Permission</span>
+              </th>
+              {ALL_ROLES.map((r) => (
+                <th key={r} scope="col">
+                  {ROLE_LABELS[r]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(Object.keys(PERMISSIONS) as Permission[]).map((p) => (
+              <tr key={p}>
+                <th scope="row">{PERMISSION_LABELS[p]}</th>
+                {ALL_ROLES.map((r) => (
+                  <td key={r}>{hasRole(r, PERMISSIONS[p]) ? <span className={styles.yes}>✓</span> : <span className={styles.no}>–</span>}</td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Delete the workspace, transfer ownership</th>
+              {ALL_ROLES.map((r) => (
+                <td key={r}>{r === "owner" ? <span className={styles.yes}>✓</span> : <span className={styles.no}>–</span>}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.muted}>API keys act as Viewer (read) or Editor (write) inside this workspace only.</p>
+    </section>
+  );
+}

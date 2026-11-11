@@ -6,6 +6,8 @@ import { afterAll } from "vitest";
 // Each test file gets its own in-memory Postgres (PGlite) and storage folder (set before db/client loads).
 delete process.env.DATABASE_URL;
 process.env.PGLITE_DIR = "memory://";
+// New workspaces get every feature unless a test sets a plan (tests/plans.test.ts covers limits).
+process.env.DEFAULT_PLAN ??= "agency";
 const storageDir = path.join(os.tmpdir(), `flipbook-test-storage-${process.pid}-${crypto.randomUUID()}`);
 process.env.STORAGE_DIR = storageDir;
 

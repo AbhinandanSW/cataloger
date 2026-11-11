@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { FormError } from "@/components/FormError/FormError";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { PlanNotice } from "@/components/PlanNotice/PlanNotice";
 import { Select } from "@/components/Select/Select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFeeds, useProducts } from "@/hooks/useFeeds";
@@ -46,6 +47,7 @@ function Products() {
           { href: `${base}/products/feeds`, label: "Feeds", active: false },
         ]}
       />
+      <PlanNotice ws={ws} feature="products" />
 
       {noFeeds ? (
         <EmptyState

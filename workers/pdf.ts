@@ -10,6 +10,7 @@ import { detectOptionsSchema, type DetectOptions } from "@/types/api";
 import type { PageSplit } from "@/types/enums";
 import type { PageOverlays, TocEntry } from "@/types/overlay";
 import { deletePrefix, getFile } from "@/utils/server/storage";
+import { planOf, workspacePlanById } from "@/server/_lib/plan";
 import { applyPageOrder } from "@/utils/server/pageOrder";
 import { pageRefStatements } from "@/utils/server/productRefs";
 import { buildProductIndex, type IndexedProduct } from "./hotspotDetect";
@@ -104,9 +105,11 @@ export async function processPdf(job: ClaimedJob): Promise<void> {
   try {
     await setProgress(publicationId, { processingStatus: "processing", processingProgress: 0, processingError: null });
     const products = detect.products ? await loadProducts(pub.workspaceId) : null;
-    await convert(publicationId, sourceId, source.fileKey, mode, detect, products);
+    const plan = planOf(await workspacePlanById(pub.workspaceId));
+    await convert(publicationId, sourceId, source.fileKey, mode, detect, products, { maxPages: plan.limits.pagesPerPdf, planName: plan.name });
   } catch (err) {
-    const final = job.attempts >= job.maxAttempts;
+    // A plan limit will not change by retrying.
+    const final = job.attempts >= job.maxAttempts || err instanceof PlanLimitJobError;
     const message = friendlyError(err);
     if (mode.kind === "insert") {
       // The publication itself is fine: drop the staged pages and keep it editable.
@@ -121,9 +124,12 @@ export async function processPdf(job: ClaimedJob): Promise<void> {
         processingError: final ? message : `Retrying: ${message}`,
       });
     }
+    if (err instanceof PlanLimitJobError) return; // shown on the publication; nothing to retry
     throw err;
   }
 }
+
+class PlanLimitJobError extends Error {}
 
 /** Active products of the workspace, for matching on the pages (sent to the worker threads). */
 async function loadProducts(workspaceId: string): Promise<IndexedProduct[]> {
@@ -147,6 +153,7 @@ async function convert(
   mode: Mode,
   detect: DetectOptions,
   products: IndexedProduct[] | null,
+  limits: { maxPages: number | null; planName: string },
 ) {
   const mupdf: Mupdf = await import("mupdf");
   const pagesTable = schema.publicationPages;
@@ -161,6 +168,9 @@ async function convert(
     if (doc.needsPassword()) throw new Error("PDF needs a password");
     sourceCount = doc.countPages();
     if (sourceCount === 0) throw new Error("The PDF has no pages");
+    if (limits.maxPages != null && sourceCount > limits.maxPages) {
+      throw new PlanLimitJobError(`This PDF has ${sourceCount} pages; the ${limits.planName} plan allows up to ${limits.maxPages} pages per PDF.`);
+    }
     const bounds: Rect[] = [];
     for (let i = 0; i < sourceCount; i++) {
       const page = doc.loadPage(i);

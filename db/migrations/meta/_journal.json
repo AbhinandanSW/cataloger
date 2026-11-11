@@ -15,6 +15,13 @@
       "when": 1794297358372,
       "tag": "0001_two_step_login",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794379697334,
+      "tag": "0002_plans_and_api_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { SESSION_COOKIE } from "@/utils/session";
 import type { PublicUser, Workspace } from "@/types/models";
 import type { WorkspaceRole } from "@/types/enums";
 import type { WorkspaceSummary } from "@/types/api";
+import { apiKeyAccess, isApiKeyUser } from "./apiKeys";
 import { forbidden, notFound } from "./http";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -69,6 +70,17 @@ export const clearSessionCookie = () => sessionCookie("", 0);
 export type WorkspaceAccess = { workspace: Workspace; role: WorkspaceRole };
 
 async function loadAccess(userId: string, where: SQL): Promise<WorkspaceAccess | undefined> {
+  if (isApiKeyUser(userId)) {
+    // An API key: its own workspace only, with the key's access as the role.
+    const key = await apiKeyAccess(userId);
+    if (!key) return undefined;
+    const [ws] = await db
+      .select()
+      .from(schema.workspaces)
+      .where(and(eq(schema.workspaces.id, key.workspaceId), where))
+      .limit(1);
+    return ws ? { workspace: ws, role: key.role } : undefined;
+  }
   const [row] = await db
     .select({ workspace: schema.workspaces, role: schema.workspaceMembers.role })
     .from(schema.workspaces)

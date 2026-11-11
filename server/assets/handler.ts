@@ -6,6 +6,7 @@ import type { AssetKind } from "@/types/enums";
 import { deletePrefix, fileUrl, getFile, moveFile, putFile } from "@/utils/server/storage";
 import { requireWorkspaceRole, requireWorkspaceRoleById } from "../_lib/auth";
 import { badRequest, conflict, containsText, created, json, noContent, notFound, parseBody, parseParams } from "../_lib/http";
+import { requireRoom } from "../_lib/plan";
 import type { AuthedContext } from "../_lib/router";
 import { forgetUpload, requireCompletedUpload, uploadDataKey } from "../uploads/handler";
 
@@ -62,6 +63,7 @@ export async function create({ req, user, params }: AuthedContext): Promise<Resp
   const { workspace } = await requireWorkspaceRole(user.id, params.ws, "editor");
   const body = await parseBody(req, createAssetBody);
   const upload = await requireCompletedUpload(body.uploadKey, user.id, ASSET_TYPES);
+  await requireRoom(workspace, "storageMb", upload.size ?? 0);
   const id = crypto.randomUUID();
   const kind: AssetKind = upload.contentType === "video/mp4" ? "video" : "image";
   const base = folder({ workspaceId: workspace.id, id });

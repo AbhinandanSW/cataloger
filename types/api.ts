@@ -522,3 +522,28 @@ export type PublicationListResponse = Paged<PublicationSummary> & { counts: Reco
 
 /** Paged list response. */
 export type Paged<T> = { items: T[]; nextCursor: string | null };
+
+// ---- API keys ----------------------------------------------------------------
+
+export const API_KEY_ACCESS = ["read", "write"] as const;
+export type ApiKeyAccess = (typeof API_KEY_ACCESS)[number];
+
+export const createApiKeyBody = z.object({
+  name: z.string().trim().min(1, "Give the key a name").max(80),
+  access: z.enum(API_KEY_ACCESS).default("read"),
+});
+
+export type ApiKeySummary = {
+  id: string;
+  name: string;
+  /** First characters of the key, to recognise it (the full key is shown once). */
+  prefix: string;
+  access: ApiKeyAccess;
+  createdBy: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+};
+
+/** POST /workspaces/:ws/api-keys: the full key, shown once. */
+export type CreatedApiKey = { apiKey: ApiKeySummary; key: string };

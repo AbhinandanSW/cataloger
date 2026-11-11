@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { FormError } from "@/components/FormError/FormError";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { PlanNotice } from "@/components/PlanNotice/PlanNotice";
 import { useFeeds } from "@/hooks/useFeeds";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { feedHealth, scheduleLabel } from "@/utils/feeds";
@@ -47,6 +48,7 @@ function Feeds() {
           { href: `${base}/products/feeds`, label: "Feeds", active: true },
         ]}
       />
+      <PlanNotice ws={ws} feature="products" />
 
       <FormError error={feeds.error} />
 

@@ -1,7 +1,8 @@
 import type { PublicUser } from "@/types/models";
 import { API_BASE } from "@/utils/apiClient";
+import { bearerApiKey, userFromApiKey } from "./apiKeys";
 import { getSessionUser } from "./auth";
-import { errorResponse, forbidden, toErrorResponse, unauthorized } from "./http";
+import { HttpError, errorResponse, forbidden, toErrorResponse, unauthorized } from "./http";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -20,8 +21,9 @@ type Handler = (ctx: HandlerContext) => Promise<Response> | Response;
 type AuthedHandler = (ctx: AuthedContext) => Promise<Response> | Response;
 
 export type Route =
-  | { method: HttpMethod; path: string; auth: "user"; handler: AuthedHandler }
-  | { method: HttpMethod; path: string; auth: "public" | "optional"; handler: Handler };
+  /** `apiKey: true`: also callable with `Authorization: Bearer fbk_…` (see _lib/apiKeys.ts). */
+  | { method: HttpMethod; path: string; auth: "user"; handler: AuthedHandler; apiKey?: boolean }
+  | { method: HttpMethod; path: string; auth: "public" | "optional"; handler: Handler; apiKey?: never };
 
 type Compiled = Route & { regex: RegExp; keys: string[] };
 
@@ -85,8 +87,15 @@ export function createRouter(routes: Route[]) {
       const ctx: HandlerContext = { req, params, query: url.searchParams, user: null };
 
       try {
-        if (method !== "GET") assertSameOrigin(req);
-        if (route.auth !== "public") ctx.user = await getSessionUser(req);
+        const apiKey = route.auth === "public" ? null : bearerApiKey(req);
+        if (apiKey) {
+          // Server-to-server: no cookies involved, so no cross-site check.
+          if (!route.apiKey) throw new HttpError(403, "api_key_not_allowed", "This endpoint cannot be used with an API key.");
+          ctx.user = await userFromApiKey(apiKey);
+        } else {
+          if (method !== "GET") assertSameOrigin(req);
+          if (route.auth !== "public") ctx.user = await getSessionUser(req);
+        }
         if (route.auth === "user") {
           if (!ctx.user) throw unauthorized();
           return await route.handler(ctx as AuthedContext);

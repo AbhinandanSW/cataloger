@@ -7,6 +7,7 @@ import { deletePrefix, moveFile } from "@/utils/server/storage";
 import { requireWorkspaceRole } from "../_lib/auth";
 import { requireFeed, toFeedSummaries, toRunSummary } from "../_lib/feeds";
 import { HttpError, badRequest, created, json, noContent, parseBody } from "../_lib/http";
+import { requireFeature, requireRoom, workspacePlanById } from "../_lib/plan";
 import type { AuthedContext } from "../_lib/router";
 import { forgetUpload, requireCompletedUpload, uploadDataKey } from "../uploads/handler";
 
@@ -67,6 +68,8 @@ export async function preview({ req, user }: AuthedContext): Promise<Response> {
 /** POST /workspaces/:ws/feeds — Connect a feed (admin+) and run its first sync. */
 export async function create({ req, user, params }: AuthedContext): Promise<Response> {
   const { workspace } = await requireWorkspaceRole(user.id, params.ws, "admin");
+  requireFeature(workspace, "products");
+  await requireRoom(workspace, "feeds");
   const body = await parseBody(req, createFeedBody);
   assertRequiredMapped(body.fieldMapping);
 
@@ -161,6 +164,7 @@ export async function remove({ user, params }: AuthedContext): Promise<Response>
 /** POST /feeds/:id/sync — Queue a sync now. */
 export async function sync({ user, params }: AuthedContext): Promise<Response> {
   const { feed } = await requireFeed(user.id, params.id, "editor");
+  requireFeature(await workspacePlanById(feed.workspaceId), "products");
   const [summary] = await toFeedSummaries([feed]);
   if (!summary.syncing) await enqueueJob("feed.sync", { feedId: feed.id });
   return json({ ...summary, syncing: true }, { status: 202 });

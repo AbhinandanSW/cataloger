@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipbook Studio Engineering Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Engineering preview: 1600×900 slides scaled to the window. Each feature slide pairs a small
+   working mock of the screen with how it is built. */
+:root {
+  --ink: #0f1f18;
+  --paper: #f3f6f2;
+  --card: #fcfdfb;
+  --line: #d6e0d8;
+  --muted: #586a5f;
+  --accent: #15803d;
+  --accent-soft: #e1f1e6;
+  --aws: #b45309;
+  --aws-soft: #fdf0dd;
+  --gcp: #1d5fbf;
+  --gcp-soft: #e3ecfa;
+  --vercel: #111;
+  --vercel-soft: #ececec;
+  --warn: #9a5b0b;
+  --warn-soft: #f8ecd9;
+  --code-bg: #0e1713;
+  --code-ink: #d7eedf;
+  --display: "Sora", "Segoe UI", Arial, sans-serif;
+  --body: "Figtree", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #0a120e; color: var(--ink); font-family: var(--body); overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #7fd3a0; outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--display); text-wrap: balance; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+
+/* stage */
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.viewport { position: relative; flex: 1; overflow: hidden; }
+.frame { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; display: none; }
+.frame.on { display: block; }
+.slide { position: relative; width: 1600px; height: 900px; background: var(--paper); overflow: hidden; padding: 80px 90px 86px; display: flex; flex-direction: column; gap: 26px; }
+.slide.dark { background: var(--ink); color: #eef6f0; }
+.chapter { position: absolute; left: 90px; top: 32px; font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.dark .chapter { color: #7fd3a0; }
+.foot { position: absolute; left: 90px; right: 90px; bottom: 28px; display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+.dark .foot { color: #9fbcaa; }
+.slide h2 { font-size: 42px; line-height: 1.12; font-weight: 600; max-width: 1250px; }
+.lead { font-size: 20px; line-height: 1.5; color: var(--muted); max-width: 980px; }
+.dark .lead { color: #bfd8c9; }
+
+/* controls */
+.bar { height: 54px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #0a120e; color: #cfe3d6; font-size: 14px; }
+.bar button { height: 34px; min-width: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #2b3a31; background: #14201a; color: #e5f1e9; }
+.progress { flex: 1; height: 4px; border-radius: 4px; background: #22302a; overflow: hidden; }
+.progress i { display: block; height: 100%; background: #4fbf7c; width: 0; transition: width .25s; }
+.count { min-width: 64px; text-align: center; }
+.title-now { max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #9fbcaa; }
+@media (max-width: 700px) { .title-now { display: none; } }
+.viewport.grid { overflow-y: auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; align-content: start; }
+.viewport.grid .frame { position: relative; display: block; transform: none !important; width: auto; height: auto; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; outline: 1px solid #22302a; cursor: pointer; }
+.viewport.grid .frame.current { outline: 3px solid #4fbf7c; }
+.viewport.grid .frame .slide { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.viewport.grid .frame::after { content: attr(data-n); position: absolute; right: 8px; bottom: 6px; font: 600 13px var(--body); color: #fff; background: rgba(15,31,24,.8); padding: 2px 8px; border-radius: 6px; }
+
+/* shared */
+.row { display: flex; gap: 24px; }
+.col { display: flex; flex-direction: column; gap: 14px; }
+.cards { display: grid; gap: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; }
+.card h3 { font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1.25; }
+.card p, .card li { font-size: 17px; line-height: 1.5; color: var(--muted); }
+.card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; }
+.tag { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pill.ok { background: var(--accent-soft); color: var(--accent); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.aws { background: var(--aws-soft); color: var(--aws); }
+.pill.gcp { background: var(--gcp-soft); color: var(--gcp); }
+.pill.vercel { background: var(--vercel-soft); color: var(--vercel); }
+.pill.gray { background: #e8ece9; color: #4e5a53; }
+.big { font-family: var(--display); font-size: 52px; font-weight: 600; color: var(--accent); line-height: 1.05; }
+.note { font-size: 17px; line-height: 1.5; color: var(--muted); }
+.label-demo { position: absolute; top: 10px; right: 12px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: rgba(255,255,255,.88); padding: 3px 8px; border-radius: 6px; z-index: 2; }
+.btn { height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; font-size: 15px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #f4fbf6; }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* feature slide layout: mock left, "how it works" right */
+.feature { display: grid; grid-template-columns: 1.05fr 1fr; gap: 34px; flex: 1; min-height: 0; }
+.how { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.how h3 { font: 600 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.how ol, .how ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 1.45; color: #2e3f35; }
+.how li::marker { color: var(--accent); font-weight: 700; }
+.files { display: flex; flex-wrap: wrap; gap: 6px; }
+.files code { font-size: 12.5px; background: #e9efe9; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; color: #2c3d33; }
+pre.code { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 16px; font: 13.5px/1.55 var(--mono); white-space: pre; overflow: hidden; }
+pre.code .c { color: #7d9a88; }
+pre.code .k { color: #8fd0ff; }
+pre.code .s { color: #ffd38a; }
+
+/* mock windows */
+.win { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 16px 44px rgba(15,31,24,.12); display: flex; flex-direction: column; min-height: 0; }
+.win-top { height: 32px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #eef2ee; border-bottom: 1px solid var(--line); }
+.win-top i { width: 10px; height: 10px; border-radius: 50%; background: #c9d3cc; }
+.win-top span { margin-left: 10px; font-size: 12px; color: var(--muted); background: #fff; border-radius: 6px; padding: 2px 10px; font-family: var(--mono); }
+.win-body { flex: 1; position: relative; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.field div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--ink); font-weight: 500; background: #fff; }
+.mbtn { align-self: flex-start; background: var(--accent); color: #fff; font-weight: 700; padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+.cpage { position: relative; background: #fff; box-shadow: 0 5px 18px rgba(0,0,0,.18); overflow: hidden; color: #1b2a22; }
+.cpage .ph { position: absolute; border-radius: 3px; }
+.cpage .tx { position: absolute; font-size: 10.5px; line-height: 1.3; }
+.cpage .tt { position: absolute; font: 700 15px var(--display); }
+.hs { position: absolute; border: 2px solid #22c55e; background: rgba(34,197,94,.14); border-radius: 4px; }
+.hs em { position: absolute; left: -2px; top: -18px; font: 700 10px var(--body); font-style: normal; background: #22c55e; color: #052012; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.hs.lk { border-color: #6aa7ff; background: rgba(106,167,255,.16); }
+.hs.lk em { background: #6aa7ff; color: #04162f; }
+.sw1 { background: linear-gradient(140deg, #d7c4a3, #9c7a54); }
+.sw2 { background: linear-gradient(140deg, #c9d6dd, #6d8794); }
+.sw3 { background: linear-gradient(140deg, #e3c48f, #a8783a); }
+.sw4 { background: linear-gradient(140deg, #9fb59a, #4f6b4a); }
+.sw5 { background: linear-gradient(140deg, #f0dca8, #c4973d); }
+.sw6 { background: linear-gradient(140deg, #d9b7a4, #8f5b45); }
+.swc { background: linear-gradient(160deg, #2f6b46, #10241a); }
+.mini-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.mini-tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.mini-tbl td { padding: 6px 8px; border-bottom: 1px solid #edf1ee; }
+.bar-prog { height: 8px; border-radius: 6px; background: #e3eae5; overflow: hidden; }
+.bar-prog i { display: block; height: 100%; background: var(--accent); }
+.dark-ed { background: #0e1512; color: #dbe8df; }
+.dark-ed .win-top { background: #16201b; border-color: #26332c; }
+.dark-ed .win-top span { background: #0e1512; color: #9fb5a8; }
+
+/* architecture diagram */
+.arch { position: relative; flex: 1; min-height: 0; }
+.node { position: absolute; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: box-shadow .15s, transform .15s; text-align: left; }
+.node:hover, .node[aria-pressed="true"] { box-shadow: 0 0 0 4px rgba(21,128,61,.18); transform: translateY(-1px); }
+.node b { font: 600 17px var(--display); }
+.node small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.node.vercel { border-color: #333; }
+.node.aws { border-color: #e2a35a; background: #fffaf2; }
+.node.gcp { border-color: #8fb3ea; background: #f6f9ff; }
+.node.user { border-color: var(--accent); background: #f1f9f3; }
+.arch svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.detail { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 16px 18px; font-size: 16px; line-height: 1.5; color: #2e3f35; min-height: 130px; }
+.detail b { font-family: var(--display); }
+
+/* sequence stepper */
+.seq { display: grid; grid-template-columns: 170px repeat(5, 1fr); gap: 0; position: relative; flex: 1; min-height: 0; }
+.lane-h { text-align: center; font: 600 15px var(--display); padding: 10px 6px; border-bottom: 2px solid var(--line); }
+.seq-steps { grid-column: 1 / -1; position: relative; }
+.step-row { display: grid; grid-template-columns: 170px repeat(5, 1fr); align-items: center; height: 46px; opacity: .22; transition: opacity .25s; }
+.step-row.on { opacity: 1; }
+.step-row.now { background: var(--accent-soft); border-radius: 8px; }
+.step-n { font: 600 13px var(--mono); color: var(--muted); padding-left: 8px; }
+.arrowline { position: relative; height: 2px; background: var(--accent); margin: 0 6%; }
+.arrowline::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left-color: var(--accent); border-right: 0; }
+.arrowline.back { background: #6aa7ff; }
+.arrowline.back::after { left: -2px; right: auto; border-left: 0; border-right: 6px solid #6aa7ff; }
+.arrowline span { position: absolute; left: 50%; transform: translateX(-50%); top: -22px; white-space: nowrap; font: 600 12.5px var(--mono); background: var(--paper); padding: 0 4px; color: #23382c; }
+.step-row.now .arrowline span { background: var(--accent-soft); }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 16.5px; }
+.tbl th { text-align: left; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 9px 10px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+.erd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ent { border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; font-size: 12.5px; }
+.ent b { display: block; background: #eaf3ed; padding: 6px 10px; font: 600 13.5px var(--mono); color: #1c3a29; border-bottom: 1px solid var(--line); }
+.ent span { display: block; padding: 3px 10px; font-family: var(--mono); color: #3c4d43; }
+.ent span i { font-style: normal; color: var(--muted); }
+.ent.core b { background: #d6ecdd; }
+
+/* env toggle */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.seg button { border: 0; background: #fff; padding: 9px 16px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.envgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.envcol { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.envcol h3 { font: 600 18px var(--display); }
+.envcol .item { display: flex; justify-content: space-between; gap: 10px; font-size: 16.5px; border-bottom: 1px dashed #e1e8e3; padding-bottom: 6px; }
+.envcol .item span:first-child { color: var(--muted); }
+.envcol .item span:last-child { font-weight: 600; text-align: right; }
+/* walkthroughs: a scripted mock on the left, steps + what happens behind the scenes on the right */
+.wt { display: grid; grid-template-columns: 1.22fr 1fr; gap: 26px; flex: 1; min-height: 0; }
+.wt-stage { min-height: 0; }
+.wt-stage .win-body { padding: 0; gap: 0; }
+.wt-view { zoom: 1.25; flex: 1; min-height: 0; position: relative; padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; animation: wtin .25s ease-out; }
+@keyframes wtin { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.wt-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.wt-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.wt-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 10px; font-size: 15px; line-height: 1.35; color: var(--muted); cursor: pointer; border: 1px solid transparent; }
+.wt-steps li b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e3eae5; display: grid; place-items: center; font-size: 12px; color: var(--ink); }
+.wt-steps li.done b.n { background: var(--accent); color: #fff; }
+.wt-steps li.now { background: #fff; border-color: var(--accent); color: var(--ink); }
+.wt-steps li.now b.n { background: #f59e0b; color: #fff; }
+.wt-behind { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 16px; font: 13px/1.55 var(--mono); flex: 1; min-height: 0; overflow: hidden; }
+.wt-behind .lbl { font: 700 11px var(--body); letter-spacing: .1em; text-transform: uppercase; color: #7fd3a0; display: block; margin-bottom: 6px; }
+.wt-behind .lbl.u { color: #fbbf24; }
+.wt-behind p { margin: 0 0 8px; font-family: var(--body); font-size: 14.5px; color: #eef6f0; }
+.wt-behind div { white-space: pre-wrap; }
+.wt-ctl { display: flex; gap: 8px; align-items: center; }
+.wt-ctl .count { font-size: 14px; color: var(--muted); min-width: 70px; text-align: center; }
+.hot { outline: 3px solid #f59e0b; outline-offset: 3px; animation: hotp 1.4s infinite; cursor: pointer; }
+@keyframes hotp { 50% { outline-color: rgba(245, 158, 11, .2); } }
+@media (prefers-reduced-motion: reduce) { .hot { animation: none; } .wt-view { animation: none; } }
+.ui-row { display: flex; gap: 8px; align-items: center; }
+.ui-sp { flex: 1; }
+.ui-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.ui-btn.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ui-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+.ui-modal { position: absolute; inset: 0; background: rgba(15, 31, 24, .35); display: grid; place-items: center; z-index: 3; }
+.ui-modal > div { width: 78%; background: #fff; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.ui-modal h4 { margin: 0; font: 600 17px var(--display); }
+.ui-check { display: flex; gap: 6px; align-items: center; font-size: 12.5px; }
+.ui-check i { width: 15px; height: 15px; border-radius: 4px; background: var(--accent); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 10px; }
+.ui-check i.off { background: #fff; border: 1.5px solid #b9c6bd; }
+.ui-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; z-index: 4; white-space: nowrap; }
+.ui-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ui-thumb { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; border-radius: 8px; padding: 6px; border: 2px solid transparent; }
+.ui-thumb.sel { border-color: var(--accent); background: var(--accent-soft); }
+.ui-thumb .pg { width: 64px; height: 88px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.14); position: relative; }
+.ui-thumb .pg i { position: absolute; left: 8px; right: 8px; top: 16px; height: 44px; border-radius: 3px; }
+.ui-thumb small { color: var(--warn); font-weight: 700; }
+.ui-dark { background: #0e1512; color: #dbe8df; }
+.ui-dark .ui-btn { background: #16201b; border-color: #26332c; color: #dbe8df; }
+.ui-dark .ui-btn.p { background: #22c55e; border-color: #22c55e; color: #062012; }
+.ui-input { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: #fff; font-size: 12.5px; }
+.ui-dark .ui-input { background: #16201b; border-color: #26332c; color: #dbe8df; }
+.drawbox { position: absolute; border: 2px dashed #86efac; background: rgba(34,197,94,.12); border-radius: 4px; }
+.dotp { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; box-shadow: 0 0 0 6px rgba(21,128,61,.2); }
+.chg { background: #fff4d6; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="app">
+<div class="viewport" id="viewport" aria-live="polite">
+
+<!-- 1 COVER -->
+<div class="frame" data-title="Flipbook Studio: engineering preview">
+<section class="slide dark" style="justify-content:center;gap:26px">
+  <p class="chapter">Engineering preview · November 2026</p>
+  <h1 style="font-size:86px;line-height:1.02;font-weight:700">Flipbook Studio</h1>
+  <p class="lead" style="font-size:26px;max-width:1000px">How it is built: every feature with its screen and its internals, the data model, the job pipeline, security, and the production setup on Vercel, AWS and Google Cloud.</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap">
+    <span class="pill" style="background:#1f3a2b;color:#bfe9cf">Next.js 16 · React 19 · TypeScript</span>
+    <span class="pill" style="background:#1f3a2b;color:#bfe9cf">Postgres · Drizzle</span>
+    <span class="pill" style="background:#3b2a12;color:#f6d3a4">AWS S3 + CloudFront</span>
+    <span class="pill" style="background:#14284a;color:#bcd3f7">GCP Cloud Run · Cloud SQL</span>
+    <span class="pill" style="background:#2a2a2a;color:#eee">Vercel</span>
+  </div>
+  <p style="font-size:16px;color:#9fbcaa">← → or Space to move · G for all slides · F for full screen. Interactive slides are marked “Try it”.</p>
+</section>
+</div>
+
+<!-- 2 AGENDA -->
+<div class="frame" data-title="Agenda">
+<section class="slide">
+  <p class="chapter">Agenda</p>
+  <h2>What we are building, how each part works, and how it runs in production</h2>
+  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><span class="tag">1 · Product</span><h3>Scope and status</h3><p>What it does, who uses it, what is built today.</p></div>
+    <div class="card"><span class="tag">2 · Architecture</span><h3>System and code</h3><p>Services, request flow, stack, codebase layout, data model.</p></div>
+    <div class="card"><span class="tag">3 · Features</span><h3>Screen + internals</h3><p>Fourteen features with UI and internals, plus seven click-through walkthroughs.</p></div>
+    <div class="card"><span class="tag">4 · Production</span><h3>Run and operate</h3><p>Vercel, S3, Cloud Run, Cloud SQL; security, quality, cost, risks.</p></div>
+  </div>
+</section>
+</div>
+
+<!-- 3 WHAT -->
+<div class="frame" data-title="What we are building">
+<section class="slide">
+  <p class="chapter">1 · Product</p>
+  <h2>A platform that turns PDF catalogs into shoppable, measurable flipbooks</h2>
+  <div class="row" style="gap:22px;flex:1">
+    <div class="cards" style="flex:1.4;grid-template-columns:1fr 1fr">
+      <div class="card"><h3>Studio (for teams)</h3><ul><li>Upload PDFs, convert to fast page images</li><li>Hotspots: products, links, video, media</li><li>Automatic hotspot detection</li><li>Page manager, contents, versions</li></ul></div>
+      <div class="card"><h3>Commerce</h3><ul><li>Product feeds (CSV, TSV, Google XML)</li><li>Live price and stock in the reader</li><li>Scheduled feed sync</li><li>Custom code for add-to-cart</li></ul></div>
+      <div class="card"><h3>Reader (for shoppers)</h3><ul><li>Fast on phones; loads in chunks</li><li>Embeds, password protection</li><li>Search, contents, saved items</li><li>Search-engine indexing</li></ul></div>
+      <div class="card"><h3>Insight and admin</h3><ul><li>First-party analytics + GA4</li><li>Workspaces and roles</li><li>Two-step login</li><li>Media library</li></ul></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="card"><span class="tag">Size of the codebase</span>
+        <p style="font-size:18px;color:var(--ink)"><b class="num">72</b> API endpoints · <b class="num">18</b> tables · <b class="num">3</b> job types · <b class="num">57</b> automated tests in <b class="num">15</b> suites</p></div>
+      <div class="card"><span class="tag">Status</span>
+        <p><span class="pill ok">Built</span> every feature on these slides runs end to end and is covered by tests.</p>
+        <p><span class="pill warn">In progress</span> moving the free demo setup (Vercel + Supabase + Render) to the production setup on S3 and Google Cloud.</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 4 ARCHITECTURE (interactive) -->
+<div class="frame" data-title="System architecture">
+<section class="slide" style="gap:16px">
+  <p class="chapter">2 · Architecture · Try it</p>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <h2 style="font-size:38px">Production architecture</h2>
+    <p class="note" style="font-size:15px">Click a box for its role, what it stores and how it scales.</p>
+  </div>
+  <div class="arch" id="arch">
+    <svg class="wires" id="wires" aria-hidden="true"></svg>
+    <button class="node user" style="left:0;top:205px;width:190px" data-k="browser"><b>Browser</b><small>Studio users and shoppers</small></button>
+    <button class="node vercel" style="left:330px;top:30px;width:270px" data-k="vercel"><b>Vercel · Next.js</b><small>Studio, reader, embeds, /api/v1 (72 endpoints)</small><span class="pill vercel">bom1 · Mumbai</span></button>
+    <button class="node aws" style="left:330px;top:390px;width:270px" data-k="cdn"><b>CloudFront CDN</b><small>Page images and media at the edge</small><span class="pill aws">AWS</span></button>
+    <button class="node gcp" style="left:760px;top:10px;width:270px" data-k="sql"><b>Cloud SQL · Postgres 16</b><small>All data + the job queue</small><span class="pill gcp">asia-south1</span></button>
+    <button class="node gcp" style="left:760px;top:195px;width:270px" data-k="run"><b>Cloud Run · worker</b><small>PDF conversion, hotspots, feeds, schedules</small><span class="pill gcp">Docker · scales to zero</span></button>
+    <button class="node aws" style="left:760px;top:390px;width:270px" data-k="s3"><b>S3 bucket</b><small>PDFs, page images, media (private)</small><span class="pill aws">ap-south-1</span></button>
+    <button class="node gcp" style="left:1170px;top:100px;width:230px" data-k="secrets"><b>Secret Manager</b><small>Keys for the worker</small><span class="pill gcp">GCP</span></button>
+    <button class="node gcp" style="left:1170px;top:300px;width:230px" data-k="sched"><b>Cloud Scheduler</b><small>POST /tick every 5 min</small><span class="pill gcp">GCP</span></button>
+  </div>
+  <div class="detail" id="arch-detail"><b>Pick a component.</b> Solid arrows: requests and data. Dashed: the website wakes the worker after it queues a job. The browser uploads files straight to S3 with a signed URL.</div>
+</section>
+</div>
+
+<!-- 5 REQUEST FLOW (interactive) -->
+<div class="frame" data-title="Upload to published, step by step">
+<section class="slide" style="gap:14px">
+  <p class="chapter">2 · Architecture · Try it</p>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <h2 style="font-size:38px">One upload, end to end</h2>
+    <div class="row" style="gap:8px"><button class="btn" id="seq-prev" type="button">← Back</button><button class="btn primary" id="seq-next" type="button">Next step →</button><button class="btn" id="seq-all" type="button">Show all</button></div>
+  </div>
+  <div>
+    <div class="step-row on" style="opacity:1"><span></span><div class="lane-h">Browser</div><div class="lane-h">Vercel API</div><div class="lane-h">S3</div><div class="lane-h">Postgres</div><div class="lane-h">Cloud Run</div></div>
+    <div id="seq"></div>
+  </div>
+  <div class="detail" id="seq-detail" style="min-height:96px"></div>
+</section>
+</div>
+
+<!-- 6 STACK -->
+<div class="frame" data-title="Technology stack">
+<section class="slide">
+  <p class="chapter">2 · Architecture</p>
+  <h2>A small, standard stack with no vendor lock-in in the code</h2>
+  <table class="tbl">
+    <tr><th style="width:18%">Layer</th><th style="width:34%">Choice</th><th>Why</th></tr>
+    <tr><td><b>Web and API</b></td><td>Next.js 16 (App Router, Cache Components), React 19, TypeScript</td><td>One codebase and deploy for studio, reader and API; partial prerendering for fast shells</td></tr>
+    <tr><td><b>API layer</b></td><td>One catch-all route → own router (<code>server/routes.ts</code>), Zod v4 schemas</td><td>Explicit table of 72 endpoints with auth level; same schemas validate UI and API</td></tr>
+    <tr><td><b>Database</b></td><td>Postgres via Drizzle ORM; postgres.js in production, PGlite (WASM) locally</td><td>Standard SQL; local dev needs nothing installed; jsonb for hotspots and snapshots</td></tr>
+    <tr><td><b>Files</b></td><td>Storage driver: S3 API (AWS S3, R2), Supabase Storage, local folder</td><td>Switch providers by configuration; browsers upload straight to the bucket</td></tr>
+    <tr><td><b>PDF and images</b></td><td>mupdf (WebAssembly), sharp, Node worker_threads</td><td>No native installs; pages convert in parallel</td></tr>
+    <tr><td><b>Jobs</b></td><td>Queue table in Postgres (<code>FOR UPDATE SKIP LOCKED</code>), node-cron</td><td>No extra queue service; transactional with the data it changes</td></tr>
+    <tr><td><b>Client state</b></td><td>TanStack Query, Zustand + zundo (undo/redo)</td><td>Server cache and editor history kept separate</td></tr>
+    <tr><td><b>Quality</b></td><td>Vitest, ESLint, strict TypeScript, production build in CI</td><td>57 tests, including fake S3 and Supabase servers</td></tr>
+  </table>
+</section>
+</div>
+
+<!-- 7 CODE LAYOUT -->
+<div class="frame" data-title="Codebase layout">
+<section class="slide">
+  <p class="chapter">2 · Architecture</p>
+  <h2>Codebase layout: one repository, three runtimes</h2>
+  <div class="row" style="gap:26px;flex:1">
+    <pre class="code" style="flex:1;font-size:15px"><span class="k">app/</span>            <span class="c"># Next.js pages: studio /w/…, reader /v/…, auth, sitemap</span>
+  api/v1/[...path]/route.ts  <span class="c"># the only API route; hands off to server/</span>
+<span class="k">server/</span>         <span class="c"># backend: routes.ts + one handler.ts per area</span>
+  _lib/          <span class="c"># router, auth/session, http errors, access checks</span>
+  auth/ publications/ pages/ viewer/ feeds/ assets/ …
+<span class="k">workers/</span>        <span class="c"># background jobs (runs on Cloud Run)</span>
+  server.ts      <span class="c"># HTTP mode: /run /tick /health</span>
+  pdf.ts pdfPage.ts pdfPageWorker.ts  <span class="c"># conversion + thread pool</span>
+  hotspotDetect.ts feedSync.ts schedules.ts queue.ts
+<span class="k">db/</span>             <span class="c"># Drizzle schema, client, migrations, diagnose</span>
+<span class="k">utils/server/</span>   <span class="c"># storage drivers (s3, supabase, local), mail,</span>
+                 <span class="c"># passwords, totp, seo, jobs</span>
+<span class="k">types/</span>          <span class="c"># Zod schemas + types shared by UI and API</span>
+<span class="k">components/ hooks/</span> <span class="c"># UI: viewer, editor parts, data hooks</span>
+<span class="k">tests/</span>          <span class="c"># Vitest; in-memory Postgres per file</span>
+<span class="k">cloudflare/</span>     <span class="c"># optional container host (alternative to Cloud Run)</span>
+Dockerfile.worker</pre>
+    <div class="col" style="width:470px">
+      <div class="card"><h3>Three runtimes, one codebase</h3><ul><li><b>Vercel:</b> <code>app/</code> + <code>server/</code></li><li><b>Cloud Run:</b> <code>workers/</code> (same <code>server/</code>, <code>db/</code>, <code>utils/</code>)</li><li><b>Worker threads:</b> plain Node TypeScript (type stripping), relative imports only</li></ul></div>
+      <div class="card"><h3>Conventions</h3><ul><li>Handlers receive a typed context; throw <code>HttpError</code>; Zod parses every body</li><li>Server-only modules live under <code>utils/server</code></li><li>The backend is not in <code>api/</code>: Vercel would deploy each file as its own function</li></ul></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 8 DATA MODEL -->
+<div class="frame" data-title="Data model">
+<section class="slide" style="gap:18px">
+  <p class="chapter">2 · Architecture</p>
+  <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Data model: 18 tables, everything scoped to a workspace</h2><span class="note" style="font-size:15px">Postgres · jsonb where documents fit</span></div>
+  <div class="erd">
+    <div class="ent"><b>users</b><span>id, email, password_hash</span><span>totp_secret, totp_enabled_at</span><span>recovery_codes <i>jsonb</i></span></div>
+    <div class="ent"><b>sessions</b><span>user_id → users</span><span>token_hash <i>(sha-256)</i></span><span>expires_at <i>30 days</i></span></div>
+    <div class="ent"><b>workspaces</b><span>slug, name, owner_id</span><span>settings <i>jsonb (viewer)</i></span><span>custom_domain</span></div>
+    <div class="ent"><b>workspace_members</b><span>workspace_id, user_id</span><span>role <i>owner|admin|editor|viewer</i></span></div>
+    <div class="ent core"><b>publications</b><span>workspace_id, folder_id, slug</span><span>status, processing_status</span><span>draft_version, published_snapshot_id</span><span>toc <i>jsonb</i>, password_hash</span></div>
+    <div class="ent core"><b>publication_pages</b><span>publication_id, page_number</span><span>image_keys <i>jsonb</i>, text</span><span>overlays <i>jsonb</i>, overlays_version</span><span>source_id, source_page, split</span></div>
+    <div class="ent core"><b>publication_snapshots</b><span>publication_id, version</span><span>data <i>jsonb: pages + toc</i></span><span>published_by, created_at</span></div>
+    <div class="ent"><b>publication_sources</b><span>every uploaded PDF</span><span>file_key, file_size</span></div>
+    <div class="ent"><b>products</b><span>workspace_id, feed_id, sku</span><span>price, sale_price, availability</span><span>images <i>jsonb</i></span></div>
+    <div class="ent"><b>product_feeds · feed_sync_runs</b><span>url or file, mapping <i>jsonb</i></span><span>schedule, run log + row errors</span></div>
+    <div class="ent"><b>publication_product_refs</b><span>publication, page, sku</span><span><i>which pages use which products</i></span></div>
+    <div class="ent"><b>assets</b><span>kind image|video, file_key</span><span>width, height, size</span></div>
+    <div class="ent"><b>jobs</b><span>type, payload <i>jsonb</i>, status</span><span>run_at, attempts, locked_at</span><span>result <i>jsonb</i>, last_error</span></div>
+    <div class="ent"><b>analytics_events</b><span>id <i>bigint identity</i></span><span>type, page, sku, session</span><span>created_at</span></div>
+    <div class="ent"><b>folders</b><span>parent_id (nested), position</span></div>
+    <div class="ent"><b>password_resets · login_challenges</b><span>token_hash, expires_at</span><span>used_at / attempts</span></div>
+  </div>
+  <p class="note" style="font-size:15px">Hotspots live per page (<code>overlays</code>), so saving one page never rewrites others. Readers only ever read a frozen <code>snapshot</code>; the draft can change freely.</p>
+</section>
+</div>
+
+<!-- 9 FEATURE: AUTH -->
+<div class="frame" data-title="Feature: sign-in and two-step login">
+<section class="slide">
+  <p class="chapter">3 · Features · Accounts</p>
+  <h2>Sign-in, password reset and two-step login</h2>
+  <div class="feature">
+    <div class="row" style="gap:16px">
+      <div class="win" style="flex:1"><div class="win-top"><i></i><i></i><i></i><span>/login</span></div><div class="win-body" style="justify-content:center;padding:26px">
+        <b style="font:600 20px var(--display)">Two-step login</b><p style="color:var(--muted)">Enter the 6-digit code from your authenticator app.</p>
+        <div class="field">Code<div class="mono" style="letter-spacing:.3em">482 913</div></div><span class="mbtn">Sign in</span><span style="color:var(--accent);font-size:12.5px">Lost your phone? Use a recovery code</span></div></div>
+      <div class="win" style="flex:1"><div class="win-top"><i></i><i></i><i></i><span>/account</span></div><div class="win-body">
+        <b style="font:600 16px var(--display)">Two-step login</b><p style="color:var(--muted)">1. Scan with an authenticator app</p>
+        <div style="width:120px;height:120px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/16px 16px;border:6px solid #fff;outline:1px solid var(--line)"></div>
+        <div class="field">2. Enter the code<div>123456</div></div><span class="mbtn">Turn on</span></div></div>
+    </div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Passwords: <b>scrypt</b> (Node crypto) with per-user salt; unknown emails take the same time as wrong passwords.</li>
+        <li>Sessions: 256-bit random token in an <b>httpOnly</b> cookie; only its SHA-256 is stored; 30 days; password change signs out other sessions.</li>
+        <li>Two-step: <b>TOTP</b> (RFC 6238, verified against the RFC test vector), ±1 step drift, each code usable once (<code>totp_last_step</code> updated atomically).</li>
+        <li>Sign-in returns a <b>challenge</b> token (10 min, 5 tries) instead of a session until the code is right.</li>
+        <li>10 recovery codes, stored hashed, removed with a jsonb <code>-</code> in the same UPDATE that checks them (no double use).</li>
+        <li>Reset links: one-time, 1 hour, max 3 per hour; all sessions revoked.</li>
+      </ol>
+      <div class="files"><code>server/auth/handler.ts</code><code>utils/server/totp.ts</code><code>utils/server/password.ts</code><code>tests/twostep.test.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 10 FEATURE: WORKSPACES -->
+<div class="frame" data-title="Feature: workspaces and roles">
+<section class="slide">
+  <p class="chapter">3 · Features · Tenancy</p>
+  <h2>Workspaces, members and roles</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>/w/northwind/settings</span></div><div class="win-body">
+      <b style="font:600 16px var(--display)">Members</b>
+      <table class="mini-tbl"><tr><th>Name</th><th>Email</th><th>Role</th></tr>
+        <tr><td>Asha Rao</td><td>asha@northwind.example</td><td><span class="pill ok">Owner</span></td></tr>
+        <tr><td>Dev Patel</td><td>dev@northwind.example</td><td><span class="pill gcp">Admin</span></td></tr>
+        <tr><td>Mira Shah</td><td>mira@agency.example</td><td><span class="pill warn">Editor</span></td></tr>
+        <tr><td>Sam Lee</td><td>sam@northwind.example</td><td><span class="pill gray">Viewer</span></td></tr></table>
+      <div class="field">Invite by email<div>new.person@northwind.example · Editor ▾</div></div><span class="mbtn">Invite</span>
+      <span class="label-demo">Example data</span></div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Every route declares an auth level in <code>routes.ts</code>: <code>public</code>, <code>optional</code>, <code>user</code>.</li>
+        <li>Handlers call <code>requireWorkspaceRole(user, ws, "editor")</code> or <code>requirePublication(user, id, "viewer")</code>; roles are ordered viewer &lt; editor &lt; admin &lt; owner.</li>
+        <li>A resource in another workspace answers <b>404, not 403</b>, so ids from other tenants cannot be probed.</li>
+        <li>Every query is filtered by <code>workspace_id</code>; foreign keys cascade on delete.</li>
+        <li>State-changing requests must come from the same origin (checked in <code>proxy.ts</code>).</li>
+        <li>Next: <b>organizations</b> above workspaces for agencies with many client brands.</li>
+      </ol>
+      <div class="files"><code>server/_lib/auth.ts</code><code>server/_lib/router.ts</code><code>server/members/handler.ts</code><code>proxy.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 11 FEATURE: UPLOAD + CONVERSION -->
+<div class="frame" data-title="Feature: upload and PDF conversion">
+<section class="slide">
+  <p class="chapter">3 · Features · Ingest</p>
+  <h2>Direct upload and parallel PDF conversion</h2>
+  <div class="feature">
+    <div class="col">
+      <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Upload PDF</span></div><div class="win-body">
+        <div style="border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted)">spring-2026.pdf · 48 MB</div>
+        <div class="row" style="justify-content:space-between;font-size:12.5px"><span>Uploading to storage</span><span class="num">72%</span></div><div class="bar-prog"><i style="width:72%"></i></div>
+        <div class="row" style="gap:8px"><span class="pill ok">✓ Links</span><span class="pill ok">✓ Web addresses</span><span class="pill ok">✓ Products</span><span style="color:var(--muted);font-size:12.5px">auto hotspots on upload</span></div>
+      </div></div>
+      <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Publications</span></div><div class="win-body">
+        <div class="row" style="justify-content:space-between"><b>Spring catalog 2026</b><span class="pill warn">Converting 418 / 1,000</span></div><div class="bar-prog"><i style="width:42%"></i></div>
+      </div></div>
+    </div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li><code>POST /uploads/presign</code> checks type and size and returns a <b>signed S3 PUT URL</b>; the browser uploads straight to S3 (Vercel never carries the file).</li>
+        <li>Create: one ranged GET checks size and the <code>%PDF-</code> signature, the file moves to <code>pdfs/&lt;pub&gt;/&lt;source&gt;.pdf</code>, a <code>pdf.process</code> job is queued, the worker is woken after the response.</li>
+        <li>Worker: one pass with <b>mupdf</b> reads page sizes and plans output pages (spreads split in two).</li>
+        <li>Pages are shared out to <b>worker_threads</b> (the PDF is downloaded once, to a temp file); each renders once at full size and <b>sharp</b> encodes 4 WebP sizes: 200, 1200, 1800, 2400 px.</li>
+        <li>Each finished page is saved with its progress in one transaction, so the studio shows live progress and a crash loses nothing.</li>
+        <li>Also: replace PDF, insert pages from another PDF, keep hotspots where pages match.</li>
+      </ol>
+      <div class="files"><code>server/uploads/handler.ts</code><code>workers/pdf.ts</code><code>workers/pdfPage.ts</code><code>workers/pdfPageWorker.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 12 FEATURE: AUTO HOTSPOTS -->
+<div class="frame" data-title="Feature: automatic hotspots">
+<section class="slide">
+  <p class="chapter">3 · Features · Automation</p>
+  <h2>Automatic hotspots from links, text and the product feed</h2>
+  <div class="feature">
+    <div class="win" style="align-items:center"><div class="win-top" style="align-self:stretch"><i></i><i></i><i></i><span>Detected on page 2</span></div>
+      <div class="win-body" style="align-items:center;justify-content:center;background:#eef2ee;align-self:stretch">
+        <div class="cpage" style="width:330px;height:440px">
+          <p class="tt" style="left:22px;top:20px">Coffee corner</p>
+          <div class="ph sw1" style="left:22px;top:60px;width:136px;height:136px"></div><div class="ph sw2" style="left:172px;top:60px;width:136px;height:136px"></div>
+          <p class="tx" style="left:22px;top:204px">Pour-over kettle<br><b>KT-2041</b></p><p class="tx" style="left:172px;top:204px">Mug set<br><b>MG-1100</b></p>
+          <p class="tx" style="left:22px;top:350px">Shop: www.northwind.example</p><p class="tx" style="left:22px;top:372px">hello@northwind.example</p>
+          <div class="hs" style="left:18px;top:56px;width:144px;height:178px"><em>KT-2041</em></div>
+          <div class="hs" style="left:168px;top:56px;width:144px;height:178px"><em>MG-1100</em></div>
+          <div class="hs lk" style="left:52px;top:346px;width:130px;height:20px"><em>Web</em></div>
+          <div class="hs lk" style="left:18px;top:368px;width:140px;height:20px"><em>Email</em></div>
+        </div>
+      </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Runs during conversion (opt-in per upload) or later as a <code>hotspots.detect</code> job from the editor.</li>
+        <li><b>Links:</b> the PDF's own link annotations become link or page-jump hotspots.</li>
+        <li><b>Text:</b> mupdf's structured text gives words with boxes; regexes find web addresses and emails.</li>
+        <li><b>Products:</b> an index of the workspace's SKUs and GTINs matches words; the box grows to the <b>nearest image</b> on the page (the product photo), not just the text.</li>
+        <li>Several SKUs on one photo become one multi-product hotspot.</li>
+        <li><b>Merge rules:</b> never duplicates an existing target; never edits hotspots people drew; ids are stable, so re-running is safe.</li>
+      </ol>
+      <div class="files"><code>workers/hotspotDetect.ts</code> <span class="note" style="font-size:13px">(pure functions, unit tested)</span><code>workers/autoHotspots.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 13 FEATURE: EDITOR -->
+<div class="frame" data-title="Feature: hotspot editor">
+<section class="slide">
+  <p class="chapter">3 · Features · Editor</p>
+  <h2>Hotspot editor: eight types, autosave, safe with two editors</h2>
+  <div class="feature">
+    <div class="win dark-ed"><div class="win-top"><i></i><i></i><i></i><span>/w/northwind/p/…/edit</span></div>
+      <div class="win-body" style="flex-direction:row;padding:0;gap:0">
+        <div style="width:62px;border-right:1px solid #26332c;padding:8px 4px;display:flex;flex-direction:column;gap:4px;font-size:10px;text-align:center;color:#a9bdb1"><span style="background:#1d3a29;color:#7fe0a5;border-radius:6px;padding:6px 0">Select</span><span>Product</span><span>Link</span><span>Page</span><span>Video</span><span>Image</span><span>Slides</span><span>Embed</span><span>Code</span></div>
+        <div style="flex:1;display:grid;place-items:center;background:#0a100d">
+          <div class="cpage" style="width:220px;height:300px"><div class="ph sw4" style="left:16px;top:30px;width:188px;height:150px"></div><p class="tx" style="left:16px;top:190px">Linen sofa · SF-3300</p><div class="hs" style="left:12px;top:26px;width:196px;height:180px"><em>SF-3300</em></div></div>
+        </div>
+        <div style="width:210px;border-left:1px solid #26332c;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+          <b style="font:600 14px var(--display)">Product hotspot</b>
+          <span style="color:#9fb5a8">When clicked</span><span style="background:#16201b;border:1px solid #26332c;border-radius:6px;padding:6px">Show product ▾</span>
+          <span style="color:#9fb5a8">Marker</span><span style="background:#16201b;border:1px solid #26332c;border-radius:6px;padding:6px">Pulsing dot ▾</span>
+          <span style="color:#7fe0a5;margin-top:auto">All changes saved</span>
+        </div>
+      </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Each page's hotspots are one jsonb document (<code>overlays</code>, schema-versioned, validated by a Zod discriminated union of 8 action types).</li>
+        <li>Coordinates are <b>fractions of the page</b> (0–1), so they survive any image size or screen.</li>
+        <li><b>Autosave</b> per page about a second after the last change: <code>PUT /pages/:n/overlays</code> with the page's <code>overlaysVersion</code>.</li>
+        <li><b>Optimistic concurrency:</b> the UPDATE matches on version; a mismatch returns <b>409</b> with the current hotspots, and the editor reloads only that page.</li>
+        <li>Undo/redo: Zustand store with zundo history; keyboard shortcuts for move, resize, duplicate, delete.</li>
+        <li>Saving also refreshes <code>publication_product_refs</code> in the same transaction (which pages use which SKUs).</li>
+      </ol>
+      <div class="files"><code>server/pages/handler.ts</code><code>types/overlay.ts</code><code>utils/server/productRefs.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 14 FEATURE: PAGE MANAGER -->
+<div class="frame" data-title="Feature: page manager and contents">
+<section class="slide">
+  <p class="chapter">3 · Features · Editor</p>
+  <h2>Page manager and table of contents</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>/w/northwind/p/…/pages</span></div><div class="win-body">
+      <div class="row" style="gap:8px;align-items:center"><span style="color:var(--muted)">12 pages · 2 selected</span><span class="pill ok">Ctrl/⌘ + click</span><span class="pill ok">Shift + click</span><span class="pill ok">Drag</span></div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px">
+        <div class="cpage" style="height:78px"><div class="ph swc" style="inset:0"></div></div><div class="cpage" style="height:78px;outline:2px solid var(--accent)"><div class="ph sw1" style="inset:10px"></div></div><div class="cpage" style="height:78px"><div class="ph sw2" style="inset:10px"></div></div><div class="cpage" style="height:78px;outline:2px solid var(--accent)"><div class="ph sw3" style="inset:10px"></div></div><div class="cpage" style="height:78px"><div class="ph sw4" style="inset:10px"></div></div><div class="cpage" style="height:78px"><div class="ph sw5" style="inset:10px"></div></div>
+      </div>
+      <b style="font:600 14px var(--display);margin-top:6px">Contents</b>
+      <table class="mini-tbl"><tr><td>Kitchen</td><td style="text-align:right">p. 2</td></tr><tr><td style="padding-left:22px">Coffee corner</td><td style="text-align:right">p. 3</td></tr><tr><td>Living room</td><td style="text-align:right">p. 8</td></tr></table>
+    </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>The client sends the full new order as page ids; pages left out are deleted. Ids that do not match the server's set return 409 (someone else changed the pages).</li>
+        <li><code>applyPageOrder</code> renumbers in one transaction with a set-based <code>UPDATE … FROM (VALUES …)</code>, in two phases through negative numbers so the unique (publication, page) index never collides.</li>
+        <li>Page jumps, contents entries and product refs are remapped to follow their pages, or dropped with the deleted ones.</li>
+        <li>Contents: entries with levels; can be imported from the PDF's own bookmarks (<code>GET /outline</code> via mupdf).</li>
+        <li>Lists use windowing (only visible thumbnails render) so 1,000-page catalogs stay smooth.</li>
+      </ol>
+      <div class="files"><code>utils/server/pageOrder.ts</code><code>utils/pageOrder.ts</code><code>hooks/usePageManager.ts</code><code>hooks/useWindowing.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 15 FEATURE: FEEDS -->
+<div class="frame" data-title="Feature: product feeds">
+<section class="slide">
+  <p class="chapter">3 · Features · Commerce</p>
+  <h2>Product feeds: live price and stock in every catalog</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Products · Main feed</span></div><div class="win-body">
+      <div class="row" style="gap:10px;align-items:center"><b>Main feed</b><span class="pill ok">Healthy</span><span style="color:var(--muted)">hourly · 4,812 products · last run +24 / −3</span></div>
+      <table class="mini-tbl"><tr><th>SKU</th><th>Title</th><th>Price</th><th>Stock</th><th>Used on</th></tr>
+        <tr><td>KT-2041</td><td>Pour-over kettle</td><td class="num">₹4,499</td><td><span class="pill ok">In stock</span></td><td>Spring p.2</td></tr>
+        <tr><td>MG-1100</td><td>Mug set of four</td><td class="num">₹1,899</td><td><span class="pill warn">Low</span></td><td>Spring p.2</td></tr>
+        <tr><td>SF-3300</td><td>Linen sofa</td><td class="num">₹28,900</td><td><span class="pill ok">In stock</span></td><td>Spring p.4</td></tr>
+        <tr><td>LP-0912</td><td>Brass lamp</td><td class="num">₹6,200</td><td><span class="pill gray">Out</span></td><td>Living p.9</td></tr></table>
+      <p style="font-size:12px;color:var(--muted)">Mapping: id→SKU · price→Price · sale_price→Sale · image_link→Photo · availability→Stock</p>
+      <span class="label-demo">Example data</span></div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Sources: URL or uploaded file; CSV, TSV (papaparse) or Google Shopping XML (fast-xml-parser); columns mapped once and stored as jsonb.</li>
+        <li>A <code>feed.sync</code> job streams rows, validates each, and upserts by (feed, SKU) with <code>ON CONFLICT … DO UPDATE</code>; missing products are retired, not deleted.</li>
+        <li>Every run is logged in <code>feed_sync_runs</code> with counts and the first row errors.</li>
+        <li>The scheduler queues syncs that are due (hourly, daily…) on each <code>/tick</code>.</li>
+        <li>The reader never stores prices: <code>POST /v/products/resolve</code> returns current price, sale price, stock and photos for the SKUs on screen.</li>
+      </ol>
+      <div class="files"><code>workers/feedSync.ts</code><code>utils/server/feedParser.ts</code><code>server/feeds/handler.ts</code><code>server/products/handler.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 16 FEATURE: MEDIA -->
+<div class="frame" data-title="Feature: media library">
+<section class="slide">
+  <p class="chapter">3 · Features · Media</p>
+  <h2>Media library, image and slideshow hotspots</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Media library</span></div><div class="win-body">
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
+        <i class="sw4" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="sw1" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="sw2" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="sw3" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="sw5" style="display:block;aspect-ratio:1;border-radius:8px"></i>
+        <i class="sw6" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="swc" style="display:block;aspect-ratio:1;border-radius:8px;position:relative"></i><i class="sw4" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="sw1" style="display:block;aspect-ratio:1;border-radius:8px"></i><i class="sw3" style="display:block;aspect-ratio:1;border-radius:8px"></i>
+      </div>
+      <p style="color:var(--muted);font-size:12.5px">PNG, JPEG, WebP up to 20 MB · MP4 up to 200 MB</p>
+      <div style="border:1px solid #f1c8c8;background:#fdf3f3;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#8a2c2c">Still used in Spring catalog 2026. Remove it from those hotspots first.</div>
+    </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Same direct-upload flow as PDFs; then <b>sharp</b> makes <code>display.webp</code> (≤ 2000 px) and <code>thumb.webp</code> (400 px), respecting EXIF rotation. Readers never download originals.</li>
+        <li>Files live under <code>assets/&lt;workspace&gt;/&lt;asset&gt;/</code>: immutable keys, cached for a year by the CDN.</li>
+        <li>Image hotspots show on the page or in a lightbox; slideshows take up to 10 images; uploaded MP4s play in the reader.</li>
+        <li>Delete is refused while any draft or <b>published snapshot</b> references the asset (jsonb text search over overlays and snapshot data).</li>
+        <li>The reader receives only the assets used by the pages it loads (per chunk).</li>
+      </ol>
+      <div class="files"><code>server/assets/handler.ts</code><code>components/MediaLibrary</code><code>hooks/useAssets.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 17 FEATURE: PUBLISH -->
+<div class="frame" data-title="Feature: publishing, versions, protection">
+<section class="slide">
+  <p class="chapter">3 · Features · Publishing</p>
+  <h2>Publishing: frozen versions, schedules, passwords</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Publication settings</span></div><div class="win-body">
+      <div class="row" style="gap:8px"><span class="pill ok">Live · v7</span><span class="pill warn">Unpublished changes</span></div>
+      <span class="mbtn">Publish changes</span>
+      <table class="mini-tbl"><tr><th>Version</th><th>Published</th><th>By</th><th></th></tr>
+        <tr><td>v7</td><td>Today 10:12</td><td>Asha</td><td style="color:var(--accent)">Current</td></tr>
+        <tr><td>v6</td><td>2 Nov</td><td>Mira</td><td style="color:var(--accent)">Restore to draft</td></tr></table>
+      <div class="field">Schedule<div>Go live on Mon 17 Nov, 09:00 IST</div></div>
+      <div class="field">Password<div>•••••••••• · readers stay unlocked 30 days</div></div>
+    </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li><b>Publish</b> copies the current draft (all pages, hotspots, contents, resolved image URLs) into a <code>publication_snapshots</code> row and points the publication at it. Readers only read snapshots.</li>
+        <li><code>draft_version</code> vs <code>published_draft_version</code> tells the studio there are unpublished changes.</li>
+        <li><b>Restore</b> copies a snapshot's hotspots back into the draft; it does not change what readers see until published.</li>
+        <li><b>Schedules:</b> <code>publish_at</code> / <code>unpublish_at</code>, applied by the worker on each tick.</li>
+        <li><b>Password:</b> scrypt hash; unlock sets an httpOnly cookie bound to the password (changing it locks everyone out); 10 tries per reader per window.</li>
+        <li>Statuses: draft, unlisted, live, archived; only live without password is indexed.</li>
+      </ol>
+      <div class="files"><code>server/_lib/publications.ts</code><code>server/_lib/viewerAccess.ts</code><code>workers/schedules.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 18 FEATURE: READER -->
+<div class="frame" data-title="Feature: reader">
+<section class="slide">
+  <p class="chapter">3 · Features · Reader</p>
+  <h2>The reader: fast on any device, built for 1,000-page catalogs</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>/v/northwind/spring-2026?page=4</span></div>
+      <div class="win-body" style="flex-direction:row;padding:0;gap:0;background:#eef2ee">
+        <div style="width:58px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px;align-items:center;padding-top:14px;font-size:10px;color:var(--muted)"><span style="color:var(--accent);font-weight:700">Contents</span><span>Pages</span><span>Search</span><span>Saved</span><span>Share</span></div>
+        <div style="flex:1;display:grid;place-items:center"><div class="row" style="gap:0"><div class="cpage" style="width:150px;height:212px"><div class="ph sw4" style="left:12px;top:24px;width:126px;height:100px"></div><p class="tx" style="left:12px;top:132px">Linen sofa ₹28,900</p></div><div class="cpage" style="width:150px;height:212px"><div class="ph sw5" style="left:12px;top:24px;width:60px;height:90px"></div><div class="ph sw6" style="left:78px;top:24px;width:60px;height:90px"></div></div></div></div>
+        <div style="width:180px;background:#fff;border-left:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px"><i class="sw4" style="display:block;height:80px;border-radius:8px"></i><b>Linen sofa</b><span><b>₹28,900</b> <s style="color:var(--muted)">₹32,500</s></span><span class="pill ok" style="align-self:flex-start">In stock</span><span class="mbtn" style="font-size:11.5px">View in shop</span></div>
+      </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li><code>GET /v/:ws/:slug/manifest</code>: page sizes and thumbnails only (≈ 159 KB for 1,000 pages), read straight from snapshot jsonb with <code>jsonb_array_elements</code>.</li>
+        <li><code>GET /pages?from=&amp;count=24</code>: full pages (hotspots, image URLs) in chunks around the current page; published chunks are immutable and cached for a day.</li>
+        <li>Picks the image size from rendered height × device pixel ratio; preloads neighbours; swipe, keys, one or two pages.</li>
+        <li>Brand settings (accent, sidebar, currency) merge workspace → publication; <b>custom code</b> runs in a sandboxed iframe and talks over <code>postMessage</code> (setCartCount, on('cart')…).</li>
+        <li>Embed route for any website; public archive page per workspace.</li>
+      </ol>
+      <div class="files"><code>components/FlipbookViewer</code><code>server/viewer/handler.ts</code><code>app/v/[workspace]/[slug]</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 19 FEATURE: ANALYTICS + GA4 -->
+<div class="frame" data-title="Feature: analytics and GA4">
+<section class="slide">
+  <p class="chapter">3 · Features · Insight</p>
+  <h2>Analytics: first-party events, plus Google Analytics 4</h2>
+  <div class="feature">
+    <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Analytics · Spring catalog</span></div><div class="win-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+        <div class="field" style="border:1px solid var(--line);border-radius:8px;padding:8px">Views<b style="font:600 20px var(--display);color:var(--ink)" class="num">18,420</b></div>
+        <div class="field" style="border:1px solid var(--line);border-radius:8px;padding:8px">Readers<b style="font:600 20px var(--display);color:var(--ink)" class="num">11,906</b></div>
+        <div class="field" style="border:1px solid var(--line);border-radius:8px;padding:8px">Product clicks<b style="font:600 20px var(--display);color:var(--ink)" class="num">2,314</b></div>
+        <div class="field" style="border:1px solid var(--line);border-radius:8px;padding:8px">To shop<b style="font:600 20px var(--display);color:var(--ink)" class="num">968</b></div>
+      </div>
+      <svg viewBox="0 0 420 120" width="100%" height="120" role="img" aria-label="Views per day, peaking on launch day" id="an-chart"></svg>
+      <span class="label-demo">Example data</span>
+    </div></div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>The reader queues events (view, page, hotspot, product, cta) and sends them in batches of up to 50 every 5 s and when the tab hides, via <code>sendBeacon</code>.</li>
+        <li><code>POST /v/events</code> validates and bulk-inserts into <code>analytics_events</code> (bigint identity id); no cookies, a per-tab session id.</li>
+        <li>Reports aggregate in SQL: daily series with <code>to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')</code>, top pages, products, hotspots, devices; any range up to a year.</li>
+        <li><b>GA4:</b> when a workspace sets a measurement ID, the reader loads gtag.js and mirrors each event as <code>flipbook_*</code> with page and SKU.</li>
+        <li>Next at scale: daily rollup table or a warehouse export (BigQuery) once events pass tens of millions.</li>
+      </ol>
+      <div class="files"><code>server/analytics/handler.ts</code><code>components/AnalyticsPanels</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 20 FEATURE: SEO -->
+<div class="frame" data-title="Feature: search engines and link previews">
+<section class="slide">
+  <p class="chapter">3 · Features · Reach</p>
+  <h2>Search engines and link previews</h2>
+  <div class="feature">
+    <div class="col">
+      <div class="win"><div class="win-top"><i></i><i></i><i></i><span>Link preview (WhatsApp / Slack)</span></div><div class="win-body" style="flex-direction:row;gap:12px;align-items:center">
+        <i class="swc" style="display:block;width:96px;height:128px;border-radius:6px;flex:none"></i>
+        <div class="col" style="gap:4px"><b>Spring catalog 2026 · Northwind Home</b><span style="color:var(--muted)">Spring catalog 2026 by Northwind Home. Coffee corner: pour-over kettle, stoneware mugs…</span><span style="color:var(--muted)">cataloger.example/v/northwind/spring-2026</span></div></div></div>
+      <pre class="code" style="font-size:12.5px">&lt;url&gt;&lt;loc&gt;https://…/v/northwind/spring-2026&lt;/loc&gt;
+     &lt;lastmod&gt;2026-11-10&lt;/lastmod&gt;&lt;/url&gt;   <span class="c">&lt;!-- /sitemap.xml --&gt;</span></pre>
+    </div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li><code>generateMetadata</code> on the reader page: title, description from the first pages' text, canonical URL, Open Graph and Twitter cards with the cover image.</li>
+        <li>The catalog's text is server-rendered page by page in a visually hidden article (screen readers and crawlers), capped at 100 k characters.</li>
+        <li><code>/sitemap.xml</code> lists live catalogs without passwords and each publisher's archive; built per request, never at build time.</li>
+        <li><code>robots.txt</code> allows <code>/v/</code>, blocks studio and API; unlisted, protected and embedded copies are <code>noindex</code>.</li>
+      </ol>
+      <div class="files"><code>app/v/[workspace]/[slug]/page.tsx</code><code>app/sitemap.ts</code><code>app/robots.ts</code><code>utils/server/seo.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- WALKTHROUGHS (scripted, see the walkthrough engine in the script) -->
+<div class="frame" data-title="Walkthroughs: how to use them">
+<section class="slide">
+  <p class="chapter">3 · Walkthroughs</p>
+  <h2>Seven walkthroughs: what the user does, and what the system does at each click</h2>
+  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><span class="tag">Studio</span><h3>Upload a PDF</h3><p>From file to converted pages with hotspots.</p></div>
+    <div class="card"><span class="tag">Studio</span><h3>Edit a publication</h3><p>Draw a product hotspot; autosave and conflicts.</p></div>
+    <div class="card"><span class="tag">Studio</span><h3>Go live</h3><p>Publish, change, republish, versions, schedule.</p></div>
+    <div class="card"><span class="tag">Studio</span><h3>Table of contents</h3><p>Import bookmarks, edit, readers jump.</p></div>
+    <div class="card"><span class="tag">Studio</span><h3>Page manager</h3><p>Select, move, insert and delete pages.</p></div>
+    <div class="card"><span class="tag">Studio</span><h3>Product feed sync</h3><p>Connect a feed, map columns, sync, live prices.</p></div>
+    <div class="card"><span class="tag">Reader</span><h3>Product hotspot</h3><p>The shopper's side: price, cart, shop, analytics.</p></div>
+    <div class="card" style="background:#fff8ea;border-color:#f3d9a4"><span class="tag" style="color:#b45309">How to use</span><h3>Click the orange outline</h3><p>or Next / Play. The right side shows the API call, database write or worker step.</p></div>
+  </div>
+</section>
+</div>
+
+<div class="frame" data-title="Walkthrough: upload a PDF"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Upload a PDF</h2><div class="wt-ctl" data-ctl="upload"></div></div><div class="wt" data-flow="upload"></div></section></div>
+
+<div class="frame" data-title="Walkthrough: edit a publication"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Edit a publication: add a product hotspot</h2><div class="wt-ctl" data-ctl="edit"></div></div><div class="wt" data-flow="edit"></div></section></div>
+
+<div class="frame" data-title="Walkthrough: go live"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Go live, change, republish</h2><div class="wt-ctl" data-ctl="publish"></div></div><div class="wt" data-flow="publish"></div></section></div>
+
+<div class="frame" data-title="Walkthrough: table of contents"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Table of contents</h2><div class="wt-ctl" data-ctl="toc"></div></div><div class="wt" data-flow="toc"></div></section></div>
+
+<div class="frame" data-title="Walkthrough: page manager"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Page manager</h2><div class="wt-ctl" data-ctl="pages"></div></div><div class="wt" data-flow="pages"></div></section></div>
+
+<div class="frame" data-title="Walkthrough: product feed sync"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">Product data: connect and sync a feed</h2><div class="wt-ctl" data-ctl="feed"></div></div><div class="wt" data-flow="feed"></div></section></div>
+
+<div class="frame" data-title="Walkthrough: product hotspot (shopper)"><section class="slide" style="gap:14px"><p class="chapter">3 · Walkthrough · Try it</p><div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:38px">A shopper uses a product hotspot</h2><div class="wt-ctl" data-ctl="shop"></div></div><div class="wt" data-flow="shop"></div></section></div>
+
+
+<!-- 21 JOBS + WORKER -->
+<div class="frame" data-title="Job queue and worker">
+<section class="slide">
+  <p class="chapter">3 · Platform</p>
+  <h2>Job queue and the worker</h2>
+  <div class="feature">
+    <pre class="code" style="font-size:13.5px"><span class="c">-- claim the next job: any number of workers, never the same job twice</span>
+<span class="k">UPDATE</span> jobs <span class="k">SET</span> status = <span class="s">'running'</span>, locked_at = now(),
+       attempts = attempts + 1
+ <span class="k">WHERE</span> id = (
+   <span class="k">SELECT</span> id <span class="k">FROM</span> jobs
+    <span class="k">WHERE</span> status = <span class="s">'queued'</span> <span class="k">AND</span> run_at &lt;= now()
+    <span class="k">ORDER BY</span> run_at <span class="k">LIMIT</span> 1
+    <span class="k">FOR UPDATE SKIP LOCKED</span>)
+<span class="k">RETURNING</span> id, type, payload, attempts, max_attempts;
+
+<span class="c"># worker HTTP surface (workers/server.ts)</span>
+POST /run    <span class="c"># drain the queue (website calls it after enqueue)</span>
+POST /tick   <span class="c"># due feed syncs + schedules + stale jobs, then drain</span>
+GET  /health <span class="c"># ready? setup problem in plain words</span></pre>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>Job types: <code>pdf.process</code>, <code>hotspots.detect</code>, <code>feed.sync</code>. Retries with backoff up to <code>max_attempts</code>; the last error is stored for the UI.</li>
+        <li>Jobs left “running” by a stopped worker are requeued after 15 minutes (on start and every tick).</li>
+        <li>The website wakes the worker with <code>POST /run</code> using Next's <code>after()</code>, so users never wait for a cold start; a wake-up lost while booting is covered by draining on boot.</li>
+        <li>Concurrent wake-ups join the running drain instead of starting another.</li>
+        <li>Start-up: listen first, run migrations, then work; a missing setting or unreachable database is reported on <code>/health</code> and retried every 30 s instead of crashing.</li>
+        <li>Two modes from the same code: HTTP (Cloud Run, scales to zero) or polling (an always-on VM).</li>
+      </ol>
+      <div class="files"><code>workers/queue.ts</code><code>workers/runner.ts</code><code>workers/server.ts</code><code>utils/server/jobs.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 22 STORAGE -->
+<div class="frame" data-title="Storage layer">
+<section class="slide">
+  <p class="chapter">3 · Platform</p>
+  <h2>Storage layer: one interface, S3 in production</h2>
+  <div class="feature">
+    <div class="col">
+      <pre class="code" style="font-size:13.5px"><span class="c"># object keys (ids make every key immutable)</span>
+uploads/&lt;uuid&gt;.bin            <span class="c"># direct upload, then moved</span>
+pdfs/&lt;publication&gt;/&lt;source&gt;.pdf
+pages/&lt;publication&gt;/&lt;n&gt;-{thumb,md,lg,xl}.webp
+assets/&lt;workspace&gt;/&lt;asset&gt;/{original.*,display.webp,thumb.webp}</pre>
+      <table class="tbl" style="font-size:15px"><tr><th>Driver</th><th>Configured by</th><th>Used for</th></tr>
+        <tr><td><b>S3 API</b></td><td><code>S3_ENDPOINT</code>, <code>S3_BUCKET</code>, keys</td><td>AWS S3 (production), R2</td></tr>
+        <tr><td><b>Supabase</b></td><td>project URL + secret key</td><td>free demo</td></tr>
+        <tr><td><b>Local folder</b></td><td>nothing</td><td>development, tests</td></tr></table>
+    </div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li>One module (<code>storage.ts</code>): put, get, probe, move, copy, delete-prefix, signed GET/PUT. Callers never know the provider.</li>
+        <li>S3 requests are signed with <b>SigV4</b> (aws4fetch, no AWS SDK); path-style URLs; uploads use <b>presigned PUT</b>, private reads 302 to <b>presigned GET</b> (1 hour).</li>
+        <li><code>pages/</code> and <code>assets/</code> are served through <b>CloudFront</b> (<code>FILES_PUBLIC_URL</code>); the bucket stays private behind Origin Access Control.</li>
+        <li>Immutable keys → <code>Cache-Control: max-age=31536000, immutable</code>; nothing to invalidate on publish.</li>
+        <li>Tested end to end against in-memory fake S3 and Supabase servers (upload, convert, serve, clean up).</li>
+      </ol>
+      <div class="files"><code>utils/server/storage.ts</code><code>utils/server/s3.ts</code><code>utils/server/supabaseStorage.ts</code><code>tests/remote-storage.test.ts</code></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 23 DEPLOYMENT (interactive) -->
+<div class="frame" data-title="Environments and deployment">
+<section class="slide" style="gap:18px">
+  <p class="chapter">4 · Production · Try it</p>
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h2 style="font-size:38px">Three environments, same code</h2>
+    <span class="seg" role="group" aria-label="Environment"><button type="button" data-env="local" aria-pressed="false">Local</button><button type="button" data-env="demo" aria-pressed="false">Demo (today)</button><button type="button" data-env="prod" aria-pressed="true">Production (target)</button></span>
+  </div>
+  <div class="envgrid" id="envgrid"></div>
+  <p class="note" id="env-note" style="font-size:17px"></p>
+  <div class="col" style="gap:6px"><span class="tag">Settings that select it (examples, no real values)</span><pre class="code" id="env-vars" style="font-size:14px"></pre></div>
+</section>
+</div>
+
+<!-- 24 PRODUCTION DETAILS -->
+<div class="frame" data-title="Production setup details">
+<section class="slide">
+  <p class="chapter">4 · Production</p>
+  <h2>Production setup: Vercel + AWS + Google Cloud</h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><span class="pill vercel" style="align-self:flex-start">Vercel</span><h3>Website and API</h3><ul>
+      <li>Pro plan, function region <b>bom1</b> (Mumbai), next to the data</li>
+      <li>Git deploys from <code>main</code>; preview per branch</li>
+      <li>API route <code>maxDuration</code> 60 s; small DB pools (3) that drop idle connections</li>
+      <li>Env: <code>DATABASE_URL</code>, <code>S3_*</code>, <code>FILES_PUBLIC_URL</code>, <code>WORKER_WAKE_URL</code>, <code>WORKER_SECRET</code></li></ul></div>
+    <div class="card"><span class="pill aws" style="align-self:flex-start">AWS</span><h3>Files: S3 + CloudFront</h3><ul>
+      <li>Private bucket in <b>ap-south-1</b>, versioning + lifecycle for <code>uploads/</code> (delete after 1 day)</li>
+      <li>CORS for presigned PUT from the app's origin</li>
+      <li>CloudFront with Origin Access Control for <code>pages/</code>, <code>assets/</code></li>
+      <li>IAM user/role limited to this bucket; email via <b>SES</b> SMTP</li></ul></div>
+    <div class="card"><span class="pill gcp" style="align-self:flex-start">Google Cloud</span><h3>Worker and database</h3><ul>
+      <li><b>Cloud Run</b> from <code>Dockerfile.worker</code>: 2 vCPU, 4 GiB, concurrency 1, min 0, max 3, timeout 60 min</li>
+      <li><b>CPU always allocated</b>, so work continues after the 202 reply</li>
+      <li><b>Cloud Scheduler</b> → <code>POST /tick</code> every 5 min</li>
+      <li><b>Cloud SQL</b> Postgres 16 in asia-south1, automated backups + PITR; secrets in Secret Manager</li></ul></div>
+  </div>
+  <p class="note" style="font-size:15.5px">Moving providers is configuration: the code speaks plain Postgres and the S3 API. The demo runs today on Vercel + Supabase (database, files) + Render (worker).</p>
+</section>
+</div>
+
+<!-- 25 SECURITY -->
+<div class="frame" data-title="Security">
+<section class="slide">
+  <p class="chapter">4 · Production</p>
+  <h2>Security controls</h2>
+  <table class="tbl" style="font-size:16px">
+    <tr><th style="width:20%">Area</th><th>Control</th><th style="width:16%">Status</th></tr>
+    <tr><td><b>Identity</b></td><td>scrypt passwords, hashed session tokens, httpOnly cookies, TOTP two-step, hashed recovery codes, one-time reset links</td><td><span class="pill ok">Built</span></td></tr>
+    <tr><td><b>Tenancy</b></td><td>Role check on every handler; cross-workspace ids answer 404; all queries scoped by workspace</td><td><span class="pill ok">Built</span></td></tr>
+    <tr><td><b>Requests</b></td><td>Same-origin check on writes; Zod validation of every body and query; uniform JSON errors without internals</td><td><span class="pill ok">Built</span></td></tr>
+    <tr><td><b>Customer code</b></td><td>Runs in a sandboxed iframe without same-origin access; messages only</td><td><span class="pill ok">Built</span></td></tr>
+    <tr><td><b>Files</b></td><td>Private bucket; signed upload/download URLs; type and size checked server-side after upload; immutable public paths with random ids</td><td><span class="pill ok">Built</span></td></tr>
+    <tr><td><b>Worker</b></td><td>Bearer secret (timing-safe compare) on /run and /tick; health shows no secrets</td><td><span class="pill ok">Built</span></td></tr>
+    <tr><td><b>Abuse</b></td><td>Limits on reset emails, unlock and two-step tries; sign-in rate limit per IP and account</td><td><span class="pill warn">Partly</span></td></tr>
+    <tr><td><b>Protected catalogs</b></td><td>Page images of password-protected catalogs through signed links instead of public paths</td><td><span class="pill gray">Planned</span></td></tr>
+  </table>
+</section>
+</div>
+
+<!-- 26 PERFORMANCE -->
+<div class="frame" data-title="Performance">
+<section class="slide">
+  <p class="chapter">4 · Production</p>
+  <h2>Performance, measured</h2>
+  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><span class="big num">3 m 46 s</span><p>1,000-page PDF converted with 4 threads, auto hotspots included</p></div>
+    <div class="card"><span class="big num">2.3×</span><p>Faster than one page at a time (100 pages: 20 s vs 46 s)</p></div>
+    <div class="card"><span class="big num">159 KB</span><p>Reader manifest for 1,000 pages: sizes and thumbnails only</p></div>
+    <div class="card"><span class="big num">≈ 18 KB</span><p>Per 24-page chunk of hotspots and image URLs</p></div>
+  </div>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><h3>Why it is fast</h3><ul><li>Each page rendered once, then resized four times</li><li>Snapshots read with jsonb SQL; no JSON parsing per request</li><li>Immutable files and published chunks cached by CDN and browser</li><li>Windowed lists in the studio</li></ul></div>
+    <div class="card"><h3>Measured on</h3><ul><li>A development laptop with generated catalogs (<code>.bench/</code>)</li><li>To repeat on Cloud Run 2 vCPU before launch, with real customer PDFs</li><li>Free demo hosts (Render, 0.1 CPU) are far slower and not representative</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- 27 QUALITY -->
+<div class="frame" data-title="Testing and quality">
+<section class="slide">
+  <p class="chapter">4 · Production</p>
+  <h2>Testing and quality gates</h2>
+  <div class="row" style="gap:24px;flex:1">
+    <table class="tbl" style="flex:1.2;font-size:15.5px">
+      <tr><th>Suite</th><th>Covers</th></tr>
+      <tr><td><code>auth</code> · <code>account</code> · <code>twostep</code></td><td>Sign-up/in, reset, sessions, TOTP vector, recovery codes, attempt limits</td></tr>
+      <tr><td><code>workspaces</code> · <code>publications</code></td><td>Roles, 404 across tenants, upload validation, publish, versions</td></tr>
+      <tr><td><code>conversion</code> · <code>hotspots</code></td><td>Threaded vs single-thread give identical output; detection rules</td></tr>
+      <tr><td><code>pages</code> · <code>feeds</code> · <code>assets</code></td><td>Reorder/delete with refs, feed parsing and sync, media in use</td></tr>
+      <tr><td><code>protection</code> · <code>settings-analytics</code></td><td>Password unlock, rate limits, events, reports</td></tr>
+      <tr><td><code>remote-storage</code> · <code>supabase-storage</code></td><td>Full flow against fake S3 and Supabase servers</td></tr>
+    </table>
+    <div class="col" style="flex:1">
+      <div class="card"><span class="big num">57 / 57</span><p>tests passing in 15 suites, about 70 s</p></div>
+      <div class="card"><h3>Each test file</h3><p>gets its own in-memory Postgres (PGlite) and storage folder; migrations run first; the API is called in-process like a browser.</p></div>
+      <div class="card"><h3>Gates before merge</h3><p><code>tsc --noEmit</code> · <code>eslint</code> · <code>vitest run</code> · <code>next build</code>. Next: run them in GitHub Actions on every push.</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 28 COST -->
+<div class="frame" data-title="Running cost">
+<section class="slide">
+  <p class="chapter">4 · Production</p>
+  <h2>Running cost at launch (estimate)</h2>
+  <table class="tbl">
+    <tr><th>Service</th><th>Size</th><th style="text-align:right">≈ USD / month</th></tr>
+    <tr><td><span class="pill vercel">Vercel</span> Pro</td><td>1 seat; included bandwidth and function time</td><td style="text-align:right" class="num">20</td></tr>
+    <tr><td><span class="pill gcp">Cloud SQL</span> Postgres</td><td>Small shared-core instance, 20 GB SSD, backups</td><td style="text-align:right" class="num">15 – 35</td></tr>
+    <tr><td><span class="pill gcp">Cloud Run</span> worker</td><td>Billed while converting; scales to zero</td><td style="text-align:right" class="num">5 – 20</td></tr>
+    <tr><td><span class="pill gcp">Cloud Scheduler · Secret Manager</span></td><td>A few jobs and secrets (free tier)</td><td style="text-align:right" class="num">0 – 1</td></tr>
+    <tr><td><span class="pill aws">S3</span></td><td>50–100 GB of PDFs and page images</td><td style="text-align:right" class="num">2 – 4</td></tr>
+    <tr><td><span class="pill aws">CloudFront</span></td><td>Page image traffic; the main cost that grows with readers</td><td style="text-align:right" class="num">10 – 40</td></tr>
+    <tr><td><span class="pill aws">SES</span></td><td>Account and security emails</td><td style="text-align:right" class="num">&lt; 1</td></tr>
+    <tr><td><b>Total</b></td><td></td><td style="text-align:right"><b class="num">≈ 55 – 120</b></td></tr>
+  </table>
+  <p class="note" style="font-size:15px">Rough list-price estimates for low launch volume; check current pricing. Traffic (CDN egress) is the line to watch; Cloudflare R2 is a drop-in alternative with no egress fees.</p>
+</section>
+</div>
+
+<!-- 29 RISKS -->
+<div class="frame" data-title="Risks and decisions">
+<section class="slide">
+  <p class="chapter">4 · Production</p>
+  <h2>Engineering risks and open decisions</h2>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><span class="tag">Risks and mitigations</span><ul>
+      <li><b>Huge PDFs</b> (300 MB, 1,000+ pages): memory per thread; mitigate with instance size and thread count per job.</li>
+      <li><b>DB connections from serverless:</b> small pools, idle timeout; Cloud SQL connection limits or a pooler.</li>
+      <li><b>Cold starts:</b> wake on enqueue + drain on boot; min instances 1 if latency matters.</li>
+      <li><b>Analytics growth:</b> rollups or BigQuery export before tens of millions of rows.</li>
+      <li><b>Bus factor:</b> docs in repo, tests as specification.</li></ul></div>
+    <div class="card"><span class="tag">Decisions to make</span><ul>
+      <li>Database: <b>Cloud SQL</b> (all-GCP) or stay on Supabase (managed, already working)?</li>
+      <li>CDN: <b>CloudFront</b> with S3, or Cloudflare in front for lower egress cost?</li>
+      <li>Region per market (Mumbai now; EU for EU clients)?</li>
+      <li>Worker trigger: HTTP wake (today) or Pub/Sub push?</li>
+      <li>Infrastructure as code (Terraform) from day one?</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- 30 NEXT -->
+<div class="frame" data-title="Next engineering steps">
+<section class="slide dark" style="justify-content:center;gap:26px">
+  <p class="chapter">Next steps</p>
+  <h2 style="font-size:52px">Next engineering steps</h2>
+  <ol style="margin:0;padding-left:32px;display:flex;flex-direction:column;gap:12px;font-size:24px;line-height:1.45;color:#bfd8c9">
+    <li>Provision production: S3 + CloudFront, Cloud SQL, Cloud Run worker, Scheduler, Vercel Pro (Terraform)</li>
+    <li>CI on GitHub Actions: typecheck, lint, tests, build on every push</li>
+    <li>Sign-in rate limiting, signed images for protected catalogs, monitoring and alerts</li>
+    <li>Benchmark conversion on Cloud Run with real catalogs</li>
+    <li>Then: organizations for agencies, public API and webhooks, AI assistant, offline reader</li>
+  </ol>
+</section>
+</div>
+
+</div>
+
+<div class="bar">
+  <button type="button" id="b-prev" aria-label="Previous slide">←</button>
+  <button type="button" id="b-next" aria-label="Next slide">→</button>
+  <span class="count num" id="count">1 / 30</span>
+  <span class="title-now" id="title-now"></span>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+  <button type="button" id="b-grid" aria-pressed="false">All slides</button>
+  <button type="button" id="b-full">Full screen</button>
+</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var vp = document.getElementById("viewport");
+  var frames = Array.prototype.slice.call(vp.querySelectorAll(".frame"));
+  var total = frames.length, cur = 0, gridMode = false;
+  var $ = function (id) { return document.getElementById(id); };
+
+  frames.forEach(function (f, i) {
+    f.setAttribute("data-n", String(i + 1));
+    if (i === 0) return;
+    var foot = document.createElement("div");
+    foot.className = "foot";
+    foot.innerHTML = "<span>Flipbook Studio · Engineering preview</span><span class=\"num\">" + (i + 1) + " / " + total + "</span>";
+    f.querySelector(".slide").appendChild(foot);
+  });
+
+  function fit() {
+    if (gridMode) {
+      frames.forEach(function (f) { f.querySelector(".slide").style.transform = "scale(" + f.clientWidth / 1600 + ")"; });
+      return;
+    }
+    var w = vp.clientWidth, h = vp.clientHeight, sc = Math.min(w / 1600, h / 900);
+    var x = (w - 1600 * sc) / 2, y = (h - 900 * sc) / 2;
+    frames.forEach(function (f) {
+      f.style.transform = "translate(" + x + "px," + y + "px) scale(" + sc + ")";
+      f.querySelector(".slide").style.transform = "";
+    });
+  }
+  function show(i, fromHash) {
+    cur = Math.max(0, Math.min(total - 1, i));
+    frames.forEach(function (f, k) {
+      f.classList.toggle("on", k === cur);
+      f.classList.toggle("current", k === cur);
+      f.setAttribute("aria-hidden", k === cur ? "false" : "true");
+    });
+    $("count").textContent = (cur + 1) + " / " + total;
+    $("title-now").textContent = frames[cur].getAttribute("data-title");
+    $("prog").style.width = ((cur + 1) / total * 100) + "%";
+    if (!fromHash) { try { history.replaceState(null, "", "#slide-" + (cur + 1)); } catch (e) {} }
+  }
+  function setGrid(on) {
+    gridMode = on;
+    vp.classList.toggle("grid", on);
+    $("b-grid").setAttribute("aria-pressed", on ? "true" : "false");
+    frames.forEach(function (f) { f.style.transform = ""; });
+    fit();
+    if (on) frames[cur].scrollIntoView({ block: "center" });
+  }
+  function full() {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
+  }
+  frames.forEach(function (f, i) { f.addEventListener("click", function () { if (gridMode) { show(i); setGrid(false); } }); });
+  $("b-prev").onclick = function () { show(cur - 1); };
+  $("b-next").onclick = function () { show(cur + 1); };
+  $("b-grid").onclick = function () { setGrid(!gridMode); };
+  $("b-full").onclick = full;
+  document.addEventListener("keydown", function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(cur + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(total - 1);
+    else if (e.key === "g" || e.key === "G") setGrid(!gridMode);
+    else if (e.key === "f" || e.key === "F") full();
+    else if (e.key === "Escape" && gridMode) setGrid(false);
+  });
+  function fromHash() { var m = /^#slide-(\d+)$/.exec(location.hash); show(m ? Number(m[1]) - 1 : 0, true); }
+  window.addEventListener("hashchange", fromHash);
+  window.addEventListener("resize", fit);
+  fromHash();
+  fit();
+
+  // ---- architecture details ----
+  var archInfo = {
+    browser: "<b>Browser.</b> Studio users (Next.js app, TanStack Query) and shoppers (reader, embeds). Uploads go straight to S3 with a signed PUT; page images load from CloudFront; everything else is <code>/api/v1/*</code> on Vercel.",
+    vercel: "<b>Vercel · Next.js 16.</b> Studio and reader pages (partial prerendering) and one catch-all API route that dispatches to 72 handlers in <code>server/</code>. Stateless; runs in Mumbai (bom1) next to the data. Never handles file bytes; never runs long jobs.",
+    cdn: "<b>CloudFront.</b> Serves <code>pages/</code> and <code>assets/</code> from the private bucket through Origin Access Control. Keys are immutable, so objects cache for a year and nothing needs invalidating when a catalog is republished.",
+    sql: "<b>Cloud SQL · Postgres 16.</b> 18 tables: tenants, publications, pages with jsonb hotspots, snapshots, products, analytics events, and the job queue. Automated backups and point-in-time recovery. Reached from Vercel with small pools and from Cloud Run directly.",
+    run: "<b>Cloud Run worker.</b> <code>Dockerfile.worker</code>, HTTP mode: <code>/run</code>, <code>/tick</code>, <code>/health</code>. Claims jobs with SKIP LOCKED, converts PDFs with mupdf + sharp in worker threads, writes images to S3 and progress to Postgres. CPU always allocated; scales to zero; concurrency 1.",
+    sched: "<b>Cloud Scheduler.</b> Calls <code>POST /tick</code> every 5 minutes with the worker secret: due feed syncs, scheduled publish/unpublish, requeue of stale jobs, then drain.",
+    s3: "<b>S3 bucket (ap-south-1).</b> Private. <code>uploads/</code> (expires after a day), <code>pdfs/</code>, <code>pages/</code>, <code>assets/</code>. Browser uploads with presigned PUT; private reads with presigned GET. Accessed with SigV4 from Vercel and Cloud Run by an IAM identity limited to this bucket.",
+    secrets: "<b>Secret Manager.</b> Database URL, S3 keys, worker secret and SMTP credentials for Cloud Run, mounted as environment variables. Vercel keeps its own encrypted environment variables."
+  };
+  // Wires drawn between the boxes' real edges (in the slide's 1600×900 coordinates).
+  var wires = [
+    ["browser", "vercel", "", "HTTPS"], ["browser", "cdn", "", "images"], ["browser", "s3", "", "signed PUT"],
+    ["vercel", "sql", "", "SQL"], ["vercel", "run", "6 6", "wake /run"], ["cdn", "s3", "", "origin"],
+    ["run", "sql", "", "jobs"], ["run", "s3", "", "files"], ["sched", "run", "", "/tick"], ["secrets", "run", "2 5", "secrets"]
+  ];
+  function drawWires() {
+    var arch = $("arch"), svg = $("wires");
+    if (!arch.offsetWidth) return;
+    var W = arch.offsetWidth, H = arch.offsetHeight;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var box = function (k) {
+      var n = arch.querySelector('[data-k="' + k + '"]');
+      return { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight };
+    };
+    var edge = function (a, b) {
+      // Point on box a's border towards box b's centre.
+      var ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      var dx = bx - ax, dy = by - ay, sx = Math.abs(dx) / (a.w / 2 + 8), sy = Math.abs(dy) / (a.h / 2 + 8);
+      var s = Math.max(sx, sy) || 1;
+      return [ax + dx / s, ay + dy / s];
+    };
+    var out = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b61"/></marker></defs>';
+    wires.forEach(function (w) {
+      var a = box(w[0]), b = box(w[1]), p = edge(a, b), q = edge(b, a);
+      out += '<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" stroke="#5b6b61" stroke-width="2"' + (w[2] ? ' stroke-dasharray="' + w[2] + '"' : "") + ' marker-end="url(#ah)"/>';
+      if (w[3]) out += '<text x="' + (p[0] + q[0]) / 2 + '" y="' + ((p[1] + q[1]) / 2 - 6) + '" text-anchor="middle" font-size="12" font-family="JetBrains Mono, monospace" fill="#3c4d43" paint-order="stroke" stroke="#f3f6f2" stroke-width="5">' + w[3] + "</text>";
+    });
+    svg.innerHTML = out;
+  }
+  var archFrame = $("arch").closest(".frame");
+  new MutationObserver(drawWires).observe(archFrame, { attributes: true, attributeFilter: ["class"] });
+  drawWires();
+
+  Array.prototype.slice.call(document.querySelectorAll("#arch .node")).forEach(function (n) {
+    n.setAttribute("type", "button");
+    n.setAttribute("aria-pressed", "false");
+    n.addEventListener("click", function () {
+      Array.prototype.slice.call(document.querySelectorAll("#arch .node")).forEach(function (m) { m.setAttribute("aria-pressed", m === n ? "true" : "false"); });
+      $("arch-detail").innerHTML = archInfo[n.getAttribute("data-k")];
+    });
+  });
+
+  // ---- upload sequence ----
+  var steps = [
+    [0, 1, "POST /uploads/presign", "The studio asks for an upload. The API checks type and size (and the storage's limit) and records who owns the upload."],
+    [1, 0, "signed PUT URL", "It answers with a presigned S3 PUT URL valid for an hour. No file bytes ever pass through Vercel."],
+    [0, 2, "PUT file (progress)", "The browser uploads straight to S3 with progress events (XHR)."],
+    [0, 1, "POST /publications", "The studio creates the publication with the upload key."],
+    [1, 2, "probe + move", "One ranged GET reads the size and the %PDF- signature; the file moves to pdfs/<publication>/<source>.pdf."],
+    [1, 3, "INSERT pub + job", "Publication, source and a pdf.process job are written; the response goes back immediately."],
+    [1, 4, "after(): POST /run", "After responding, the API wakes the worker. A cold worker also drains the queue when it boots."],
+    [4, 3, "claim (SKIP LOCKED)", "The worker claims the job atomically; any number of workers can run safely."],
+    [4, 2, "GET PDF, PUT 4×WebP", "mupdf plans the pages; worker threads render each page once and write thumb, md, lg, xl WebP files."],
+    [4, 3, "save page + progress", "Each page (size, text, image keys, detected hotspots) is saved with the progress counter in one transaction."],
+    [0, 1, "GET /publications/:id", "The studio polls and shows live progress, then opens the editor."],
+    [1, 3, "publish → snapshot", "Publishing freezes pages and hotspots into a snapshot. Readers load it in 24-page chunks; images come from CloudFront."]
+  ];
+  var seqEl = $("seq"), shown = 1;
+  steps.forEach(function (s, i) {
+    var row = document.createElement("div");
+    row.className = "step-row";
+    var from = s[0], to = s[1], lo = Math.min(from, to), hi = Math.max(from, to);
+    var html = "<span class=\"step-n\">" + String(i + 1).padStart(2, "0") + "</span>";
+    for (var c = 0; c < 5; c++) {
+      if (c === lo) {
+        // The arrow spans lanes lo..hi and runs between their centres.
+        var k = hi - lo + 1;
+        html += "<div style=\"grid-column:span " + k + ";position:relative\"><div class=\"arrowline" + (to < from ? " back" : "") + "\" style=\"margin:0 " + (50 / k) + "%\"><span>" + s[2] + "</span></div></div>";
+        c = hi;
+      } else html += "<div></div>";
+    }
+    row.innerHTML = html;
+    seqEl.appendChild(row);
+  });
+  var rows = Array.prototype.slice.call(seqEl.children);
+  function drawSeq() {
+    rows.forEach(function (r, i) { r.classList.toggle("on", i < shown); r.classList.toggle("now", i === shown - 1); });
+    var s = steps[shown - 1];
+    $("seq-detail").innerHTML = "<b>Step " + shown + " of " + steps.length + ".</b> " + s[3];
+    $("seq-prev").disabled = shown <= 1;
+    $("seq-next").disabled = shown >= steps.length;
+  }
+  $("seq-next").onclick = function () { shown = Math.min(steps.length, shown + 1); drawSeq(); };
+  $("seq-prev").onclick = function () { shown = Math.max(1, shown - 1); drawSeq(); };
+  $("seq-all").onclick = function () { shown = steps.length; drawSeq(); };
+  drawSeq();
+
+  // ---- environments ----
+  var envs = {
+    local: {
+      note: "<code>npm run dev</code>: nothing to install or configure; the worker runs inside the dev server. Tests use the same setup, in memory.",
+      vars: "# .env can stay empty\n# optional: point local dev at shared services\nDATABASE_URL=postgresql://…\nNEXT_PUBLIC_SUPABASE_URL=…  SUPABASE_SECRET_KEY=…",
+      cols: [
+        ["Website + API", [["Runs on", "next dev (Turbopack)"], ["URL", "localhost:3000"], ["Deploy", "hot reload on save"], ["Cost", "$0"]]],
+        ["Data", [["Database", "PGlite: embedded Postgres (WASM)"], ["Files", "./storage folder"], ["Email", "printed to the console"], ["Backups", "none (local data)"]]],
+        ["Worker", [["Runs", "inside next dev"], ["Trigger", "polls the queue every second"], ["Threads", "CPU cores, at most 4"], ["Secrets", "none needed"]]]
+      ]
+    },
+    demo: {
+      note: "Running today on free plans at cataloger-amber.vercel.app, for testing and demos. Same code as production; only settings differ.",
+      vars: "DATABASE_URL=postgresql://postgres.<ref>:…@…pooler.supabase.com:6543/postgres\nNEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co\nSUPABASE_SECRET_KEY=sb_secret_…\nWORKER_WAKE_URL=https://<name>.onrender.com   WORKER_SECRET=…",
+      cols: [
+        ["Website + API", [["Host", "Vercel Hobby, bom1"], ["URL", "*.vercel.app"], ["Deploy", "push to main"], ["Cost", "$0"]]],
+        ["Data", [["Database", "Supabase Postgres (pooler)"], ["Files", "Supabase Storage, 50 MB/file"], ["Email", "Gmail SMTP"], ["Backups", "none (free plan)"]]],
+        ["Worker", [["Host", "Render Free (Docker)"], ["Trigger", "wake on enqueue + cron-job.org /tick"], ["Threads", "1 (512 MB, 0.1 CPU)"], ["Limits", "sleeps after 15 min idle"]]]
+      ]
+    },
+    prod: {
+      note: "Target: Vercel for the app, AWS for files, Google Cloud for the worker and database. Moving from the demo is provisioning plus these settings; no code changes.",
+      vars: "DATABASE_URL=postgresql://app:…@<cloud-sql-ip>:5432/flipbook\nS3_ENDPOINT=https://s3.ap-south-1.amazonaws.com  S3_REGION=ap-south-1  S3_BUCKET=…\nS3_ACCESS_KEY_ID=…  S3_SECRET_ACCESS_KEY=…  FILES_PUBLIC_URL=https://files.<domain>\nWORKER_WAKE_URL=https://flipbook-worker-….run.app   SMTP_HOST=email-smtp.ap-south-1.amazonaws.com",
+      cols: [
+        ["Website + API", [["Host", "Vercel Pro, bom1"], ["URL", "own domain"], ["Deploy", "push to main; preview per branch"], ["Cost", "≈ $20"]]],
+        ["Data", [["Database", "Cloud SQL Postgres 16"], ["Files", "S3 + CloudFront"], ["Email", "Amazon SES (SMTP)"], ["Backups", "daily + point-in-time recovery"]]],
+        ["Worker", [["Host", "Cloud Run (Docker)"], ["Trigger", "wake on enqueue + Cloud Scheduler /tick"], ["Threads", "2 vCPU, 4 GiB; up to 3 instances"], ["Secrets", "Secret Manager"]]]
+      ]
+    }
+  };
+  var envBtns = Array.prototype.slice.call(document.querySelectorAll("[data-env]"));
+  function drawEnv(k) {
+    envBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-env") === k ? "true" : "false"); });
+    $("envgrid").innerHTML = envs[k].cols.map(function (c) {
+      return "<div class=\"envcol\"><h3>" + c[0] + "</h3>" + c[1].map(function (it) { return "<div class=\"item\"><span>" + it[0] + "</span><span>" + it[1] + "</span></div>"; }).join("") + "</div>";
+    }).join("");
+    $("env-note").innerHTML = envs[k].note;
+    $("env-vars").textContent = envs[k].vars;
+  }
+  envBtns.forEach(function (b) { b.onclick = function () { drawEnv(b.getAttribute("data-env")); }; });
+  drawEnv("prod");
+
+// ---- walkthroughs ----
+  // Each flow: url (shown in the mock's address bar), dark (editor look) and steps of
+  // { t: step title, u: what the user does, b: behind the scenes, v: mock HTML }.
+  // In v, the element with class "hot" is the next thing to click (it advances the flow).
+  var sw = ["sw1", "sw2", "sw3", "sw4", "sw5", "sw6", "swc", "sw1", "sw2", "sw3", "sw4", "sw5"];
+  function thumb(n, sel, note, label) {
+    return '<div class="ui-thumb' + (sel ? " sel" : "") + '"><span class="pg"><i class="' + sw[(label || n) % sw.length] + '"></i></span><span class="num">' + n + (note ? ' <small>' + note + "</small>" : "") + "</span></div>";
+  }
+  function pubCard(name, status, extra, hot) {
+    return '<div class="ui-card' + (hot ? " hot" : "") + '"><div class="ui-row"><i class="swc" style="width:34px;height:46px;border-radius:3px;display:block"></i><div style="display:flex;flex-direction:column;gap:3px"><b>' + name + "</b>" + status + "</div></div>" + (extra || "") + "</div>";
+  }
+  function studio(body) {
+    return '<div class="ui-row"><b style="font:600 16px var(--display)">All publications</b><span class="ui-sp"></span>' + body.btn + "</div>" + body.main;
+  }
+  function editorPage(inner) {
+    return '<div style="flex:1;display:grid;place-items:center;background:#0a100d;border-radius:10px;position:relative"><div class="cpage" style="width:240px;height:330px"><p class="tt" style="left:16px;top:14px">Living room</p><div class="ph sw4" style="left:16px;top:44px;width:208px;height:150px"></div><p class="tx" style="left:16px;top:202px">Linen sofa, three-seat · SF-3300</p><p class="tx" style="left:16px;top:218px"><b>₹28,900</b></p><div class="ph sw5" style="left:16px;top:244px;width:96px;height:70px"></div>' + (inner || "") + "</div></div>";
+  }
+  function editor(tool, page, panel, status) {
+    var tools = ["Select", "Product", "Link", "Page", "Video", "Image"].map(function (t) {
+      return '<span class="' + (t === tool.name ? (tool.hot ? "hot " : "") + "ui-btn p" : "ui-btn") + '" style="justify-content:center;height:26px;font-size:11px">' + t + "</span>";
+    }).join("");
+    return '<div class="ui-row" style="font-size:12px"><b>Spring catalog 2026</b><span class="pill ok" style="height:20px">Live</span><span class="ui-sp"></span><span style="color:' + (status === "Saving…" ? "#fbbf24" : "#7fe0a5") + '">' + status + "</span></div>" +
+      '<div style="display:flex;gap:10px;flex:1;min-height:0"><div style="width:74px;display:flex;flex-direction:column;gap:5px">' + tools + "</div>" + page + '<div style="width:210px;display:flex;flex-direction:column;gap:8px;font-size:12px">' + panel + "</div></div>";
+  }
+  function reader(inner, rail, panel) {
+    return '<div style="display:flex;flex:1;min-height:0;margin:-16px;background:#eef2ee;position:relative">' +
+      '<div style="width:62px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px;align-items:center;padding-top:12px;font-size:10.5px;color:var(--muted)">' + (rail || "<span>Contents</span><span>Pages</span><span>Search</span><span>Saved</span>") + "</div>" +
+      '<div style="flex:1;display:grid;place-items:center;position:relative">' + inner + "</div>" + (panel || "") + "</div>";
+  }
+  function spread(dot) {
+    return '<div class="row" style="gap:0;position:relative"><div class="cpage" style="width:170px;height:240px"><p class="tt" style="left:12px;top:10px;font-size:13px">Living room</p><div class="ph sw4" style="left:12px;top:34px;width:146px;height:110px"></div><p class="tx" style="left:12px;top:152px">Linen sofa · ₹28,900</p>' + (dot || "") + '</div><div class="cpage" style="width:170px;height:240px"><div class="ph sw5" style="left:12px;top:24px;width:70px;height:100px"></div><div class="ph sw6" style="left:88px;top:24px;width:70px;height:100px"></div><p class="tx" style="left:12px;top:132px">Lamp · Rug</p></div></div>';
+  }
+  function productPanel(body) {
+    return '<div style="width:200px;background:#fff;border-left:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px">' + body + "</div>";
+  }
+
+  var flows = {
+    upload: { url: "/w/northwind", steps: [
+      { t: "Open the upload dialog", u: "Click Upload PDF in the studio.", b: "Nothing is sent yet.",
+        v: studio({ btn: '<span class="ui-btn p hot">+ Upload PDF</span>', main: pubCard("Autumn catalog 2026", '<span class="pill ok" style="height:20px">Live</span>') + pubCard("Weekly leaflet W46", '<span class="pill warn" style="height:20px">Scheduled</span>') }) },
+      { t: "Pick the file and options", u: "Drop the PDF. The name is filled from the file; choose what to detect automatically.", b: "Browser checks type and size before anything is uploaded.",
+        v: studio({ btn: '<span class="ui-btn p">+ Upload PDF</span>', main: pubCard("Autumn catalog 2026", "") }) + '<div class="ui-modal"><div><h4>Upload a PDF</h4><div style="border:2px dashed var(--line);border-radius:10px;padding:12px;text-align:center">📄 spring-2026.pdf · 48 pages · 11 MB</div><div class="field">Name<div>Spring 2026</div></div><div class="field">Folder<div>Catalogs 2026 / Spring ▾</div></div><b style="font-size:12.5px">Add hotspots automatically</b><div class="ui-row"><span class="ui-check"><i>✓</i>Links in the PDF</span><span class="ui-check"><i>✓</i>Web and email</span><span class="ui-check"><i>✓</i>Products from feed</span></div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn">Cancel</span><span class="ui-btn p hot">Upload</span></div></div></div>' },
+      { t: "Upload straight to storage", u: "Watch the progress bar.", b: "POST /api/v1/uploads/presign\n  → { uploadKey, uploadUrl (signed S3 PUT, 1 h) }\nPUT <uploadUrl>   ← the file goes browser → S3\n  progress from XHR upload events",
+        v: studio({ btn: '<span class="ui-btn p">+ Upload PDF</span>', main: "" }) + '<div class="ui-modal"><div><h4>Uploading spring-2026.pdf</h4><div class="ui-row" style="justify-content:space-between"><span>11 MB · straight to storage</span><span class="num">64%</span></div><div class="bar-prog"><i style="width:64%"></i></div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn hot">Continue</span></div></div></div>' },
+      { t: "Publication is created", u: "The dialog closes; a new card shows Converting.", b: "POST /workspaces/northwind/publications\n  { name, uploadKey, autoHotspots }\n• ranged GET: size + \"%PDF-\" signature\n• move uploads/… → pdfs/<pub>/<source>.pdf\n• INSERT publication, source, job pdf.process\n→ 201, then after(): POST <worker>/run",
+        v: studio({ btn: '<span class="ui-btn p">+ Upload PDF</span>', main: pubCard("Spring 2026", '<span class="pill warn" style="height:20px">Converting 0 / 48</span>', '<div class="bar-prog"><i style="width:2%"></i></div>', true) + pubCard("Autumn catalog 2026", '<span class="pill ok" style="height:20px">Live</span>') }) },
+      { t: "Pages convert in the background", u: "Keep working; progress updates live.", b: "Worker: claim job (FOR UPDATE SKIP LOCKED)\nmupdf: 48 PDF pages → 48 output pages\n2 threads: render → 4 WebP sizes → S3\n  + text, links, product matches\nUPDATE page + progress in one transaction\nStudio: GET /publications/:id every 2 s",
+        v: studio({ btn: '<span class="ui-btn p">+ Upload PDF</span>', main: pubCard("Spring 2026", '<span class="pill warn" style="height:20px">Converting 31 / 48</span>', '<div class="bar-prog"><i style="width:65%"></i></div><div class="ui-thumbs" style="grid-template-columns:repeat(8,1fr);gap:4px">' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return '<i class="' + sw[n] + '" style="display:block;height:34px;border-radius:2px;opacity:' + (n < 7 ? 1 : 0.25) + '"></i>'; }).join("") + "</div>", true) }) },
+      { t: "Ready to edit", u: "Open the editor. Detected hotspots are already there.", b: "Job completed → processing_status = ready\nresult: { pages: 48, hotspots: 37 }\n(links 9, web/email 6, products 22)",
+        v: studio({ btn: '<span class="ui-btn p">+ Upload PDF</span>', main: pubCard("Spring 2026", '<span class="pill gray" style="height:20px">Draft · 48 pages</span>', '<div class="ui-row"><span class="pill ok">37 hotspots found</span><span class="ui-sp"></span><span class="ui-btn p">Open editor</span></div>') }) }
+    ] },
+
+    edit: { url: "/w/northwind/p/spring-2026/edit", dark: true, steps: [
+      { t: "Choose the Product tool", u: "Click Product in the tool rail.", b: "Editor state lives in a Zustand store with undo history (zundo).",
+        v: editor({ name: "Product", hot: true }, editorPage(), '<b style="font:600 14px var(--display)">Page 4</b><span style="color:#9fb5a8">Select a hotspot or draw a new one.</span>', "All changes saved") },
+      { t: "Draw over the photo", u: "Drag a box over the sofa.", b: "Drawn in the browser. Stored as fractions of the page:\n{ x: 0.07, y: 0.13, w: 0.87, h: 0.46 }",
+        v: editor({ name: "Product" }, editorPage('<div class="drawbox hot" style="left:12px;top:40px;width:216px;height:160px"></div>'), '<b style="font:600 14px var(--display)">Drawing…</b>', "All changes saved") },
+      { t: "Pick the product", u: "Search the feed and pick one or more products.", b: "GET /workspaces/northwind/products?q=sofa\n  (case-insensitive search on title and SKU)",
+        v: editor({ name: "Product" }, editorPage('<div class="hs" style="left:12px;top:40px;width:216px;height:160px"></div>'), '<b style="font:600 14px var(--display)">Product hotspot</b><span class="ui-input">sofa</span><span class="ui-btn hot" style="justify-content:flex-start;height:auto;padding:6px 8px">SF-3300 · Linen sofa, three-seat</span><span class="ui-btn" style="justify-content:flex-start;height:auto;padding:6px 8px">SF-3310 · Linen sofa, two-seat</span>', "All changes saved") },
+      { t: "It saves by itself", u: "Set what a click does and the marker. Nothing to save.", b: "~1 s after the last change:\nPUT /publications/:id/pages/4/overlays\n  { overlays: { items: [ … ] }, version: 6 }",
+        v: editor({ name: "Select" }, editorPage('<div class="hs" style="left:12px;top:40px;width:216px;height:160px"><em>SF-3300</em></div>'), '<b style="font:600 14px var(--display)">Product hotspot</b><span class="chip-p" style="display:flex;gap:6px;align-items:center;background:#16201b;border:1px solid #26332c;border-radius:6px;padding:5px"><i class="sw4" style="width:22px;height:22px;border-radius:4px;display:block"></i>SF-3300</span><span style="color:#9fb5a8">When clicked</span><span class="ui-input">Show product ▾</span><span style="color:#9fb5a8">Marker</span><span class="ui-input hot">Pulsing dot ▾</span>', "Saving…") },
+      { t: "Saved, safely", u: "The status shows All changes saved. Readers still see the published version.", b: "UPDATE publication_pages SET overlays = …,\n  overlays_version = 7\n WHERE id = … AND overlays_version = 6\n+ product refs (page 4 → SF-3300), same transaction\nSomeone else saved first? → 409 with their hotspots;\nonly that page reloads.",
+        v: editor({ name: "Select" }, editorPage('<div class="hs" style="left:12px;top:40px;width:216px;height:160px"><em>SF-3300</em></div>'), '<b style="font:600 14px var(--display)">Product hotspot</b><span class="chip-p" style="display:flex;gap:6px;align-items:center;background:#16201b;border:1px solid #26332c;border-radius:6px;padding:5px"><i class="sw4" style="width:22px;height:22px;border-radius:4px;display:block"></i>SF-3300</span><span class="pill warn" style="align-self:flex-start">Unpublished changes</span><span class="ui-btn p">Publish changes</span>', "All changes saved") }
+    ] },
+
+    publish: { url: "/w/northwind/p/spring-2026", steps: [
+      { t: "Check the draft", u: "Preview on desktop, tablet and phone, then click Publish.", b: "Preview reads the draft (members only):\nGET /v/northwind/spring-2026/manifest?preview=1",
+        v: '<div class="ui-row"><b style="font:600 18px var(--display)">Spring 2026</b><span class="pill gray">Draft</span><span class="ui-sp"></span><span class="ui-btn">Preview</span><span class="ui-btn p hot">Publish</span></div><div class="ui-card"><div class="ui-row"><span>48 pages · 38 hotspots · contents: 6 entries</span></div><div class="ui-row"><span class="ui-btn">🖥 Desktop</span><span class="ui-btn">Tablet</span><span class="ui-btn">📱 Phone</span></div></div>' },
+      { t: "Choose how it goes live", u: "Live (listed) or Unlisted (link only), optional password, now or later.", b: "Nothing saved until confirmed.",
+        v: '<div class="ui-row"><b style="font:600 18px var(--display)">Spring 2026</b><span class="pill gray">Draft</span></div><div class="ui-modal"><div><h4>Publish Spring 2026</h4><div class="ui-row"><span class="ui-check"><i>✓</i>Live: listed on the archive, indexed</span></div><div class="ui-row"><span class="ui-check"><i class="off"></i>Unlisted: only people with the link</span></div><div class="field">Password (optional)<div style="color:var(--muted)">none</div></div><div class="field">When<div>Now ▾</div></div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn">Cancel</span><span class="ui-btn p hot">Publish</span></div></div></div>' },
+      { t: "It is live", u: "Copy the link or the embed code.", b: "PATCH /publications/:id { status: \"live\" }\n→ publishSnapshot(), one transaction:\n  INSERT publication_snapshots (v1, pages + hotspots\n    + contents + image URLs as jsonb)\n  published_snapshot_id = v1",
+        v: '<div class="ui-row"><b style="font:600 18px var(--display)">Spring 2026</b><span class="pill ok">Live · v1</span></div><div class="ui-card"><b>Public link</b><div class="ui-row"><span class="ui-input mono" style="flex:1">https://cataloger.example/v/northwind/spring-2026</span><span class="ui-btn">Copy</span></div><b>Embed</b><span class="ui-input mono">&lt;iframe src="…/spring-2026/embed" …&gt;</span></div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn hot">Continue editing</span></div>' },
+      { t: "Change something", u: "Edit a hotspot. Readers still see v1; the studio says there are unpublished changes.", b: "draft_version 9 ≠ published_draft_version 8\n→ \"Unpublished changes\" banner",
+        v: '<div class="ui-row"><b style="font:600 18px var(--display)">Spring 2026</b><span class="pill ok">Live · v1</span><span class="pill warn">Unpublished changes</span><span class="ui-sp"></span><span class="ui-btn p hot">Publish changes</span></div><div class="ui-card"><span>Page 4: product hotspot added · Page 9: link changed</span></div>' },
+      { t: "Versions", u: "Publish v2. Any older version can be restored into the draft.", b: "New snapshot v2; readers switch on their next load.\nRestore v1 → copies v1's hotspots into the draft\n(readers keep v2 until you publish again).",
+        v: '<div class="ui-row"><b style="font:600 18px var(--display)">Spring 2026</b><span class="pill ok">Live · v2</span></div><table class="mini-tbl"><tr><th>Version</th><th>Published</th><th>By</th><th></th></tr><tr><td>v2</td><td>Today 11:40</td><td>Asha</td><td style="color:var(--accent)">Current</td></tr><tr><td>v1</td><td>Today 10:12</td><td>Asha</td><td><span class="ui-btn">Restore to draft</span></td></tr></table><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn hot">Schedule…</span></div>' },
+      { t: "Schedule the end", u: "Set it to go back to draft when the season ends.", b: "unpublish_at = 2026-11-30T18:29Z\nCloud Scheduler → POST /tick (every 5 min)\n  → applyScheduledStatuses()",
+        v: '<div class="ui-row"><b style="font:600 18px var(--display)">Spring 2026</b><span class="pill ok">Live · v2</span><span class="pill warn">Back to draft 30 Nov, 23:59</span></div><div class="ui-card"><div class="field">Go live<div>— (already live)</div></div><div class="field">Back to draft<div>30 Nov 2026, 23:59 IST</div></div></div>' }
+    ] },
+
+    toc: { url: "/w/northwind/p/spring-2026/contents", steps: [
+      { t: "Start from the PDF", u: "Click Import from PDF bookmarks.", b: "—",
+        v: '<div class="ui-row"><b style="font:600 16px var(--display)">Contents</b><span class="ui-sp"></span><span class="ui-btn hot">Import from PDF bookmarks</span><span class="ui-btn">+ Add entry</span></div><div class="ui-card" style="align-items:center;color:var(--muted);padding:30px">No contents yet. Readers see a Contents button when there is at least one entry.</div>' },
+      { t: "Bookmarks become entries", u: "Review the imported entries.", b: "GET /publications/:id/outline\nmupdf: doc.loadOutline() for each source PDF\nPDF page → output page (spreads → left page)\nNot saved yet: shown for review.",
+        v: tocList([["Kitchen", 2, 0], ["Coffee corner", 3, 1], ["Dining", 6, 1], ["Living room", 8, 0]], false, '<span class="ui-btn hot">+ Add entry</span>') },
+      { t: "Adjust", u: "Add an entry, indent it, drag to reorder, then Save.", b: "All in the browser until saved.",
+        v: tocList([["Kitchen", 2, 0], ["Coffee corner", 3, 1], ["Dining", 6, 1], ["Living room", 8, 0], ["Lighting", 11, 1, true]], false, '<span class="ui-btn p hot">Save</span>') },
+      { t: "Saved", u: "Contents are part of the draft; publish to show them to readers.", b: "PATCH /publications/:id { toc: [ … ] }\nchecked: every page ≤ page count, levels 0–2",
+        v: tocList([["Kitchen", 2, 0], ["Coffee corner", 3, 1], ["Dining", 6, 1], ["Living room", 8, 0], ["Lighting", 11, 1]], true, '<span class="ui-btn hot">Open reader</span>') },
+      { t: "Readers jump to a section", u: "In the reader, open Contents and pick Living room.", b: "Manifest carries the contents.\nJump to page 8 → GET /v/…/pages?from=1&count=24\n(already loaded? no request)",
+        v: reader(spread(), '<span style="color:var(--accent);font-weight:700">Contents</span><span>Pages</span><span>Search</span>', '') .replace('<div style="flex:1;display:grid', '<div style="width:170px;background:#fff;border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px"><b>Contents</b><span>Kitchen <span style="float:right">2</span></span><span style="padding-left:12px">Coffee corner <span style="float:right">3</span></span><span class="hot" style="background:var(--accent-soft);color:var(--accent);padding:3px 4px;border-radius:5px">Living room <span style="float:right">8</span></span><span style="padding-left:12px">Lighting <span style="float:right">11</span></span></div><div style="flex:1;display:grid') },
+      { t: "Entries follow their pages", u: "Move or delete pages in the page manager: contents update by themselves.", b: "applyPageOrder() remaps toc entries in the same transaction;\nentries for deleted pages are removed.",
+        v: tocList([["Kitchen", 2, 0], ["Coffee corner", 3, 1], ["Dining", 5, 1, true], ["Living room", 7, 0, true], ["Lighting", 10, 1, true]], true, "") }
+    ] },
+
+    pages: { url: "/w/northwind/p/spring-2026/pages", steps: [
+      { t: "Select pages", u: "Ctrl/⌘-click pages 3 and 5 (Shift-click selects a range).", b: "Selection is local to the browser.",
+        v: pm([1, 2, 3, 4, 5, 6, 7, 8], [], "8 pages", '<span class="ui-btn">+ Add pages</span>', 3) },
+      { t: "Move them together", u: "Drag the selection before page 2.", b: "—",
+        v: pm([1, 2, 3, 4, 5, 6, 7, 8], [3, 5], "8 pages · 2 selected", '<span class="ui-btn hot">Drag before page 2</span>') },
+      { t: "New order saved", u: "Pages renumber; moved pages show where they were.", b: "POST /publications/:id/pages/reorder\n  { order: [page ids] }\none transaction:\n  renumber via negative numbers (unique index safe)\n  UPDATE … FROM (VALUES …) (set-based)\n  remap page jumps, contents, product refs",
+        v: pm([1, 3, 5, 2, 4, 6, 7, 8], [], "8 pages · saved", '<span class="ui-btn hot">+ Add pages</span>', 0, true) },
+      { t: "Insert pages from another PDF", u: "Add pages: pick a PDF, insert after page 4.", b: "Upload as usual, then job pdf.process (insert mode):\nnew pages are staged at −1,000,000…\nthen shifted into place atomically when ready",
+        v: pm([1, 3, 5, 2, 4, 6, 7, 8], [], "8 pages", "", 0, true) + '<div class="ui-modal"><div><h4>Add pages</h4><div style="border:2px dashed var(--line);border-radius:10px;padding:10px;text-align:center">📄 extra-offers.pdf · 2 pages</div><div class="field">Insert<div>After page 4 ▾</div></div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn p hot">Add pages</span></div></div></div>' },
+      { t: "Delete a page", u: "Select page 9 and delete; the dialog says what else changes.", b: "Same reorder call without that page id:\npage jumps to it removed (1), contents entry removed (0)",
+        v: pm([1, 3, 5, 2, 11, 12, 4, 6, 7, 8], [], "10 pages", "", 0, true, 7) + '<div class="ui-modal"><div><h4>Delete page 9?</h4><span>1 hotspot elsewhere jumps to this page; it will be removed.</span><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn">Cancel</span><span class="ui-btn p hot" style="background:#b42318;border-color:#b42318">Delete</span></div></div></div>' },
+      { t: "Done", u: "Undo is one click away until you leave the page.", b: "The published version is untouched until you publish.",
+        v: pm([1, 3, 5, 2, 11, 12, 4, 6, 8], [], "9 pages · saved", '<span class="ui-btn">Undo</span>', 0, true) }
+    ] },
+
+    feed: { url: "/w/northwind/products/feeds/new", steps: [
+      { t: "Add the feed", u: "Paste the shop's feed address (or upload a file).", b: "—",
+        v: '<b style="font:600 16px var(--display)">New product feed</b><div class="field">Feed address<div class="mono">https://shop.example/google-feed.xml</div></div><div class="field">Format<div>Detect automatically ▾</div></div><span class="ui-btn p hot" style="align-self:flex-start">Fetch columns</span>' },
+      { t: "Map the columns", u: "Check the suggested mapping and the schedule, then save.", b: "Server downloads a sample, detects CSV / TSV /\nGoogle Shopping XML, suggests a mapping by\ncolumn names (id → SKU, price → Price, …)",
+        v: '<b style="font:600 16px var(--display)">Map columns</b><table class="mini-tbl"><tr><th>Feed column</th><th>Field</th><th>Example</th></tr>' + [["id", "SKU", "KT-2041"], ["title", "Title", "Pour-over kettle"], ["price", "Price", "4999.00 INR"], ["sale_price", "Sale price", "4499.00 INR"], ["availability", "Stock", "in stock"], ["image_link", "Photo", "https://…/kt.jpg"]].map(function (r) { return "<tr><td class=\"mono\">" + r[0] + "</td><td>" + r[1] + " ✓</td><td style=\"color:var(--muted)\">" + r[2] + "</td></tr>"; }).join("") + '</table><div class="ui-row"><span class="field" style="flex:1">Sync<div>Every hour ▾</div></span><span class="ui-btn p hot">Save and sync</span></div>' },
+      { t: "First sync runs", u: "Progress shows while the worker reads the feed.", b: "POST /feeds/:id/sync → job feed.sync\nworker streams rows, validates each,\nupserts in batches:\n  INSERT … ON CONFLICT (feed_id, sku) DO UPDATE",
+        v: '<div class="ui-row"><b style="font:600 16px var(--display)">Main feed</b><span class="pill warn">Syncing</span></div><div class="ui-row" style="justify-content:space-between"><span>Rows read</span><span class="num">3,200 / 4,812</span></div><div class="bar-prog"><i style="width:66%"></i></div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn hot">Show result</span></div>' },
+      { t: "Result and log", u: "See what changed and any row errors.", b: "feed_sync_runs: { added 24, updated 318,\n  retired 3, errors 0, took 9.8 s }\nproducts missing from the feed → unavailable\n(not deleted: hotspots keep working)",
+        v: '<div class="ui-row"><b style="font:600 16px var(--display)">Main feed</b><span class="pill ok">Healthy</span><span style="color:var(--muted)">4,812 products</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">' + [["Added", "24"], ["Updated", "318"], ["Retired", "3"], ["Row errors", "0"]].map(function (k) { return '<div class="ui-card"><span style="color:var(--muted);font-size:11.5px">' + k[0] + '</span><b style="font:600 18px var(--display)" class="num">' + k[1] + "</b></div>"; }).join("") + '</div><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn hot">Open products</span></div>' },
+      { t: "Prices update everywhere", u: "The kettle's sale price changed; every catalog shows it at once.", b: "Readers ask for live data per page:\nPOST /v/products/resolve { skus }\nNo catalog needs to be published again.",
+        v: '<b style="font:600 16px var(--display)">Products</b><table class="mini-tbl"><tr><th>SKU</th><th>Title</th><th>Price</th><th>Stock</th><th>Used on</th></tr><tr class="chg"><td>KT-2041</td><td>Pour-over kettle</td><td class="num"><s style="color:var(--muted)">₹4,999</s> ₹4,499</td><td><span class="pill ok">In stock</span></td><td>Spring p.2</td></tr><tr><td>MG-1100</td><td>Mug set of four</td><td class="num">₹1,899</td><td><span class="pill warn">Low</span></td><td>Spring p.2</td></tr><tr><td>SF-3300</td><td>Linen sofa</td><td class="num">₹28,900</td><td><span class="pill ok">In stock</span></td><td>Spring p.4</td></tr></table><div class="ui-row"><span class="ui-sp"></span><span class="ui-btn hot">Next sync</span></div>' },
+      { t: "Keeps itself fresh", u: "Nothing to do: it syncs every hour.", b: "Cloud Scheduler → POST /tick every 5 min\n→ enqueueDueFeedSyncs(): feeds whose next run is due",
+        v: '<div class="ui-row"><b style="font:600 16px var(--display)">Main feed</b><span class="pill ok">Healthy</span></div><table class="mini-tbl"><tr><th>Run</th><th>Result</th><th>Took</th></tr><tr><td>11:00</td><td>+2 · 41 updated</td><td>8.9 s</td></tr><tr><td>10:00</td><td>+24 · 318 updated · −3</td><td>9.8 s</td></tr></table><span style="color:var(--muted)">Next sync at 12:00</span>' }
+    ] },
+
+    shop: { url: "/v/northwind/spring-2026?page=4", steps: [
+      { t: "The shopper taps a product", u: "Tap the pulsing dot on the sofa.", b: "Pages 1–24 already loaded with their hotspots:\nGET /v/northwind/spring-2026/pages?from=1&count=24\n(published chunk, cached for a day)",
+        v: reader(spread('<span class="dotp hot" style="left:85px;top:90px">+</span>')) },
+      { t: "Live price is fetched", u: "The product panel opens.", b: "POST /v/products/resolve { skus: [\"SF-3300\"] }\n→ price, sale price, stock, photos (now, from the feed)\nanalytics event queued: product SF-3300",
+        v: reader(spread(), null, productPanel('<i class="sw4" style="display:block;height:90px;border-radius:8px"></i><b>Linen sofa, three-seat</b><span class="num"><b>₹28,900</b> <s style="color:var(--muted)">₹32,500</s></span><span class="pill ok" style="align-self:flex-start">In stock</span><span class="ui-btn p hot" style="justify-content:center">Add to cart</span><span class="ui-btn" style="justify-content:center">♡ Save</span>')) },
+      { t: "Add to cart (shop's own code)", u: "Add to cart; the cart badge counts it.", b: "Workspace custom code, sandboxed iframe:\n  flipbook.on(\"cart\", sku => shop.add(sku))\n  flipbook.setCartCount(1)\n(no access to the page or its cookies)",
+        v: reader(spread(), '<span>Contents</span><span>Pages</span><span>Saved</span><span style="color:var(--accent);font-weight:700">Cart · 1</span>', productPanel('<i class="sw4" style="display:block;height:90px;border-radius:8px"></i><b>Linen sofa, three-seat</b><span class="num"><b>₹28,900</b></span><span class="pill ok" style="align-self:flex-start">Added to cart</span><span class="ui-btn hot" style="justify-content:center">View in shop ↗</span>')) + '<div class="ui-toast">Added to cart</div>' },
+      { t: "Or go to the shop", u: "View in shop opens the product page.", b: "Opens the product URL + UTM tags from settings\n(?utm_source=flipbook&utm_campaign=spring-2026)\nanalytics event: cta SF-3300",
+        v: reader('<div class="ui-card" style="width:300px"><span class="mono" style="color:var(--muted);font-size:11px">shop.example/sofa?utm_source=flipbook…</span><i class="sw4" style="display:block;height:110px;border-radius:8px"></i><b>Linen sofa, three-seat</b><span class="ui-btn p hot" style="align-self:flex-start">Buy now</span></div>') },
+      { t: "The brand sees it", u: "In the studio, Analytics counts the click.", b: "Reader sends batches (≤ 50 events, every 5 s,\nsendBeacon on tab hide) → POST /v/events\nGA4 (if set): flipbook_product_view, flipbook_shop_click",
+        v: '<b style="font:600 16px var(--display)">Analytics · Spring 2026</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + [["Product views", "2,315"], ["To shop", "969"], ["Top product", "Linen sofa"]].map(function (k) { return '<div class="ui-card"><span style="color:var(--muted);font-size:11.5px">' + k[0] + '</span><b style="font:600 18px var(--display)" class="num">' + k[1] + "</b></div>"; }).join("") + '</div><table class="mini-tbl"><tr><th>Product</th><th>Views</th><th>To shop</th></tr><tr class="chg"><td>Linen sofa</td><td class="num">613</td><td class="num">241</td></tr><tr><td>Pour-over kettle</td><td class="num">488</td><td class="num">190</td></tr></table>' }
+    ] }
+  };
+
+  function tocList(rows, saved, action) {
+    return '<div class="ui-row"><b style="font:600 16px var(--display)">Contents</b>' + (saved ? '<span class="pill ok">Saved</span>' : '<span class="pill warn">Not saved</span>') + '<span class="ui-sp"></span>' + action + "</div>" +
+      '<div class="ui-card" style="gap:0;padding:4px 0">' + rows.map(function (r) {
+        return '<div class="ui-row' + (r[3] ? " chg" : "") + '" style="padding:7px 12px;border-bottom:1px solid #edf1ee"><span style="color:#b9c6bd">⋮⋮</span><span style="padding-left:' + r[2] * 22 + 'px;flex:1">' + r[0] + '</span><span style="color:var(--muted)">page</span><span class="ui-input num" style="width:46px;text-align:center;padding:3px">' + r[1] + '</span><span style="color:var(--muted)">⇤ ⇥</span></div>';
+      }).join("") + "</div>";
+  }
+  function pm(order, sel, label, action, hotPage, showWas, delPage) {
+    var cells = order.map(function (orig, i) {
+      var n = i + 1, s = sel.indexOf(orig) >= 0 || n === delPage;
+      var html = thumb(n, s, showWas && orig !== n ? "(was " + orig + ")" : "", orig);
+      return orig === hotPage ? html.replace('class="ui-thumb', 'class="hot ui-thumb') : html;
+    }).join("");
+    return '<div class="ui-row"><b style="font:600 16px var(--display)">Pages</b><span style="color:var(--muted)">' + label + '</span><span class="ui-sp"></span>' + action + '</div><div class="ui-thumbs" style="grid-template-columns:repeat(5,1fr)">' + cells + "</div>";
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll(".wt[data-flow]")).forEach(function (root) {
+    var key = root.getAttribute("data-flow"), flow = flows[key], i = 0, timer = null;
+    var ctl = document.querySelector('[data-ctl="' + key + '"]');
+    root.innerHTML =
+      '<div class="win wt-stage' + (flow.dark ? " dark-ed" : "") + '"><div class="win-top"><i></i><i></i><i></i><span>' + flow.url + '</span></div><div class="win-body' + (flow.dark ? " ui-dark" : "") + '"><div class="wt-view"></div></div></div>' +
+      '<div class="wt-side"><ol class="wt-steps">' + flow.steps.map(function (s, n) { return '<li data-i="' + n + '"><b class="n">' + (n + 1) + "</b><span>" + s.t + "</span></li>"; }).join("") + '</ol><div class="wt-behind"></div></div>';
+    ctl.innerHTML = '<button class="btn" type="button" data-a="prev">← Back</button><span class="count num"></span><button class="btn primary" type="button" data-a="next">Next →</button><button class="btn" type="button" data-a="play">▶ Play</button>';
+    var view = root.querySelector(".wt-view"), items = Array.prototype.slice.call(root.querySelectorAll(".wt-steps li"));
+    var behind = root.querySelector(".wt-behind"), count = ctl.querySelector(".count"), play = ctl.querySelector('[data-a="play"]');
+    function draw() {
+      var s = flow.steps[i];
+      view.innerHTML = s.v;
+      view.style.animation = "none"; void view.offsetWidth; view.style.animation = "";
+      items.forEach(function (li, n) { li.classList.toggle("done", n < i); li.classList.toggle("now", n === i); });
+      behind.innerHTML = '<span class="lbl u">User</span><p>' + s.u + '</p><span class="lbl">Behind the scenes</span><div></div>';
+      behind.querySelector("div").textContent = s.b;
+      count.textContent = (i + 1) + " / " + flow.steps.length;
+      ctl.querySelector('[data-a="prev"]').disabled = i === 0;
+      ctl.querySelector('[data-a="next"]').disabled = i === flow.steps.length - 1;
+      var hot = view.querySelector(".hot");
+      if (hot && i < flow.steps.length - 1) hot.addEventListener("click", function () { go(i + 1); });
+    }
+    function go(n) { i = Math.max(0, Math.min(flow.steps.length - 1, n)); draw(); if (i === flow.steps.length - 1) stop(); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; play.textContent = "▶ Play"; } }
+    ctl.querySelector('[data-a="prev"]').onclick = function () { stop(); go(i - 1); };
+    ctl.querySelector('[data-a="next"]').onclick = function () { stop(); go(i + 1); };
+    play.onclick = function () {
+      if (timer) return stop();
+      if (i === flow.steps.length - 1) go(0);
+      play.textContent = "❚❚ Pause";
+      timer = setInterval(function () { go(i + 1); }, 2600);
+    };
+    items.forEach(function (li) { li.onclick = function () { stop(); go(Number(li.getAttribute("data-i"))); }; });
+    draw();
+  });
+
+  // ---- analytics mini chart ----
+  var v = [620, 710, 680, 750, 820, 900, 2100, 1650, 1320, 1180, 1090, 1150, 1240, 1310], max = 2200, out = "";
+  v.forEach(function (n, i) {
+    var h = n / max * 100, x = 10 + i * 29, peak = n === 2100;
+    out += "<rect x=\"" + x + "\" y=\"" + (110 - h) + "\" width=\"22\" height=\"" + h + "\" rx=\"3\" fill=\"" + (peak ? "#15803d" : "#b9dcc5") + "\"><title>Day " + (i + 1) + ": " + n + " views</title></rect>";
+  });
+  $("an-chart").innerHTML = out;
+})();
+</script>
+</body>
+</html>

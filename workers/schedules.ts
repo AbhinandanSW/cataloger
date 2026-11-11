@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
 import { db, schema } from "@/db/client";
+import { planOf, usageOf, workspacePlanById } from "@/server/_lib/plan";
 import { publishSnapshot } from "@/server/_lib/publications";
 
 const p = schema.publications;
@@ -18,6 +19,13 @@ export async function applyScheduledStatuses(): Promise<void> {
     .from(p)
     .where(and(isNotNull(p.publishAt), lte(p.publishAt, now), ne(p.status, "live"), eq(p.processingStatus, "ready")));
   for (const pub of dueLive) {
+    // The plan's live limit applies to scheduled publishing too: wait until there is room.
+    const ws = await workspacePlanById(pub.workspaceId);
+    const max = planOf(ws).limits.livePublications;
+    if (pub.status !== "unlisted" && max != null && (await usageOf(ws.id, "livePublications")) >= max) {
+      console.log(`[schedule] ${pub.id} waits: the plan's ${max} live publications are in use`);
+      continue;
+    }
     if (!pub.publishedSnapshotId) await publishSnapshot(pub, pub.createdBy);
     await db.update(p).set({ status: "live", publishAt: null, archivedAt: null }).where(eq(p.id, pub.id));
     console.log(`[schedule] ${pub.id} is now live`);

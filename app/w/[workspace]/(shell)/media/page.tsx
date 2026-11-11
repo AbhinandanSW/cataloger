@@ -47,6 +47,7 @@ function Media() {
     <div className={styles.page}>
       <title>Media library</title>
       <PageHeader
+        crumbs={workspace.data?.workspace.name}
         title="Media library"
         description="Images and videos for image, slideshow and video hotspots. Drop files anywhere below to add them."
       />

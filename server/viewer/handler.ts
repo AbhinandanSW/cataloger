@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db, query, schema } from "@/db/client";
 import type { TocEntry } from "@/types/overlay";
+import { hasFeature } from "../_lib/plan";
 import {
   resolveProductsBody,
   unlockBody,
@@ -87,6 +88,14 @@ const snapshotChunk = async (snapshotId: string, from: number, count: number) =>
     )
   ).map((r) => (typeof r.page === "string" ? (JSON.parse(r.page) as ViewerPage) : r.page));
 
+/** Viewer settings without the parts the workspace's plan no longer includes. */
+function readerSettings(workspace: Parameters<typeof hasFeature>[0], settings: ViewerManifest["settings"]): ViewerManifest["settings"] {
+  const out = { ...settings };
+  if (!hasFeature(workspace, "customCode")) delete out.codeInjection;
+  if (!hasFeature(workspace, "googleAnalytics")) delete out.googleAnalyticsId;
+  return out;
+}
+
 /**
  * GET /v/:ws/:slug/manifest — Everything except the page contents: publication, settings,
  * table of contents, and each page's size + thumbnail. Pages come from /pages in chunks.
@@ -121,7 +130,7 @@ export async function manifest({ req, params, query, user }: HandlerContext): Pr
     version,
     pages,
     toc,
-    settings: { ...workspace.settings, ...pub.settings },
+    settings: readerSettings(workspace, { ...workspace.settings, ...pub.settings }),
   };
   return json(body, {
     headers: { "Cache-Control": version != null && !member && !pub.passwordHash ? "public, max-age=60" : "private, no-store" },

@@ -3,6 +3,7 @@ import { db, schema } from "@/db/client";
 import { inviteMemberBody, updateMemberBody, type MemberResponse } from "@/types/api";
 import { requireWorkspaceRole } from "../_lib/auth";
 import { HttpError, conflict, created, forbidden, json, noContent, notFound, parseBody } from "../_lib/http";
+import { requireRoom } from "../_lib/plan";
 import type { AuthedContext } from "../_lib/router";
 
 const m = schema.workspaceMembers;
@@ -48,6 +49,7 @@ export async function invite({ req, user, params }: AuthedContext): Promise<Resp
   const [invitee] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, body.email));
   if (!invitee) throw new HttpError(404, "user_not_found", "No account uses this email. Ask them to sign up first.");
   if (await findMember(workspace.id, invitee.id)) throw conflict("This person is already a member");
+  await requireRoom(workspace, "members");
 
   await db.insert(m).values({ workspaceId: workspace.id, userId: invitee.id, role: body.role });
   return created((await loadMembers(workspace.id, invitee.id))[0]);
