@@ -26,6 +26,7 @@ const DEFAULT_ACCENT = "#15803d";
 export const RAIL_ICONS: Record<SidebarItemKey, string> = {
   contents: "M4 6h16M4 12h10M4 18h13M8 6v0",
   pages: "M3 3h7v9H3zM14 3h7v9h-7zM3 15h7v6H3zM14 15h7v6h-7z",
+  products: "M20 12l-8 8-9-9V3h8zM7.5 7.5h.01",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4",
   saved: "M12 21s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.5-7 10-7 10z",
   share: "M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",

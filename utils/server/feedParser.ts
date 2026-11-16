@@ -189,7 +189,8 @@ export function mapRow(row: Record<string, string>, mapping: FeedFieldMapping): 
     url: url && /^https?:\/\//i.test(url) ? url : null,
     images: (get("images") ?? "")
       .split(/[|,\s]+/)
-      .filter((u) => /^https?:\/\//i.test(u))
+      // Absolute links, or this site's own files (e.g. /api/v1/files/… from the media library).
+      .filter((u) => /^https?:\/\//i.test(u) || /^\/[^/]/.test(u))
       .slice(0, 6),
     availability: get("availability"),
     gtin: get("gtin"),

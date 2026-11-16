@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { atomic, closeDb, DATABASE_URL, db, DB_LABEL, schema } from "./client";
 import { runMigrations } from "./migrate";
 import { hashPassword } from "@/utils/server/password";
+import { defaultPlan } from "@/server/_lib/plan";
 
 /**
  * Local demo data: `npm run db:seed`. Safe to re-run (skips if the demo user exists).
@@ -36,6 +37,8 @@ async function main() {
       name: "Northwind Home",
       slug: "northwind",
       ownerId: userId,
+      // The demo shows everything: DEFAULT_PLAN when set (npm run demo uses agency), else Commerce.
+      plan: process.env.DEFAULT_PLAN ? defaultPlan() : "commerce",
       settings: { currency: "EUR", language: "en" },
     }),
     db.insert(schema.workspaceMembers).values({ workspaceId: wsId, userId, role: "owner" }),

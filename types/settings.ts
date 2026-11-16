@@ -7,26 +7,28 @@ import { z } from "zod";
  * and the "Edit as JSON" box in Settings > Viewer.
  */
 
-export const SIDEBAR_ITEMS = ["contents", "pages", "search", "saved", "share", "cart"] as const;
+export const SIDEBAR_ITEMS = ["contents", "pages", "products", "search", "saved", "share", "cart"] as const;
 export type SidebarItemKey = (typeof SIDEBAR_ITEMS)[number];
 
 export const SIDEBAR_LABELS: Record<SidebarItemKey, { label: string; help: string }> = {
   contents: { label: "Contents", help: "Table of contents (shown when the publication has one)" },
   pages: { label: "Pages", help: "Thumbnails of every page" },
+  products: { label: "Products", help: "Every product with a hotspot on the pages on screen" },
   search: { label: "Search", help: "Find words across the catalog" },
   saved: { label: "Saved", help: "Products the reader saved with ♡" },
   share: { label: "Share", help: "Copy the link or use the phone's share sheet" },
-  cart: { label: "Cart", help: "Cart button for your custom code (setCartCount / on('cart'))" },
+  cart: { label: "Cart", help: "Built-in cart (add to cart, quantities, total); your custom code can take it over" },
 };
 
-/** Default rail: everything except the cart, which needs custom code to be useful. */
+/** Default rail: every item. */
 export const DEFAULT_SIDEBAR: { key: SidebarItemKey; enabled: boolean }[] = [
   { key: "contents", enabled: true },
   { key: "pages", enabled: true },
+  { key: "products", enabled: true },
   { key: "search", enabled: true },
   { key: "saved", enabled: true },
   { key: "share", enabled: true },
-  { key: "cart", enabled: false },
+  { key: "cart", enabled: true },
 ];
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #15803d");
@@ -71,8 +73,14 @@ export type PublicationSettings = ViewerSettings;
 export function resolveSidebar(settings: ViewerSettings): SidebarItemKey[] {
   const items = settings.sidebar ?? DEFAULT_SIDEBAR;
   const keys = items.filter((i) => i.enabled).map((i) => i.key);
-  // "contents" came later: sidebars saved before it existed get it first.
-  return items.some((i) => i.key === "contents") ? keys : ["contents", ...keys];
+  // Items added later appear in sidebars saved before they existed: contents first,
+  // products after pages. (A saved sidebar keeps its own choice for the cart.)
+  if (!items.some((i) => i.key === "contents")) keys.unshift("contents");
+  if (!items.some((i) => i.key === "products")) {
+    const at = keys.indexOf("pages");
+    keys.splice(at >= 0 ? at + 1 : keys.length, 0, "products");
+  }
+  return keys;
 }
 
 /** Paths in object storage for each rendered page size. */

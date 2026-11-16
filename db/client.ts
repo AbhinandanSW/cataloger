@@ -91,8 +91,8 @@ function lockEmbeddedDb(): () => void {
     const owner = Number(readFileSync(lockFile, "utf8").trim());
     if (owner && owner !== process.pid && isAlive(owner)) {
       throw new Error(
-        `The local database (${PGLITE_DIR}) is open in another process (pid ${owner}), probably another \`npm run dev\`. ` +
-          `Stop that process first; two processes using it at once corrupt it.`,
+        `The local database (${PGLITE_DIR}) is open in another process (pid ${owner}), probably another \`npm run dev\` or \`npm run demo\` ` +
+          `(check other terminal windows). Stop it first (Ctrl+C there); two programs using it at once corrupt it.`,
       );
     }
   }

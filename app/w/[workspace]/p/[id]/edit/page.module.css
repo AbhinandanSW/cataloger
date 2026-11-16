@@ -904,3 +904,12 @@
   opacity: 0.92;
   pointer-events: none;
 }
+
+.checkHint {
+  display: block;
+  flex-basis: 100%;
+  margin: 2px 0 0 22px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}

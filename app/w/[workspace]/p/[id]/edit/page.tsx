@@ -888,10 +888,19 @@ function HotspotForm({ page, hotspot, pageCount }: { page: number; hotspot: Hots
           value={a.open}
           onChange={(open) => set({ open })}
           options={[
-            { value: "overlay", label: "Show product details" },
-            { value: "shop", label: "Go straight to the shop" },
+            { value: "overlay", label: "Side panel", description: "Product details beside the pages" },
+            { value: "modal", label: "Full-page view", description: "Large product view over the catalog" },
+            { value: "shop", label: "Shop page in a new tab", description: "Opens the product's link" },
           ]}
         />
+      )}
+      {a.type === "product" && (
+        <label className={styles.check}>
+          <input type="checkbox" checked={!!a.quickAdd} onChange={(e) => set({ quickAdd: e.target.checked })} /> Quick add-to-cart button
+          <small className={styles.checkHint}>
+            Shows “+ Add to cart” on the hotspot{a.skus.length > 1 ? " (adds the first product)" : ""}. Readers add it without opening the product.
+          </small>
+        </label>
       )}
 
       {a.type === "image" && <ImageFields action={a} onChange={set} />}

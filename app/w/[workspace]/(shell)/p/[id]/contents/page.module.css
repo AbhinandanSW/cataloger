@@ -173,3 +173,23 @@
     padding: 16px;
   }
 }
+
+.publishNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #f3d9a4;
+  border-radius: var(--radius-sm);
+  background: #fff8ea;
+  color: #6b4a10;
+  font-size: 13px;
+}
+
+.ok {
+  margin: 0;
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 600;
+}

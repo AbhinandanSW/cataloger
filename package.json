@@ -14,7 +14,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env db/seed.ts",
-    "worker:http": "tsx --env-file-if-exists=.env --env-file=workers/worker.env workers/server.ts"
+    "worker:http": "tsx --env-file-if-exists=.env --env-file=workers/worker.env workers/server.ts",
+    "demo": "node scripts/demo.mjs",
+    "demo:data": "tsx scripts/demo-data.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
