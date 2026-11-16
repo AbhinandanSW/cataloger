@@ -14,7 +14,7 @@ import {
   type ViewerPageMeta,
   type ViewerPagesChunk,
 } from "@/types/api";
-import { fileUrl } from "@/utils/server/storage";
+import { fileUrl } from "@/server/services/storage";
 import type { Publication } from "@/types/models";
 import { isPublicStatus } from "@/types/enums";
 import { getWorkspaceRole } from "../_lib/auth";
@@ -23,7 +23,7 @@ import { draftViewerPages } from "../_lib/publications";
 import type { HandlerContext } from "../_lib/router";
 import { assetIdsIn, viewerAssets } from "../assets/handler";
 import { checkUnlockRate, isUnlocked, passwordRequired, unlockCookie } from "../_lib/viewerAccess";
-import { verifyPassword } from "@/utils/server/password";
+import { verifyPassword } from "@/server/services/password";
 
 const isPublic = (p: Publication) => isPublicStatus(p.status) && !!p.publishedSnapshotId;
 

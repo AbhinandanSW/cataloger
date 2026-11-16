@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { absoluteUrl, appUrl, describe, loadPublicCatalog } from "@/utils/server/seo";
+import { absoluteUrl, appUrl, describe, loadPublicCatalog } from "@/server/services/seo";
 import { ViewerClient } from "./ViewerClient";
 import styles from "./page.module.css";
 

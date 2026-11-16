@@ -2,7 +2,7 @@ import { presignUploadBody, type PresignResponse } from "@/types/api";
 import { maxUploadBytes, type UploadContentType } from "@/types/enums";
 import { API_BASE } from "@/utils/apiClient";
 import { formatBytes } from "@/utils/format";
-import { FileTooLargeError, deleteFile, fileProbe, getJson, putJson, putStream, remote, signedPutUrl, storageMaxFileMb } from "@/utils/server/storage";
+import { FileTooLargeError, deleteFile, fileProbe, getJson, putJson, putStream, remote, signedPutUrl, storageMaxFileMb } from "@/server/services/storage";
 import { HttpError, badRequest, conflict, created, json, parseBody } from "../_lib/http";
 import type { AuthedContext } from "../_lib/router";
 

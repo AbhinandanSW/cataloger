@@ -16,10 +16,10 @@ import {
 import { isPublicStatus } from "@/types/enums";
 import { EMPTY_OVERLAYS } from "@/types/overlay";
 import type { PageImageKeys } from "@/types/settings";
-import { hashPassword } from "@/utils/server/password";
-import { pageRefStatements } from "@/utils/server/productRefs";
-import { enqueueJob } from "@/utils/server/jobs";
-import { copyFile, deletePrefix, moveFile } from "@/utils/server/storage";
+import { hashPassword } from "@/server/services/password";
+import { pageRefStatements } from "@/server/services/productRefs";
+import { enqueueJob } from "@/server/services/jobs";
+import { copyFile, deletePrefix, moveFile } from "@/server/services/storage";
 import { uniqueSlug } from "@/utils/slug";
 import { actingUserId } from "../_lib/apiKeys";
 import { requireWorkspaceRole } from "../_lib/auth";

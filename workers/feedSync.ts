@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db/client";
-import { enqueueJob } from "@/utils/server/jobs";
-import { detectType, mapRow, parseFeed, readFeedSource, type MappedProduct } from "@/utils/server/feedParser";
+import { enqueueJob } from "@/server/services/jobs";
+import { detectType, mapRow, parseFeed, readFeedSource, type MappedProduct } from "@/server/services/feedParser";
 import type { ClaimedJob } from "./queue";
 
 const p = schema.products;

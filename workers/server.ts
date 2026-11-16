@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { closeDb, DATABASE_URL, DB_LABEL } from "@/db/client";
 import { describeDbError } from "@/db/diagnose";
 import { runMigrations } from "@/db/migrate";
-import { STORAGE_LABEL } from "@/utils/server/storage";
+import { STORAGE_LABEL } from "@/server/services/storage";
 import { recoverStaleJobs } from "./queue";
 import { drain, runSchedules } from "./runner";
 

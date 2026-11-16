@@ -5,7 +5,7 @@ import type { WorkspaceRole } from "@/types/enums";
 import type { PageImages, PublicationDetail, PublicationSummary, ViewerPage } from "@/types/api";
 import type { PageImageKeys } from "@/types/settings";
 import type { TocEntry } from "@/types/overlay";
-import { fileUrl } from "@/utils/server/storage";
+import { fileUrl } from "@/server/services/storage";
 import { apiKeyAccess, isApiKeyUser } from "./apiKeys";
 import { checkRole } from "./auth";
 import { HttpError } from "./http";

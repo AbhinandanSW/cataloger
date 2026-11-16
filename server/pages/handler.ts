@@ -3,10 +3,10 @@ import { z } from "zod";
 import { db, schema } from "@/db/client";
 import { detectHotspotsBody, importOverlaysBody, reorderPagesBody, saveOverlaysBody, type EditorPage, type JobResponse } from "@/types/api";
 import type { PageOverlays, TocEntry } from "@/types/overlay";
-import { applyPageOrder } from "@/utils/server/pageOrder";
-import { getFile } from "@/utils/server/storage";
-import { enqueueJob } from "@/utils/server/jobs";
-import { replacePageRefs } from "@/utils/server/productRefs";
+import { applyPageOrder } from "@/server/services/pageOrder";
+import { getFile } from "@/server/services/storage";
+import { enqueueJob } from "@/server/services/jobs";
+import { replacePageRefs } from "@/server/services/productRefs";
 import { badRequest, conflict, json, notFound, parseBody, parseParams } from "../_lib/http";
 import { imageUrls, loadDraftPages, requirePublication } from "../_lib/publications";
 

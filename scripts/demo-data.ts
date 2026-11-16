@@ -13,8 +13,8 @@ import { and, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { closeDb, db, schema } from "@/db/client";
 import { publishSnapshot } from "@/server/_lib/publications";
-import { enqueueJob } from "@/utils/server/jobs";
-import { fileUrl, putFile } from "@/utils/server/storage";
+import { enqueueJob } from "@/server/services/jobs";
+import { fileUrl, putFile } from "@/server/services/storage";
 import { drainJobs } from "@/workers/handlers";
 
 const WORKSPACE = "northwind";

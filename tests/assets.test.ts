@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import type { AssetItem, EditorPage, PresignResponse, PublicationSummary, ViewerPagesChunk, WorkspaceResponse } from "@/types/api";
-import { getFile } from "@/utils/server/storage";
+import { getFile } from "@/server/services/storage";
 import { drainJobs } from "@/workers/handlers";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";

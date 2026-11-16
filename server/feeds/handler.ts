@@ -1,9 +1,9 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { createFeedBody, previewFeedBody, updateFeedBody, type FeedPreview } from "@/types/api";
-import { detectType, parseFeed, readFeedSource, REQUIRED_FIELDS, suggestMapping } from "@/utils/server/feedParser";
-import { enqueueJob } from "@/utils/server/jobs";
-import { deletePrefix, moveFile } from "@/utils/server/storage";
+import { detectType, parseFeed, readFeedSource, REQUIRED_FIELDS, suggestMapping } from "@/server/services/feedParser";
+import { enqueueJob } from "@/server/services/jobs";
+import { deletePrefix, moveFile } from "@/server/services/storage";
 import { requireWorkspaceRole } from "../_lib/auth";
 import { requireFeed, toFeedSummaries, toRunSummary } from "../_lib/feeds";
 import { HttpError, badRequest, created, json, noContent, parseBody } from "../_lib/http";

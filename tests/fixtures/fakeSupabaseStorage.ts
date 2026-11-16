@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 /**
  * A tiny in-memory Supabase Storage API (the endpoints the app uses), for testing
- * utils/server/supabaseStorage.ts. Requires the secret key except on signed links.
+ * server/services/supabaseStorage.ts. Requires the secret key except on signed links.
  */
 export async function startFakeSupabase(secretKey: string) {
   const buckets = new Map<string, { public: boolean }>();

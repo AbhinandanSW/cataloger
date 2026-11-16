@@ -4,7 +4,7 @@ import type { PageImageSize, PageSplit } from "@/types/enums";
 import type { Hotspot } from "@/types/overlay";
 import type { PageImageKeys } from "@/types/settings";
 import { PAGE_IMAGE_SIZES } from "../types/enums.ts";
-import { putFile } from "../utils/server/storage.ts";
+import { putFile } from "../server/services/storage.ts";
 import { detectPage, type FoundLink, type PageInput, type ProductIndex, type Rect } from "./hotspotDetect.ts";
 
 /**

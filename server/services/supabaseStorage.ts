@@ -1,7 +1,7 @@
 /**
  * Supabase Storage through its own API: needs only the project URL and the secret key
  * (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY). Creates the bucket (public) on first use.
- * Same methods as S3Store, so utils/server/storage.ts can use either. SERVER ONLY.
+ * Same methods as S3Store, so server/services/storage.ts can use either. SERVER ONLY.
  * Loaded by Node directly in PDF worker threads: no parameter properties, relative imports only.
  */
 

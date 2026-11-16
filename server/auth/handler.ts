@@ -16,9 +16,9 @@ import {
   type TwoStepSetup,
   type TwoStepStatus,
 } from "@/types/api";
-import { sendMail } from "@/utils/server/mail";
-import { hashPassword, hashToken, newSessionToken, verifyPassword } from "@/utils/server/password";
-import { matchTotp, newRecoveryCodes, newTotpSecret, normalizeRecoveryCode, otpauthUrl } from "@/utils/server/totp";
+import { sendMail } from "@/server/services/mail";
+import { hashPassword, hashToken, newSessionToken, verifyPassword } from "@/server/services/password";
+import { matchTotp, newRecoveryCodes, newTotpSecret, normalizeRecoveryCode, otpauthUrl } from "@/server/services/totp";
 import { clearSessionCookie, createSession, currentSessionHash, destroySession, listUserWorkspaces } from "../_lib/auth";
 import { HttpError, conflict, json, parseBody } from "../_lib/http";
 import type { AuthedContext, HandlerContext } from "../_lib/router";

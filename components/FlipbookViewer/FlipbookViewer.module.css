@@ -377,7 +377,7 @@
   padding: 3px 8px;
   border-radius: 4px;
   background: #fff;
- color: var(--r-ink);
+  color: var(--r-ink);
   font: 600 11px var(--font-body);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -516,7 +516,7 @@
   flex: none;
   width: 320px;
   background: #fff;
- color: var(--r-ink);
+  color: var(--r-ink);
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--r-line);
@@ -532,7 +532,7 @@
 }
 
 .productHead .iconBtn {
- color: var(--r-ink);
+  color: var(--r-ink);
   border-color: #dde2e7;
 }
 
@@ -624,7 +624,7 @@
   border: 1px solid #cfd6dd;
   border-radius: 6px;
   background: #fff;
- color: var(--r-ink);
+  color: var(--r-ink);
   font: 500 13px var(--font-body);
   cursor: pointer;
 }

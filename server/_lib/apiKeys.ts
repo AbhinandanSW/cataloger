@@ -3,7 +3,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import type { WorkspaceRole } from "@/types/enums";
 import type { PublicUser } from "@/types/models";
-import { hashToken } from "@/utils/server/password";
+import { hashToken } from "@/server/services/password";
 import { planOf } from "./plan";
 import { HttpError } from "./http";
 

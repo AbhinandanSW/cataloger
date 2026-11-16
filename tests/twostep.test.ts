@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoginTwoStepRequired, TwoStepSetup, TwoStepStatus } from "@/types/api";
-import { base32Decode, base32Encode, currentStep, matchTotp, totpAt } from "@/utils/server/totp";
+import { base32Decode, base32Encode, currentStep, matchTotp, totpAt } from "@/server/services/totp";
 import { TestClient } from "./apiClient";
 
 describe("TOTP", () => {

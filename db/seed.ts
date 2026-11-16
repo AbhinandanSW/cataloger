@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { atomic, closeDb, DATABASE_URL, db, DB_LABEL, schema } from "./client";
 import { runMigrations } from "./migrate";
-import { hashPassword } from "@/utils/server/password";
+import { hashPassword } from "@/server/services/password";
 import { defaultPlan } from "@/server/_lib/plan";
 
 /**
