@@ -95,3 +95,14 @@ export async function listIndexableCatalogs() {
     .orderBy(asc(w.slug), asc(p.slug))
     .limit(50_000);
 }
+
+/** The catalog behind a short link /c/<alias>, if it exists (any status; the reader checks access). */
+export async function resolveAlias(alias: string): Promise<{ workspace: string; slug: string } | null> {
+  if (!/^[a-z0-9-]{3,60}$/.test(alias)) return null;
+  const [row] = await db
+    .select({ workspace: schema.workspaces.slug, slug: schema.publications.slug })
+    .from(schema.publications)
+    .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.publications.workspaceId))
+    .where(eq(schema.publications.alias, alias));
+  return row ?? null;
+}

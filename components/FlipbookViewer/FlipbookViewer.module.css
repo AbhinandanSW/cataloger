@@ -1847,3 +1847,102 @@ button.cta:disabled {
     gap: 16px 10px;
   }
 }
+
+/* ---- checkout (cart panel) ---- */
+
+.checkoutForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkoutForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.checkoutForm label small {
+  font-weight: 400;
+  color: var(--r-muted);
+}
+
+.checkoutForm input,
+.checkoutForm textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--r-line);
+  border-radius: 6px;
+  background: var(--r-panel);
+  color: var(--r-ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.checkoutForm input:focus-visible,
+.checkoutForm textarea:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+.checkoutForm .codeInput {
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkoutSummary {
+  margin: 0;
+  color: var(--r-muted);
+}
+
+.formError {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fdecec;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.doneMark {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--r-accent);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.orderNumber {
+  margin: 0;
+  color: var(--r-muted);
+}
+
+.orderNumber span {
+  font: 600 18px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--r-ink);
+  letter-spacing: 0.04em;
+}
+
+.testCode {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed #c9a14a;
+  border-radius: 6px;
+  background: #fff8ea;
+  color: #6b4a10;
+  font-size: 12.5px;
+}
+
+.testCode b {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.1em;
+}

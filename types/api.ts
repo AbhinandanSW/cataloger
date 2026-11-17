@@ -572,7 +572,13 @@ export const checkoutCodeBody = z.object({
   publicationId: z.string().min(1),
   email: emailField,
 });
-export type CheckoutCodeResponse = { codeId: string; email: string; expiresInMinutes: number };
+export type CheckoutCodeResponse = {
+  codeId: string;
+  email: string;
+  expiresInMinutes: number;
+  /** Only in local and demo setups: the fixed code to use (see CHECKOUT_TEST_CODE). */
+  testCode?: string;
+};
 
 /** POST /v/checkout/verify: the code from the email -> a checkout token. */
 export const checkoutVerifyBody = z.object({

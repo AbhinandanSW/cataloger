@@ -673,6 +673,8 @@ export function Reader({
               )}
               {panel === "cart" && (
                 <CartPanel
+                  publicationId={m.publication.id}
+                  preview={isPreview}
                   items={cart.items}
                   onChange={cart.setItems}
                   onToast={setToast}

@@ -42,6 +42,8 @@ const env = {
   UV_THREADPOOL_SIZE: "8", // sharp encodes page images on this pool, shared by the PDF threads
   NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --disable-warning=MODULE_TYPELESS_PACKAGE_JSON`.trim(),
   NEXT_TELEMETRY_DISABLED: "1",
+  // Checkout email code for demos: always 123456 (the reader shows it), no inbox needed.
+  CHECKOUT_TEST_CODE: process.env.CHECKOUT_TEST_CODE || "123456",
 };
 
 const bin = (name) => path.join(root, "node_modules", ".bin", process.platform === "win32" ? `${name}.cmd` : name);
@@ -97,6 +99,7 @@ try {
   Open:      http://localhost:${port}
   ${lanAddresses().map((u) => `Same Wi-Fi: ${u}`).join("\n  ") || ""}
   Sign in:   demo@flipbook.local / demo-password-123
+  Checkout:  the email code is ${env.CHECKOUT_TEST_CODE}
   Share it:  npx cloudflared tunnel --url http://localhost:${port}
              (prints a temporary https://….trycloudflare.com link)
   Stop:      Ctrl+C

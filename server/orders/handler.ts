@@ -45,6 +45,19 @@ import { isUnlocked } from "../_lib/viewerAccess";
  */
 
 const CODE_MINUTES = 10;
+
+/**
+ * A fixed checkout code for testing, so no inbox is needed: CHECKOUT_TEST_CODE (6 digits), or
+ * 123456 when running locally with nothing to send email (embedded database, no SMTP_HOST or
+ * RESEND_API_KEY). Never on Vercel. The email is still written as usual.
+ */
+export function checkoutTestCode(): string | null {
+  if (process.env.VERCEL) return null;
+  const set = process.env.CHECKOUT_TEST_CODE?.trim();
+  if (set) return /^\d{6}$/.test(set) ? set : null;
+  const local = !process.env.DATABASE_URL && !process.env.SMTP_HOST && !process.env.RESEND_API_KEY;
+  return local && process.env.NODE_ENV !== "test" ? "123456" : null;
+}
 const CODE_TRIES = 5;
 const TOKEN_HOURS = 2;
 const o = schema.orders;
@@ -75,7 +88,8 @@ export async function requestCode({ req }: HandlerContext): Promise<Response> {
   rateLimit(`checkout-code:${body.email}`, 5, 60 * 60_000, "Too many codes sent to this email. Try again in an hour.");
   const { pub, workspace } = await orderablePublication(req, body.publicationId);
 
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const testCode = checkoutTestCode();
+  const code = testCode ?? String(randomInt(0, 1_000_000)).padStart(6, "0");
   const [row] = await db
     .insert(codes)
     .values({
@@ -95,7 +109,12 @@ export async function requestCode({ req }: HandlerContext): Promise<Response> {
       `It works for ${CODE_MINUTES} minutes.\n\n` +
       `If you did not ask for this code, you can ignore this email.\n\n— ${BRAND.name}`,
   });
-  const res: CheckoutCodeResponse = { codeId: row.id, email: body.email, expiresInMinutes: CODE_MINUTES };
+  const res: CheckoutCodeResponse = {
+    codeId: row.id,
+    email: body.email,
+    expiresInMinutes: CODE_MINUTES,
+    ...(testCode ? { testCode } : {}),
+  };
   return created(res);
 }
 
