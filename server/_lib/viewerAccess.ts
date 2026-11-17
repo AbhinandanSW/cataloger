@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { Publication } from "@/types/models";
 import { readCookie } from "./auth";
 import { HttpError } from "./http";
+import { clientIp, rateLimit } from "./rateLimit";
 
 /**
  * Password-protected publications.
@@ -37,20 +38,6 @@ export const passwordRequired = (pub: Pick<Publication, "name">, workspaceName: 
 
 // ---- brute-force brake: 10 wrong tries per reader and publication per 10 minutes ----
 
-const WINDOW_MS = 10 * 60_000;
-const MAX_TRIES = 10;
-const tries = new Map<string, { count: number; resetAt: number }>();
-
 export function checkUnlockRate(req: Request, publicationId: string) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const key = `${ip}:${publicationId}`;
-  const now = Date.now();
-  const entry = tries.get(key);
-  if (!entry || entry.resetAt < now) {
-    tries.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    if (tries.size > 10_000) for (const [k, v] of tries) if (v.resetAt < now) tries.delete(k);
-    return;
-  }
-  entry.count++;
-  if (entry.count > MAX_TRIES) throw new HttpError(429, "too_many_attempts", "Too many tries. Wait a few minutes and try again.");
+  rateLimit(`unlock:${clientIp(req)}:${publicationId}`, 10, 10 * 60_000);
 }

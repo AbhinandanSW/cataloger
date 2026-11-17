@@ -104,7 +104,7 @@ function NewFeed() {
 
   return (
     <div className={styles.page}>
-      <title>Connect a feed · Flipbook Studio</title>
+      <title>Connect a feed · Catorella</title>
       <PageHeader
         crumbs={
           <>

@@ -13,7 +13,7 @@ import styles from "./page.module.css";
 export default function SignupPage() {
   return (
     <>
-      <title>Create account · Flipbook Studio</title>
+      <title>Create account · Catorella</title>
       <Suspense fallback={<AuthCard title="Create your account">{null}</AuthCard>}>
         <SignupForm />
       </Suspense>

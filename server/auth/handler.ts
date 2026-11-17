@@ -160,7 +160,7 @@ export async function twoStepEnable({ req, user }: AuthedContext): Promise<Respo
   await sendMail({
     to: row.email,
     subject: "Two-step login is on",
-    text: `Hi ${row.name},\n\nTwo-step login is now on for your Flipbook Studio account. Signing in will ask for a code from your authenticator app.\n\nIf this was not you, reset your password right away and contact your workspace owner.\n`,
+    text: `Hi ${row.name},\n\nTwo-step login is now on for your Catorella account. Signing in will ask for a code from your authenticator app.\n\nIf this was not you, reset your password right away and contact your workspace owner.\n`,
   }).catch((err) => console.error("[auth] two-step email", err));
   return json({ recoveryCodes: codes });
 }
@@ -180,7 +180,7 @@ export async function twoStepDisable({ req, user }: AuthedContext): Promise<Resp
     await sendMail({
       to: row.email,
       subject: "Two-step login is off",
-      text: `Hi ${row.name},\n\nTwo-step login was turned off for your Flipbook Studio account. Signing in now needs only your password.\n\nIf this was not you, reset your password right away.\n`,
+      text: `Hi ${row.name},\n\nTwo-step login was turned off for your Catorella account. Signing in now needs only your password.\n\nIf this was not you, reset your password right away.\n`,
     }).catch((err) => console.error("[auth] two-step email", err));
   }
   return new Response(null, { status: 204 });
@@ -250,7 +250,7 @@ export async function forgotPassword({ req }: HandlerContext): Promise<Response>
   const link = `${origin}/reset-password?token=${token}`;
   await sendMail({
     to: user.email,
-    subject: "Reset your Flipbook Studio password",
+    subject: "Reset your Catorella password",
     text: `Hi ${user.name},\n\nSomeone (hopefully you) asked to reset your password. Open this link within an hour to choose a new one:\n\n${link}\n\nIf it was not you, ignore this email; your password stays the same.\n`,
   });
   return new Response(null, { status: 204 });

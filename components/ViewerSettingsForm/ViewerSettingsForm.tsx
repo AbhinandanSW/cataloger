@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/Button/Button";
 import { FormError } from "@/components/FormError/FormError";
 import { Select } from "@/components/Select/Select";
 import { TextField } from "@/components/TextField/TextField";
 import { Switch } from "@/components/Switch/Switch";
-import { useUpdateWorkspace } from "@/hooks/useWorkspace";
 import {
   DEFAULT_SIDEBAR,
+  PAGE_EFFECT_LABELS,
+  PAGE_EFFECTS,
+  PAGE_NUMBER_LABELS,
+  PAGE_NUMBER_STYLES,
+  resolveSidebar,
+  type PageEffect,
+  type PageNumberStyle,
   SIDEBAR_ITEMS,
   SIDEBAR_LABELS,
   viewerSettingsSchema,
@@ -19,13 +25,24 @@ import styles from "./ViewerSettingsForm.module.css";
 
 type Item = { key: SidebarItemKey; enabled: boolean };
 
-const SWATCHES = ["#15803d", "#0f766e", "#1d4ed8", "#7c3aed", "#be123c", "#c2410c", "#111827"];
+const SWATCHES = ["#15803d", "#0f766e", "#1d4ed8", "#7c3aed", "#be123c", "#c2410c", "#811459", "#111827"];
 const DEFAULT_ACCENT = "#15803d";
+
+/** What the form shows (and readers get) for settings that were never saved. */
+export const FORM_DEFAULTS = {
+  theme: { accentColor: DEFAULT_ACCENT },
+  defaultView: "double",
+  pageEffect: "slide",
+  pageNumbers: "bar",
+  currency: "EUR",
+  googleAnalyticsId: "",
+} satisfies ViewerSettings;
 
 /** Rail icons, shared look with the public viewer. */
 export const RAIL_ICONS: Record<SidebarItemKey, string> = {
   contents: "M4 6h16M4 12h10M4 18h13M8 6v0",
   pages: "M3 3h7v9H3zM14 3h7v9h-7zM3 15h7v6H3zM14 15h7v6h-7z",
+  overview: "M4 4h3v3H4zM10.5 4h3v3h-3zM17 4h3v3h-3zM4 10.5h3v3H4zM10.5 10.5h3v3h-3zM17 10.5h3v3h-3zM4 17h3v3H4zM10.5 17h3v3h-3zM17 17h3v3h-3z",
   products: "M20 12l-8 8-9-9V3h8zM7.5 7.5h.01",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4",
   saved: "M12 21s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.5-7 10-7 10z",
@@ -33,11 +50,15 @@ export const RAIL_ICONS: Record<SidebarItemKey, string> = {
   cart: "M6 6h15l-2 9H8zM6 6 5 2H2M9 20h.01M18 20h.01",
 };
 
-/** Saved items in order, with any new item types appended (disabled). */
+/**
+ * The items as readers see them (resolveSidebar: shown items in order, including ones added
+ * after the sidebar was saved), then the hidden ones.
+ */
 function initialItems(settings: ViewerSettings): Item[] {
   const saved = settings.sidebar ?? DEFAULT_SIDEBAR;
-  const missing = SIDEBAR_ITEMS.filter((k) => !saved.some((i) => i.key === k)).map((key) => ({ key, enabled: false }));
-  return [...saved, ...missing];
+  const shown = resolveSidebar(settings);
+  const hidden = [...saved.map((i) => i.key), ...SIDEBAR_ITEMS].filter((k, i, all) => !shown.includes(k) && all.indexOf(k) === i);
+  return [...shown.map((key) => ({ key, enabled: true })), ...hidden.map((key) => ({ key, enabled: false }))];
 }
 
 /** JSON shown in the editor: everything except custom code (edited in its own tab). */
@@ -47,13 +68,40 @@ function editableJson(settings: ViewerSettings) {
   return JSON.stringify(rest, null, 2);
 }
 
-export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; settings: ViewerSettings; canEdit: boolean }) {
-  const update = useUpdateWorkspace(ws);
+type Props = {
+  settings: ViewerSettings;
+  canEdit: boolean;
+  /** Saves the settings: "merge" changes only the keys sent, "replace" stores exactly what is sent. */
+  onSave: (settings: ViewerSettings, mode: "merge" | "replace") => Promise<unknown>;
+  pending: boolean;
+  error: unknown;
+  title?: string;
+  description?: string;
+  /** The JSON tab (workspace settings only). */
+  allowJson?: boolean;
+  /** Extra controls next to the Save button. */
+  actions?: ReactNode;
+};
+
+/** Viewer settings (sidebar, colours, page view, page effect, page numbers…) for a workspace or one publication. */
+export function ViewerSettingsForm({
+  settings,
+  canEdit,
+  onSave,
+  pending,
+  error,
+  title = "Viewer",
+  description = "How readers see every publication in this workspace.",
+  allowJson = true,
+  actions,
+}: Props) {
   const [mode, setMode] = useState<"form" | "json">("form");
   const [items, setItems] = useState<Item[]>(() => initialItems(settings));
   const [accent, setAccent] = useState(settings.theme?.accentColor ?? DEFAULT_ACCENT);
-  const [defaultView, setDefaultView] = useState<"double" | "single">(settings.defaultView ?? "double");
-  const [currency, setCurrency] = useState(settings.currency ?? "EUR");
+  const [defaultView, setDefaultView] = useState<"double" | "single">(settings.defaultView ?? FORM_DEFAULTS.defaultView);
+  const [pageEffect, setPageEffect] = useState<PageEffect>(settings.pageEffect ?? FORM_DEFAULTS.pageEffect);
+  const [pageNumbers, setPageNumbers] = useState<PageNumberStyle>(settings.pageNumbers ?? FORM_DEFAULTS.pageNumbers);
+  const [currency, setCurrency] = useState(settings.currency ?? FORM_DEFAULTS.currency);
   const [gaId, setGaId] = useState(settings.googleAnalyticsId ?? "");
   const gaValid = gaId === "" || /^G-[A-Z0-9]{4,16}$/.test(gaId);
   const [json, setJson] = useState(() => editableJson(settings));
@@ -70,15 +118,18 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
   const touched = () => setSaved(false);
 
   async function saveForm() {
-    await update.mutateAsync({
-      settings: {
+    await onSave(
+      {
         sidebar: items,
         theme: { ...settings.theme, accentColor: accent },
         defaultView,
+        pageEffect,
+        pageNumbers,
         currency,
         googleAnalyticsId: gaId,
       },
-    });
+      "merge",
+    );
     setSaved(true);
   }
 
@@ -98,10 +149,7 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
     }
     setJsonError(null);
     // Replace everything except the custom code, which keeps its saved value.
-    await update.mutateAsync({
-      settings: { ...result.data, codeInjection: settings.codeInjection },
-      settingsMode: "replace",
-    });
+    await onSave({ ...result.data, codeInjection: settings.codeInjection }, "replace");
     setSaved(true);
   }
 
@@ -111,9 +159,10 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
     <section className={styles.card} aria-labelledby="viewer-h">
       <div className={styles.head}>
         <div>
-          <h2 id="viewer-h">Viewer</h2>
-          <p className={styles.muted}>How readers see every publication in this workspace.</p>
+          <h2 id="viewer-h">{title}</h2>
+          <p className={styles.muted}>{description}</p>
         </div>
+        {allowJson && (
         <div className={styles.modeSwitch} role="group" aria-label="Edit mode">
           <button type="button" aria-pressed={mode === "form"} onClick={() => setMode("form")}>
             Form
@@ -130,9 +179,10 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
             JSON
           </button>
         </div>
+        )}
       </div>
 
-      <FormError error={update.error} />
+      <FormError error={error} />
 
       {mode === "form" ? (
         <div className={styles.layout}>
@@ -230,6 +280,23 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
               />
             </div>
 
+            <div className={styles.twoCols}>
+              <Select
+                label="Page turn effect"
+                value={pageEffect}
+                disabled={!canEdit}
+                onChange={(v) => (setPageEffect(v), touched())}
+                options={PAGE_EFFECTS.map((v) => ({ value: v, label: PAGE_EFFECT_LABELS[v].label, description: PAGE_EFFECT_LABELS[v].help }))}
+              />
+              <Select
+                label="Page numbers"
+                value={pageNumbers}
+                disabled={!canEdit}
+                onChange={(v) => (setPageNumbers(v), touched())}
+                options={PAGE_NUMBER_STYLES.map((v) => ({ value: v, label: PAGE_NUMBER_LABELS[v].label, description: PAGE_NUMBER_LABELS[v].help }))}
+              />
+            </div>
+
             <TextField
               label="Google Analytics 4"
               placeholder="G-AB12CD34EF"
@@ -246,6 +313,7 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
             <div className={styles.pvTop}>
               <span className={styles.pvLogo} />
               <span className={styles.pvTitle} />
+              {pageNumbers === "top" && <span className={styles.pvNum}>Page 4–5 of 24</span>}
               <span className={styles.pvToggle}>{defaultView === "double" ? "2 pages" : "1 page"}</span>
             </div>
             <div className={styles.pvBody}>
@@ -263,14 +331,27 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
               <div className={styles.pvStage}>
                 <span className={styles.pvPage}>
                   <i className={styles.pvDot} style={{ left: "40%", top: "45%" }} />
+                  {pageNumbers === "onPage" && <small className={styles.pvPageNum}>4</small>}
                 </span>
                 {defaultView === "double" && (
                   <span className={styles.pvPage}>
                     <i className={styles.pvDot} style={{ left: "60%", top: "35%" }} />
+                    {pageNumbers === "onPage" && <small className={styles.pvPageNum}>5</small>}
                   </span>
                 )}
+                {pageNumbers === "counter" && <span className={styles.pvCounter}>{defaultView === "double" ? "4–5" : "4"} / 24</span>}
               </div>
             </div>
+            {pageNumbers === "bar" && (
+              <div className={styles.pvBar}>
+                <span>{defaultView === "double" ? "4–5" : "4"}</span>
+                <i />
+                <span>24</span>
+              </div>
+            )}
+            <p className={styles.pvCaption}>
+              {PAGE_EFFECT_LABELS[pageEffect].label} · {PAGE_NUMBER_LABELS[pageNumbers].label}
+            </p>
           </div>
         </div>
       ) : (
@@ -297,11 +378,12 @@ export function ViewerSettingsForm({ ws, settings, canEdit }: { ws: string; sett
         <div className={styles.actions}>
           <Button
             variant="primary"
-            disabled={update.isPending || (mode === "form" && (!accentValid || !gaValid))}
+            disabled={pending || (mode === "form" && (!accentValid || !gaValid))}
             onClick={() => (mode === "form" ? saveForm() : saveJson()).catch(() => {})}
           >
-            {update.isPending ? "Saving…" : "Save viewer settings"}
+            {pending ? "Saving…" : "Save viewer settings"}
           </Button>
+          {actions}
           {saved && <span className={styles.ok}>Saved. Readers see the change on their next visit.</span>}
         </div>
       )}

@@ -16,7 +16,7 @@ import styles from "../forgot-password/page.module.css";
 export default function ResetPasswordPage() {
   return (
     <>
-      <title>Choose a new password · Flipbook Studio</title>
+      <title>Choose a new password · Catorella</title>
       {/* useSearchParams needs a Suspense boundary with Cache Components */}
       <Suspense fallback={<AuthCard title="Choose a new password">{null}</AuthCard>}>
         <ResetForm />

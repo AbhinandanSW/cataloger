@@ -1,6 +1,6 @@
-# Flipbook Studio
+# Catorella
 
-Upload PDF catalogs, add shoppable hotspots, publish them as interactive flipbooks.
+**Catalogs. Reimagined.** Upload PDF catalogs, add shoppable hotspots, publish them as interactive flipbooks.
 
 **How it all works** (worker, storage, data model, request flow): open
 [`docs/how-it-works.html`](docs/how-it-works.html) in a browser.
@@ -54,7 +54,8 @@ components/             Reusable UI. Each: Name/Name.tsx + Name.module.css
 hooks/                  React hooks: API data (React Query) and editor state (zustand)
 types/                  Shared types and Zod schemas: API bodies, hotspots, settings, plans
 utils/                  Small helpers safe in the browser and on the server
-scripts/                demo.mjs (npm run demo) and demo-data.ts (sample catalog)
+scripts/                demo.mjs (npm run demo), demo-data.ts (sample catalog),
+                        brand-icons.mjs (logo -> favicons, app icons, link preview)
 tests/                  Vitest; each file gets its own in-memory database
 ```
 

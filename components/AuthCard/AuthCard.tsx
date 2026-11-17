@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Logo } from "@/components/Logo/Logo";
+import { BRAND } from "@/utils/brand";
 import styles from "./AuthCard.module.css";
 
 /**
@@ -19,13 +21,10 @@ export function AuthCard({
   return (
     <div className={styles.wrap}>
       <aside className={styles.brandPanel} aria-hidden="true">
-        <div className={styles.brand}>
-          <span className={styles.mark} />
-          Flipbook Studio
-        </div>
+        <Logo size={36} inverted className={styles.brand} />
 
         <div className={styles.pitch}>
-          <p className={styles.tagline}>Create. Share. Inspire.</p>
+          <p className={styles.tagline}>{BRAND.tagline}</p>
           <p className={styles.lead}>Turn PDF catalogs into shoppable flipbooks your customers love to browse.</p>
         </div>
 

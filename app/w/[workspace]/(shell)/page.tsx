@@ -22,7 +22,7 @@ function Publications() {
 
   return (
     <>
-      <title>{`Publications · ${name || "Flipbook Studio"}`}</title>
+      <title>{`Publications · ${name || "Catorella"}`}</title>
       <PublicationList ws={ws} title="All publications" crumbs={name} canEdit={hasEditRights(workspace.data?.role)} />
     </>
   );

@@ -1564,3 +1564,286 @@ button.cta:disabled {
     display: flex;
   }
 }
+
+/* ---- page change effects (Settings › Viewer › Page turn effect) ---- */
+
+.spreadWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.spread {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fadeIn {
+    animation: fadeIn 0.35s ease-out;
+  }
+
+  .swingNext {
+    transform-origin: left center;
+    animation: swingNext 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .swingPrev {
+    transform-origin: right center;
+    animation: swingPrev 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .leafNext {
+    transform-origin: left center;
+    animation: leafNext 0.6s cubic-bezier(0.45, 0.05, 0.35, 1) forwards;
+  }
+
+  .leafPrev {
+    transform-origin: right center;
+    animation: leafPrev 0.6s cubic-bezier(0.45, 0.05, 0.35, 1) forwards;
+  }
+
+  .turnUnder {
+    animation: turnUnder 0.6s steps(1, end) forwards;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes swingNext {
+  from {
+    opacity: 0.4;
+    transform: perspective(2200px) rotateY(-75deg);
+  }
+}
+
+@keyframes swingPrev {
+  from {
+    opacity: 0.4;
+    transform: perspective(2200px) rotateY(75deg);
+  }
+}
+
+@keyframes leafNext {
+  from {
+    transform: perspective(2400px) rotateY(0deg);
+  }
+  to {
+    transform: perspective(2400px) rotateY(-180deg);
+  }
+}
+
+@keyframes leafPrev {
+  from {
+    transform: perspective(2400px) rotateY(0deg);
+  }
+  to {
+    transform: perspective(2400px) rotateY(180deg);
+  }
+}
+
+/* The old page on the far side stays until the turning leaf passes the middle. */
+@keyframes turnUnder {
+  50% {
+    visibility: hidden;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+
+.turnLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.turnUnder,
+.leaf {
+  position: absolute;
+  top: 0;
+}
+
+.leaf {
+  transform-style: preserve-3d;
+}
+
+.turnUnder img,
+.leafFront img,
+.leafBack img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.leafFront,
+.leafBack {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: #fff;
+}
+
+.leafBack {
+  transform: rotateY(180deg);
+}
+
+/* Shade toward the spine, as on a page that is lifting. */
+.leafFront::after,
+.leafBack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.leafNext .leafFront::after,
+.leafPrev .leafBack::after {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 30%);
+}
+
+.leafPrev .leafFront::after,
+.leafNext .leafBack::after {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 30%);
+}
+
+/* ---- page numbers (Settings › Viewer › Page numbers) ---- */
+
+.pageNums {
+  display: flex;
+  font-size: 12px;
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pageNums span {
+  text-align: center;
+}
+
+.pageCounter {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.72);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ---- "All pages": full-screen grid ---- */
+
+.gridOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--r-bg, #f5f4f5);
+}
+
+.gridHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--r-line);
+  background: var(--r-panel);
+}
+
+.gridHead div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gridHead span {
+  font-size: 13px;
+  color: var(--r-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gridBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 28px 20px;
+  align-content: start;
+}
+
+.gridItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  color: var(--r-muted);
+  font: inherit;
+}
+
+.gridItem:hover {
+  background: var(--r-panel);
+}
+
+.gridItem:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 2px;
+}
+
+.gridItemOn {
+  border-color: var(--r-accent);
+  background: var(--r-accent-soft, rgba(21, 128, 61, 0.1));
+  color: var(--r-accent);
+  font-weight: 600;
+}
+
+.gridImgs {
+  display: flex;
+  max-width: 100%;
+  box-shadow:
+    0 1px 3px rgba(15, 36, 26, 0.12),
+    0 8px 24px rgba(15, 36, 26, 0.14);
+}
+
+.gridImgs img {
+  display: block;
+  max-width: 50%;
+  height: auto;
+  background: #fff;
+}
+
+.gridImgs img:only-child {
+  max-width: 100%;
+}
+
+.gridItem small {
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  .gridBody {
+    padding: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px 10px;
+  }
+}

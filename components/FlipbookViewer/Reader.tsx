@@ -25,7 +25,9 @@ import { usePageChunks } from "./hooks/usePageChunks";
 import { useSaved, useCart } from "./hooks/useSavedAndCart";
 import { ImageLightbox } from "./overlays/ImageLightbox";
 import { Lightbox } from "./overlays/Lightbox";
+import { PageGrid } from "./overlays/PageGrid";
 import { ProductPanel } from "./overlays/ProductPanel";
+import { PageTurn } from "./PageTurn";
 import { PageView, uploadedVideo } from "./PageView";
 import { CartPanel } from "./panels/CartPanel";
 import { ContentsPanel } from "./panels/ContentsPanel";
@@ -76,7 +78,7 @@ export function Reader({
     0,
     spreads.findIndex((s) => s.includes(page)),
   );
-  const spread = spreads[spreadIndex] ?? [1];
+  const spread = useMemo(() => spreads[spreadIndex] ?? [1], [spreads, spreadIndex]);
   const wanted = [
     ...(spreads[spreadIndex - 1] ?? []),
     ...spread,
@@ -95,6 +97,11 @@ export function Reader({
     return () => clearTimeout(t);
   }, [toast]);
   const [direction, setDirection] = useState<1 | -1>(1);
+  const pageEffect = m.settings.pageEffect ?? "slide";
+  const pageNumbers = m.settings.pageNumbers ?? "bar";
+  /** The spread being turned away from, while the "Page flip" effect draws it (about 0.6 s). */
+  const [turn, setTurn] = useState<{ from: number[]; dir: 1 | -1 } | null>(null);
+  const [gridOpen, setGridOpen] = useState(false);
   const track = useAnalytics(m.publication.id, !isPreview, {
     measurementId: m.settings.googleAnalyticsId,
     publicationName: m.publication.name,
@@ -112,11 +119,19 @@ export function Reader({
   const go = useCallback(
     (target: number) => {
       const t = Math.min(Math.max(1, target), pageCount);
-      setDirection(t >= page ? 1 : -1);
+      const dir = t >= page ? 1 : -1;
+      setDirection(dir);
       setPage(t);
+      const animate = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (pageEffect === "flip" && animate && !spread.includes(t)) setTurn({ from: spread, dir });
     },
-    [page, pageCount],
+    [page, pageCount, pageEffect, spread],
   );
+  useEffect(() => {
+    if (!turn) return;
+    const t = setTimeout(() => setTurn(null), 650);
+    return () => clearTimeout(t);
+  }, [turn]);
 
   // The workspace's custom code (never in draft previews), sandboxed — see utils/viewerScript.ts.
   const scriptInfo = useMemo(
@@ -215,10 +230,11 @@ export function Reader({
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input, textarea")) return;
       if (e.key === "Escape") {
-        if (overlay) setOverlay(null);
+        if (gridOpen) setGridOpen(false);
+        else if (overlay) setOverlay(null);
         else setPanel(null);
       }
-      if (overlay) return;
+      if (overlay || gridOpen) return;
       if (
         (e.key === "ArrowRight" || e.key === "PageDown") &&
         spreads[spreadIndex + 1]
@@ -234,7 +250,7 @@ export function Reader({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, overlay, pageCount, spreadIndex, spreads]);
+  }, [go, overlay, gridOpen, pageCount, spreadIndex, spreads]);
 
   // Swipe on touch devices
   const swipe = useRef<number | null>(null);
@@ -377,7 +393,29 @@ export function Reader({
           productsOnScreen.push({ sku, page: n, hotspot: h });
     }
   }
-  const height = fitSpreadHeight(metas, box, narrow ? 16 : 56, 120);
+  const pad = narrow ? 16 : 56;
+  // "Under each page" needs a line below the pages.
+  const height = Math.min(
+    fitSpreadHeight(metas, box, pad, 120),
+    pageNumbers === "onPage" ? Math.max(120, box.h - pad - 28) : Infinity,
+  );
+  // A real two-page turn needs two pages on both sides; otherwise the whole spread swings in.
+  const bookTurn =
+    turn && turn.from.length === 2 && spread.length === 2 ? turn : null;
+  const spreadAnimation =
+    pageEffect === "none"
+      ? ""
+      : pageEffect === "fade"
+        ? styles.fadeIn
+        : pageEffect === "flip"
+          ? bookTurn
+            ? ""
+            : direction > 0
+              ? styles.swingNext
+              : styles.swingPrev
+          : direction > 0
+            ? styles.inNext
+            : styles.inPrev;
   const label = spreadLabel(spread);
   const togglePanel = (p: Exclude<Panel, null>) =>
     setPanel(panel === p ? null : p);
@@ -422,9 +460,11 @@ export function Reader({
             <span className={styles.pubName}>· {m.publication.name}</span>
           </div>
           <div className={styles.controls}>
-            <span className={styles.pageInfo}>
-              Page {label} of {pageCount}
-            </span>
+            {(pageNumbers === "bar" || pageNumbers === "top") && (
+              <span className={styles.pageInfo}>
+                Page {label} of {pageCount}
+              </span>
+            )}
             {!narrow && (
               <div className={styles.seg} role="group" aria-label="Page view">
                 <button
@@ -484,6 +524,16 @@ export function Reader({
                       on={panel === "pages"}
                       onClick={() => togglePanel("pages")}
                       icon={RAIL_ICONS.pages}
+                    />
+                  );
+                case "overview":
+                  return (
+                    <RailButton
+                      key={key}
+                      label="All pages"
+                      on={gridOpen}
+                      onClick={() => setGridOpen(true)}
+                      icon={RAIL_ICONS.overview}
                     />
                   );
                 case "products":
@@ -655,9 +705,10 @@ export function Reader({
           >
             ‹
           </button>
+          <div className={styles.spreadWrap}>
           <div
             key={spreadIndex}
-            className={`${styles.spread} ${direction > 0 ? styles.inNext : styles.inPrev}`}
+            className={`${styles.spread} ${spreadAnimation}`}
           >
             {metas.map((p) => (
               <PageView
@@ -676,7 +727,32 @@ export function Reader({
                 onSetQty={cart.setQty}
               />
             ))}
+            {bookTurn && (
+              <PageTurn
+                from={bookTurn.from}
+                to={spread}
+                dir={bookTurn.dir}
+                height={height}
+                metas={m.pages}
+                loaded={loaded.pages}
+              />
+            )}
           </div>
+          {pageNumbers === "onPage" && (
+            <div className={styles.pageNums}>
+              {metas.map((p) => (
+                <span key={p.pageNumber} style={{ width: (height * p.width) / p.height }}>
+                  {p.pageNumber}
+                </span>
+              ))}
+            </div>
+          )}
+          </div>
+          {pageNumbers === "counter" && (
+            <span className={styles.pageCounter} aria-live="polite">
+              {label} / {pageCount}
+            </span>
+          )}
           <button
             type="button"
             className={`${styles.nav} ${styles.navNext}`}
@@ -728,6 +804,21 @@ export function Reader({
         </div>
       )}
 
+      {gridOpen && (
+        <PageGrid
+          title={m.publication.name}
+          pages={m.pages}
+          spreads={spreads}
+          current={spreadIndex}
+          onPick={(p) => {
+            go(p);
+            setGridOpen(false);
+          }}
+          onClose={() => setGridOpen(false)}
+        />
+      )}
+
+      {pageNumbers === "bar" && (
       <footer className={styles.bottom}>
         <span className={styles.mono}>{label}</span>
         <input
@@ -741,6 +832,7 @@ export function Reader({
         />
         <span className={styles.mono}>{pageCount}</span>
       </footer>
+      )}
 
       {overlay?.kind === "images" && (
         <ImageLightbox

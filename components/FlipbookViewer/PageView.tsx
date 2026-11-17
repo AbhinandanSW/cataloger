@@ -11,6 +11,12 @@ import type { Assets } from "./types";
  * One page on the stage: the page image, its hotspots (links, products, video, slideshow…) and quick add-to-cart buttons.
  */
 
+/** The page image to show at this height: the sharp size once the page is loaded, else the thumbnail. */
+export function pageSrc(meta: ViewerPageMeta, page: ViewerPage | undefined, height: number) {
+  if (!page) return meta.thumb;
+  return height > 1100 ? page.images.xl : height > 700 ? page.images.lg : page.images.md;
+}
+
 export function PageView({
   meta,
   page,
@@ -39,13 +45,7 @@ export function PageView({
 }) {
   const width = (height * meta.width) / meta.height;
   const [inlineVideo, setInlineVideo] = useState<string | null>(null);
-  const src = page
-    ? height > 1100
-      ? page.images.xl
-      : height > 700
-        ? page.images.lg
-        : page.images.md
-    : meta.thumb;
+  const src = pageSrc(meta, page, height);
 
   return (
     <div className={styles.page} style={{ width, height }}>

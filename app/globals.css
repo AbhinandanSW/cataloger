@@ -1,6 +1,6 @@
 /*
  * Global design tokens + resets. Page and component styles live in *.module.css next to them.
- * Studio + Viewer: white surfaces with green accents (light only).
+ * Catorella: white surfaces with green accents and a touch of gold (light only).
  * The hotspot editor re-maps these tokens to a dark black/green palette (see edit/page.module.css),
  * so shared components (buttons, pills, dialogs) follow it automatically.
  */
@@ -20,12 +20,13 @@
   --line: #e2e8e4;
   --line-strong: #cdd7d0;
 
-  /* brand green */
+  /* Catorella green (brand) and gold (the hotspot dot in the logo) */
   --accent: #15803d;
   --accent-hover: #116a32;
   --accent-ink: #ffffff;
   --accent-soft: #e7f5ec;
   --accent-soft-2: #cfeedb;
+  --gold: #f2a93b;
 
   /* states */
   --ok: #15803d;

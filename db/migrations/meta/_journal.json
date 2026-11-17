@@ -22,6 +22,13 @@
       "when": 1794379697334,
       "tag": "0002_plans_and_api_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794934111891,
+      "tag": "0003_orders_and_short_links",
+      "breakpoints": true
     }
   ]
 }

@@ -93,7 +93,7 @@ try {
   if (build) await run(bin("next"), ["build"], "Building the app (about a minute; use --no-build next time)");
   console.log(`
 ────────────────────────────────────────────────────────────
-  Flipbook Studio demo
+  Catorella demo
   Open:      http://localhost:${port}
   ${lanAddresses().map((u) => `Same Wi-Fi: ${u}`).join("\n  ") || ""}
   Sign in:   demo@flipbook.local / demo-password-123

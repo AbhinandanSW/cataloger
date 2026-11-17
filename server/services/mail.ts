@@ -7,7 +7,7 @@ import { putFile } from "./storage";
  *  - RESEND_API_KEY: Resend's API. Needs a verified domain to send to anyone but yourself.
  *  - Neither (development): nothing is sent; each message is printed in the server console
  *    and saved to outbox/ in storage so you can open the links.
- * MAIL_FROM is the sender, e.g. "Flipbook Studio <you@gmail.com>". SERVER ONLY.
+ * MAIL_FROM is the sender, e.g. "Catorella <you@gmail.com>". SERVER ONLY.
  */
 export type Mail = { to: string; subject: string; text: string };
 

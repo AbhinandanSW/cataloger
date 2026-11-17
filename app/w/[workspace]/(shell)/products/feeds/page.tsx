@@ -37,7 +37,7 @@ function Feeds() {
 
   return (
     <div className={styles.page}>
-      <title>{`Feeds · ${workspace.data?.workspace.name ?? "Flipbook Studio"}`}</title>
+      <title>{`Feeds · ${workspace.data?.workspace.name ?? "Catorella"}`}</title>
       <PageHeader
         crumbs={workspace.data?.workspace.name}
         title="Products"

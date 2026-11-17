@@ -12,6 +12,8 @@ import { useMe } from "@/hooks/useMe";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { ApiRequestError } from "@/utils/apiClient";
 import { hasEditRights } from "@/utils/roles";
+import { LogoMark } from "@/components/Logo/Logo";
+import { BRAND } from "@/utils/brand";
 import styles from "./layout.module.css";
 
 /**
@@ -96,8 +98,8 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
   return (
     <aside className={styles.side} aria-label="Studio navigation">
       <div className={styles.product}>
-        <span className={styles.productMark} aria-hidden="true" />
-        <span className={styles.productName}>Flipbook Studio</span>
+        <LogoMark size={26} className={styles.productMark} />
+        <span className={styles.productName}>{BRAND.name}</span>
         <button
           type="button"
           className={styles.collapseBtn}

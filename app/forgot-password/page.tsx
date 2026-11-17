@@ -16,7 +16,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-      <title>Reset password · Flipbook Studio</title>
+      <title>Reset password · Catorella</title>
       <AuthCard
         title={send.isSuccess ? "Check your email" : "Reset your password"}
         subtitle={send.isSuccess ? undefined : "Enter your email and we will send you a link to choose a new password."}

@@ -6,6 +6,8 @@ import {
   FEED_SOURCE_TYPES,
   ANALYTICS_EVENT_TYPES,
   UPLOAD_CONTENT_TYPES,
+  ORDER_STATUSES,
+  type OrderStatus,
   type WorkspaceRole,
   type PublicationStatus,
   type ProcessingStatus,
@@ -173,6 +175,13 @@ export const detectHotspotsBody = detectOptionsSchema.extend({
   pages: z.array(z.number().int().min(1)).max(5000).optional(),
 });
 
+/** Short public link /c/<alias>: lowercase letters, numbers and dashes, 3–60 long. */
+export const aliasSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, "Use 3–60 lowercase letters, numbers and dashes");
+
 export const updatePublicationBody = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   slug: z
@@ -185,6 +194,10 @@ export const updatePublicationBody = z.object({
   toc: tocSchema.optional(),
   /** Readers must enter this to open the publication; null removes the password. */
   password: z.string().min(4, "Use at least 4 characters").max(100).nullable().optional(),
+  /** Short public link /c/<alias>; null removes it. */
+  alias: aliasSchema.nullable().optional(),
+  /** Viewer settings for this publication only, over the workspace's. Replaces the stored overrides; {} = use the workspace's. */
+  settings: viewerSettingsSchema.optional(),
 });
 
 export const unlockBody = z.object({
@@ -371,6 +384,10 @@ export type PublicationDetail = PublicationSummary & {
   viewerUrl: string;
   publishedVersion: number | null;
   toc: TocEntry[];
+  /** Short public link /c/<alias>, if set. */
+  alias: string | null;
+  /** Viewer settings this publication overrides (the rest come from the workspace). */
+  settings: ViewerSettings;
   /** Scheduled status changes (ISO), if any. */
   publishAt: string | null;
   unpublishAt: string | null;
@@ -547,3 +564,70 @@ export type ApiKeySummary = {
 
 /** POST /workspaces/:ws/api-keys: the full key, shown once. */
 export type CreatedApiKey = { apiKey: ApiKeySummary; key: string };
+
+// ---- short links + orders (reader checkout, Sales) ------------------------------
+
+/** POST /v/checkout/code: email a one-time code to the buyer. */
+export const checkoutCodeBody = z.object({
+  publicationId: z.string().min(1),
+  email: emailField,
+});
+export type CheckoutCodeResponse = { codeId: string; email: string; expiresInMinutes: number };
+
+/** POST /v/checkout/verify: the code from the email -> a checkout token. */
+export const checkoutVerifyBody = z.object({
+  codeId: z.string().min(1),
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from the email"),
+});
+export type CheckoutVerifyResponse = { token: string; email: string; expiresAt: string };
+
+/** POST /v/orders: place an order. Prices come from the product feed, never from the browser. */
+export const placeOrderBody = z.object({
+  publicationId: z.string().min(1),
+  token: z.string().min(20),
+  items: z
+    .array(z.object({ sku: z.string().min(1).max(200), qty: z.number().int().min(1).max(99) }))
+    .min(1, "The cart is empty")
+    .max(100),
+  name: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(40).optional(),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export type OrderLine = { sku: string; title: string; qty: number; price: number | null; image: string | null; url: string | null };
+
+export type OrderSummary = {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  email: string;
+  name: string | null;
+  publicationId: string | null;
+  publicationName: string;
+  itemCount: number;
+  currency: string;
+  total: number;
+  createdAt: string;
+};
+
+export type OrderDetail = OrderSummary & {
+  phone: string | null;
+  note: string | null;
+  items: OrderLine[];
+  externalId: string | null;
+  syncedAt: string | null;
+  updatedAt: string;
+};
+
+/** What the buyer sees after placing an order. */
+export type PlacedOrder = { number: string; email: string; total: number; currency: string; itemCount: number };
+
+export type OrderListResponse = Paged<OrderSummary> & { counts: Record<OrderStatus, number> };
+
+/** PATCH /orders/:id: the team moves an order along; an integration records where it copied it. */
+export const updateOrderBody = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  externalId: z.string().trim().max(200).nullable().optional(),
+  /** true: mark synced now; false: clear (sync again). */
+  synced: z.boolean().optional(),
+});

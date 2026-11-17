@@ -29,14 +29,14 @@ describe("viewer settings", () => {
     });
     expect(merged.body.workspace.settings.codeInjection).toContain("viewerReady");
     // Items added after the sidebar was saved appear too: Products goes after Pages.
-    expect(resolveSidebar(merged.body.workspace.settings)).toEqual(["contents", "search", "pages", "products"]); // contents is added to sidebars saved before it existed
+    expect(resolveSidebar(merged.body.workspace.settings)).toEqual(["contents", "search", "pages", "overview", "products"]); // contents is added to sidebars saved before it existed
 
     const replaced = await c.patch<WorkspaceResponse>(`/workspaces/${ws}`, {
       settings: { defaultView: "single" },
       settingsMode: "replace",
     });
     expect(replaced.body.workspace.settings).toEqual({ defaultView: "single" });
-    expect(resolveSidebar(replaced.body.workspace.settings)).toEqual(["contents", "pages", "products", "search", "saved", "share", "cart"]);
+    expect(resolveSidebar(replaced.body.workspace.settings)).toEqual(["contents", "pages", "overview", "products", "search", "saved", "share", "cart"]);
   });
 
   it("escapes </script> in custom code so it cannot break out of the sandbox document", () => {
