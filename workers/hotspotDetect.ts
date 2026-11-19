@@ -1,11 +1,15 @@
 import type { DetectOptions } from "@/types/api";
 import type { PageSplit } from "@/types/enums";
 import type { Hotspot, PageOverlays, RectShape } from "@/types/overlay";
+// Relative with .ts: this file also runs in worker threads, which have no "@/" paths (see pdfPage.ts).
+import { hotspotSchema } from "../types/overlay.ts";
 
 /**
  * Automatic hotspots ("auto-hotspotting").
  *
  * For one PDF page this finds:
+ *  - annotations: PDF comments (square, note, free text…) whose text is hotspot JSON, the
+ *              Publitas "hotspot annotation" format    -> a hotspot exactly where the comment is
  *  - links:    link annotations already in the PDF              -> link / page-jump hotspots
  *  - urls:     web addresses and emails printed as plain text  -> link hotspots
  *  - products: SKUs, GTINs, product URLs and product titles from the workspace's
@@ -18,9 +22,12 @@ import type { Hotspot, PageOverlays, RectShape } from "@/types/overlay";
 
 export type Rect = [number, number, number, number]; // x0, y0, x1, y1 in PDF points (top-left origin)
 
-export const ALL_DETECTIONS: DetectOptions = { links: true, urls: true, products: true };
+export const ALL_DETECTIONS: DetectOptions = { annotations: true, links: true, urls: true, products: true };
 
 export type FoundLink = { rect: Rect; uri: string | null; targetPage: number | null };
+
+/** A PDF comment and its text (filled from mupdf). */
+export type FoundAnnotation = { rect: Rect; contents: string };
 
 /** What the detector needs from a page (filled from mupdf by the worker). */
 export type PageInput = {
@@ -30,9 +37,98 @@ export type PageInput = {
   text: string;
   links: FoundLink[];
   imageBoxes: Rect[];
+  /** PDF comments that hold hotspot JSON. */
+  annotations?: FoundAnnotation[];
   /** Bounding rect of every occurrence of `needle` on the page. */
   search: (needle: string) => Rect[];
 };
+
+// ---- hotspot annotations ------------------------------------------------------------
+
+type AnnotationHotspot = Omit<Hotspot, "id" | "shape">;
+const actionSchema = hotspotSchema.shape.action;
+
+/**
+ * Reads a comment's text as a hotspot, or null when it is not hotspot JSON.
+ *
+ * Publitas format (developers.publitas.com, "Hotspot annotations"):
+ *   {"type":"product","sku":"1234"}            sku may also be a list: ["1234","5678"]
+ *   {"type":"video","source":"https://youtu.be/…","appearance":"embed","autoplay":false}
+ *   {"type":"externalContent","source":"https://…","maxWidth":800,"maxHeight":600}
+ *   "icon": false hides the hotspot marker.
+ * Also: {"type":"link","url":"https://…"}, {"type":"page","page":12}, and any of our own
+ * hotspot actions as stored in the editor (e.g. {"type":"image","assetId":"…"}).
+ * Curly quotes from word processors are fixed; text around the JSON is ignored.
+ */
+export function parseHotspotAnnotation(contents: string): AnnotationHotspot | null {
+  const text = contents.replace(/[“”„″]/g, '"').replace(/[‘’]/g, "'");
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let d: Record<string, unknown>;
+  try {
+    const data: unknown = JSON.parse(text.slice(start, end + 1));
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    d = data as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const num = (v: unknown) => (typeof v === "number" && v > 0 ? Math.round(v) : undefined);
+
+  let action: unknown;
+  switch (d.type) {
+    case "product": {
+      const raw = d.sku ?? d.skus ?? d.products;
+      const skus = (Array.isArray(raw) ? raw : [raw])
+        .map((x) => (x && typeof x === "object" ? ((x as Record<string, unknown>).sku ?? (x as Record<string, unknown>).id) : x))
+        .map((x) => (typeof x === "string" || typeof x === "number" ? String(x).trim() : ""))
+        .filter(Boolean);
+      const open = d.open === "modal" || d.open === "shop" ? d.open : "overlay";
+      action = { type: "product", skus, open, ...(d.quickAdd === true ? { quickAdd: true } : {}) };
+      break;
+    }
+    case "link":
+    case "url":
+      action = { type: "link", url: str(d.url) ?? str(d.source) ?? str(d.href), newTab: d.newTab !== false };
+      break;
+    case "page":
+      action = { type: "page", page: Number(d.page) };
+      break;
+    case "video": {
+      const url = str(d.source) ?? str(d.url);
+      if (d.source === "upload") {
+        action = d; // one of ours, with an assetId
+        break;
+      }
+      // Links play from their address (YouTube, Vimeo or .mp4); only "upload" is told apart.
+      action = {
+        type: "video",
+        source: url && /vimeo\.com/i.test(url) ? "vimeo" : "youtube",
+        url,
+        display: d.appearance === "embed" || d.appearance === "animatedContent" || d.display === "inline" ? "inline" : "popup",
+        autoplay: d.autoplay === true,
+      };
+      break;
+    }
+    case "externalContent":
+    case "external":
+      action = { type: "external", url: str(d.source) ?? str(d.url), maxWidth: num(d.maxWidth), maxHeight: num(d.maxHeight) };
+      break;
+    default:
+      action = d; // our own action JSON
+  }
+
+  const parsed = actionSchema.safeParse(action);
+  if (!parsed.success) return null;
+  const label = str(d.label) ?? str(d.title);
+  return {
+    zIndex: 2,
+    ...(label ? { label: label.slice(0, 200) } : {}),
+    ...(d.icon === false ? { style: { icon: "hidden" as const } } : {}),
+    action: parsed.data,
+  };
+}
 
 // ---- geometry ------------------------------------------------------------------
 
@@ -175,6 +271,17 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
   let n = 0;
   const id = (kind: string) => `auto_${kind}_${pageNumber}_${n++}`;
 
+  // 0. Hotspot annotations: placed exactly where the designer drew them.
+  const annotatedSkus = new Set<string>();
+  if (opts.annotations !== false) {
+    for (const a of input.annotations ?? []) {
+      const h = parseHotspotAnnotation(a.contents);
+      if (!h) continue;
+      if (h.action.type === "product") h.action.skus.forEach((s) => annotatedSkus.add(s));
+      out.push({ rect: a.rect, hotspot: { ...h, id: id("annot") } });
+    }
+  }
+
   // 1. Link annotations in the PDF.
   if (opts.links) {
     for (const link of input.links) {
@@ -231,6 +338,7 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
       }
     }
     for (const g of groups) {
+      if (g.skus.every((s) => annotatedSkus.has(s))) continue; // the designer already placed these
       out.push({
         rect: g.rect,
         hotspot: {

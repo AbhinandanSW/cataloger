@@ -87,10 +87,10 @@ export async function processPdf(job: ClaimedJob): Promise<void> {
   const publicationId = String(job.payload.publicationId);
   const sourceId = String(job.payload.sourceId);
   const mode: Mode = typeof job.payload.insertAfter === "number" ? { kind: "insert", after: job.payload.insertAfter } : { kind: "full" };
-  // Without options only the PDF's own links become hotspots (the behaviour before auto-detect).
+  // Without options: the PDF's own links and hotspot annotations become hotspots (explicit in the file).
   const detect = job.payload.autoHotspots
     ? detectOptionsSchema.parse(job.payload.autoHotspots)
-    : { links: true, urls: false, products: false };
+    : { annotations: true, links: true, urls: false, products: false };
 
   const [pub] = await db
     .select({ id: schema.publications.id, workspaceId: schema.publications.workspaceId })

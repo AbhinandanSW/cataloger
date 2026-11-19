@@ -111,6 +111,8 @@ export const presignUploadBody = z.object({
 
 /** What auto-hotspotting looks for. */
 export const detectOptionsSchema = z.object({
+  /** Hotspot annotations: PDF comments whose text is hotspot JSON (Publitas format), placed where the comment is. */
+  annotations: z.boolean().default(true),
   /** Link annotations already in the PDF. */
   links: z.boolean().default(true),
   /** Web addresses and emails printed as text. */
@@ -505,7 +507,7 @@ export type DetectHotspotsResult = {
   pagesChanged: number;
   /** Pages skipped because someone saved them while detection ran. */
   pagesSkipped: number;
-  added: { links: number; urls: number; products: number };
+  added: { links: number; urls: number; products: number; annotations: number };
   catalogSize: number;
 };
 

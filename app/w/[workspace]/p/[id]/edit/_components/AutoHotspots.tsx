@@ -55,7 +55,7 @@ export function AutoHotspots({
   }
 
   const total = result
-    ? result.added.links + result.added.urls + result.added.products
+    ? result.added.links + result.added.urls + result.added.products + (result.added.annotations ?? 0)
     : 0;
   return (
     <>
@@ -106,6 +106,7 @@ export function AutoHotspots({
                 : `Added ${total} hotspot${total === 1 ? "" : "s"}`}
             </b>
             <ul>
+              <li>{result.added.annotations ?? 0} from hotspot annotations in the PDF</li>
               <li>{result.added.products} product hotspots</li>
               <li>{result.added.links} from links in the PDF</li>
               <li>{result.added.urls} from printed web addresses and emails</li>
