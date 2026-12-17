@@ -16,10 +16,10 @@ import {
 import { isPublicStatus } from "@/types/enums";
 import { EMPTY_OVERLAYS } from "@/types/overlay";
 import type { PageImageKeys } from "@/types/settings";
-import { hashPassword } from "@/utils/server/password";
-import { pageRefStatements } from "@/utils/server/productRefs";
-import { enqueueJob } from "@/utils/server/jobs";
-import { copyFile, deletePrefix, moveFile } from "@/utils/server/storage";
+import { hashPassword } from "@/server/services/password";
+import { pageRefStatements } from "@/server/services/productRefs";
+import { enqueueJob } from "@/server/services/jobs";
+import { copyFile, deletePrefix, moveFile } from "@/server/services/storage";
 import { uniqueSlug } from "@/utils/slug";
 import { actingUserId } from "../_lib/apiKeys";
 import { requireWorkspaceRole } from "../_lib/auth";
@@ -127,7 +127,7 @@ export async function get({ user, params }: AuthedContext): Promise<Response> {
   return json(await toDetail(pub, workspace.slug));
 }
 
-/** PATCH /publications/:id — Rename, change slug, move folder, layout. */
+/** PATCH /publications/:id — Rename, change slug, move folder, layout, contents, password, viewer settings. */
 export async function update({ req, user, params }: AuthedContext): Promise<Response> {
   const { pub, workspace } = await requirePublication(user.id, params.id, "editor");
   const body = await parseBody(req, updatePublicationBody);
@@ -143,8 +143,16 @@ export async function update({ req, user, params }: AuthedContext): Promise<Resp
     if (new Set(body.toc.map((e) => e.id)).size !== body.toc.length) throw badRequest("Duplicate table of contents entry id");
   }
 
+  if (body.alias && body.alias !== pub.alias) {
+    const [taken] = await db.select({ id: p.id }).from(p).where(eq(p.alias, body.alias));
+    if (taken) throw conflict("This short link is already taken. Try another one.", { alias: body.alias });
+  }
+
   const { password, ...fields } = body;
   if (password) requireFeature(workspace, "passwordProtection");
+  // Publication settings may not switch on what the workspace's plan lacks.
+  if (fields.settings?.codeInjection?.trim() && fields.settings.codeInjection !== pub.settings.codeInjection) requireFeature(workspace, "customCode");
+  if (fields.settings?.googleAnalyticsId && fields.settings.googleAnalyticsId !== pub.settings.googleAnalyticsId) requireFeature(workspace, "googleAnalytics");
   const [updated] = await db
     .update(p)
     // undefined fields are skipped; the contents are part of the draft, like hotspots

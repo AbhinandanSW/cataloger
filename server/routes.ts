@@ -14,6 +14,7 @@ import * as products from "./products/handler";
 import * as feeds from "./feeds/handler";
 import * as analytics from "./analytics/handler";
 import * as viewer from "./viewer/handler";
+import * as orders from "./orders/handler";
 import * as files from "./files/handler";
 
 /**
@@ -111,6 +112,13 @@ export const routes: Route[] = [
   { method: "GET", path: "/v/:ws/:slug/search", auth: "public", handler: viewer.search },
   { method: "POST", path: "/v/:ws/:slug/unlock", auth: "public", handler: viewer.unlock },
   { method: "POST", path: "/v/events", auth: "public", handler: viewer.events },
+  // ---- Checkout (reader) and Sales (studio + API keys for syncing orders elsewhere)
+  { method: "POST", path: "/v/checkout/code", auth: "public", handler: orders.requestCode },
+  { method: "POST", path: "/v/checkout/verify", auth: "public", handler: orders.verifyCode },
+  { method: "POST", path: "/v/orders", auth: "public", handler: orders.place },
+  { method: "GET", path: "/workspaces/:ws/orders", auth: "user", handler: orders.list, apiKey: true },
+  { method: "GET", path: "/orders/:id", auth: "user", handler: orders.get, apiKey: true },
+  { method: "PATCH", path: "/orders/:id", auth: "user", handler: orders.update, apiKey: true },
   // ---- Files (local storage)
   { method: "GET", path: "/files/*key", auth: "public", handler: files.serve },
 ];

@@ -53,7 +53,7 @@ function FolderView() {
 
   return (
     <>
-      <title>{`${folder.name} · ${workspace.data?.workspace.name ?? "Flipbook Studio"}`}</title>
+      <title>{`${folder.name} · ${workspace.data?.workspace.name ?? "Catorella"}`}</title>
       <PublicationList
         ws={ws}
         title={folder.name}

@@ -382,6 +382,69 @@
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
 }
 
+.pvStage {
+  position: relative;
+}
+
+.pvNum {
+  margin-left: auto;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.pvNum + .pvToggle {
+  margin-left: 0;
+}
+
+.pvPageNum {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  text-align: center;
+  font-size: 8.5px;
+  color: var(--muted);
+}
+
+.pvCounter {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.75);
+  color: #fff;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pvBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.pvBar i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pv-accent) 18%, var(--line-strong) 18%);
+}
+
+.pvCaption {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 10.5px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
 @media (max-width: 900px) {
   .layout,
   .twoCols {

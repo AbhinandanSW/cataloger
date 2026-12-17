@@ -164,6 +164,7 @@ function Overview() {
                 {link.copied ? "Copied" : "Copy link"}
               </button>
             </label>
+            <ShortLink ws={ws} pub={p} origin={origin} canEdit={canEdit} />
             <div className={styles.embed}>
               <div className={styles.embedHead}>
                 <b>Embed on your website</b>
@@ -241,6 +242,79 @@ function Overview() {
 }
 
 /** Readers need a password to open the publication (team members never do). */
+/**
+ * Short public link /c/<alias>: easier to type, print or say than /v/<workspace>/<slug>.
+ * Unique across all workspaces; the long link keeps working.
+ */
+function ShortLink({ ws, pub, origin, canEdit }: { ws: string; pub: PublicationDetail; origin: string; canEdit: boolean }) {
+  const update = useUpdatePublication(ws);
+  const copy = useCopyToClipboard();
+  const [editing, setEditing] = useState(false);
+  const [alias, setAlias] = useState(pub.alias ?? pub.slug);
+  const valid = /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/.test(alias);
+  const shortUrl = pub.alias ? `${origin}/c/${pub.alias}` : null;
+  const save = (value: string | null) =>
+    update.mutateAsync({ id: pub.id, alias: value }).then(() => setEditing(false), () => {});
+
+  return (
+    <div className={styles.shortLink}>
+      <b>Short link</b>
+      {shortUrl && !editing ? (
+        <>
+          <label className={styles.copyRow}>
+            <span className="sr-only">Short link</span>
+            <input readOnly value={shortUrl} onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" onClick={() => copy.copy(shortUrl)}>
+              {copy.copied ? "Copied" : "Copy"}
+            </button>
+          </label>
+          {canEdit && (
+            <span className={styles.plannedBtns}>
+              <button type="button" onClick={() => (setAlias(pub.alias ?? ""), setEditing(true))}>
+                Change
+              </button>
+              <button type="button" onClick={() => save(null)} disabled={update.isPending}>
+                Remove
+              </button>
+            </span>
+          )}
+        </>
+      ) : canEdit ? (
+        <form
+          className={styles.aliasRow}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (valid) void save(alias);
+          }}
+        >
+          <span className={styles.aliasPrefix}>{origin.replace(/^https?:\/\//, "")}/c/</span>
+          <input
+            value={alias}
+            onChange={(e) => setAlias(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 60))}
+            aria-label="Short link name"
+            aria-invalid={!valid}
+            placeholder="spring-sale"
+          />
+          <Button size="sm" type="submit" disabled={!valid || update.isPending}>
+            {pub.alias ? "Save" : "Create"}
+          </Button>
+          {editing && (
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          )}
+        </form>
+      ) : (
+        <p className={styles.muted}>No short link yet.</p>
+      )}
+      {canEdit && (editing || !shortUrl) && (
+        <small className={styles.muted}>3–60 lowercase letters, numbers and dashes. The link above keeps working too.</small>
+      )}
+      <FormError error={update.error} />
+    </div>
+  );
+}
+
 function PasswordSetting({ ws, pub }: { ws: string; pub: PublicationDetail }) {
   const update = useUpdatePublication(ws);
   const [editing, setEditing] = useState(false);

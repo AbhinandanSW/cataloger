@@ -4,8 +4,16 @@ import type { PageImageSize, PageSplit } from "@/types/enums";
 import type { Hotspot } from "@/types/overlay";
 import type { PageImageKeys } from "@/types/settings";
 import { PAGE_IMAGE_SIZES } from "../types/enums.ts";
-import { putFile } from "../utils/server/storage.ts";
-import { detectPage, type FoundLink, type PageInput, type ProductIndex, type Rect } from "./hotspotDetect.ts";
+import { putFile } from "../server/services/storage.ts";
+import {
+  detectPage,
+  parseHotspotAnnotation,
+  type FoundAnnotation,
+  type FoundLink,
+  type PageInput,
+  type ProductIndex,
+  type Rect,
+} from "./hotspotDetect.ts";
 
 /**
  * Everything done to ONE PDF page during conversion: render, write the WebP sizes, read text,
@@ -37,10 +45,41 @@ export function safeLinks(doc: DocLike, page: PageLike): FoundLink[] {
   }
 }
 
+/** PDF comments that are not hotspot instructions keep showing on the page. */
+const NOT_COMMENTS = new Set(["Link", "Popup", "Widget"]);
+
+/**
+ * Comments on the page whose text is hotspot JSON (see parseHotspotAnnotation). With
+ * `remove`, they are also taken off the page (in memory only), so the designer's boxes and
+ * notes do not show up in the page images.
+ */
+export function readHotspotAnnotations(page: PageLike, remove: boolean): FoundAnnotation[] {
+  const pdfPage = page as PageLike & {
+    getAnnotations?: () => { getType(): string; getContents(): string; getRect(): number[] }[];
+    deleteAnnotation?: (a: unknown) => void;
+  };
+  if (typeof pdfPage.getAnnotations !== "function") return [];
+  const found: FoundAnnotation[] = [];
+  try {
+    // A copy: deleteAnnotation edits the list mupdf returned, which would skip the next one.
+    for (const annot of [...pdfPage.getAnnotations()]) {
+      if (NOT_COMMENTS.has(annot.getType())) continue;
+      const contents = annot.getContents() ?? "";
+      if (!contents.includes("{") || !parseHotspotAnnotation(contents)) continue;
+      found.push({ rect: annot.getRect() as Rect, contents });
+      if (remove) pdfPage.deleteAnnotation?.(annot);
+    }
+  } catch {
+    // A damaged annotation list: carry on without annotation hotspots.
+  }
+  return found;
+}
+
 /** Text, image positions and a search function for one PDF page. */
 export type PageReading = Omit<PageInput, "pageNumber" | "split"> & { destroy: () => void };
 
-export function readPage(doc: DocLike, page: PageLike, withLinks: boolean): PageReading {
+/** `annotations`: already read (and removed) by the caller; otherwise read here. */
+export function readPage(doc: DocLike, page: PageLike, withLinks: boolean, annotations?: FoundAnnotation[]): PageReading {
   const bounds = page.getBounds() as Rect;
   let st: StextLike | null = null;
   let text = "";
@@ -58,6 +97,7 @@ export function readPage(doc: DocLike, page: PageLike, withLinks: boolean): Page
     bounds,
     text,
     imageBoxes,
+    annotations: annotations ?? readHotspotAnnotations(page, false),
     links: withLinks ? safeLinks(doc, page) : [],
     search: (needle) => {
       if (!stext || !needle) return [];
@@ -161,10 +201,12 @@ export async function processPage(ctx: PageContext, task: PageTask): Promise<Pag
   const { mupdf, doc } = ctx;
   const page = doc.loadPage(task.src);
   try {
+    // Hotspot annotations are instructions, not content: take them off before rendering.
+    const annotations = readHotspotAnnotations(page, true);
     // Scale so the longest edge of each OUTPUT page (half a spread when split) is xl px.
     const first = task.outputs[0];
     const rendered = renderPixels(mupdf, page, PAGE_IMAGE_SIZES.xl / Math.max(first.width, first.height));
-    const reading = readPage(doc, page, ctx.detect.links);
+    const reading = readPage(doc, page, ctx.detect.links, annotations);
     try {
       const text = reading.text.trim().slice(0, 20_000) || null;
       const outputs: OutputResult[] = [];

@@ -16,6 +16,7 @@ import type {
 } from "@/types/api";
 import type { PublicationLayout, PublicationStatus } from "@/types/enums";
 import type { PageOverlays } from "@/types/overlay";
+import type { ViewerSettings } from "@/types/settings";
 import { foldersKey } from "./useFolders";
 
 export type PublicationFilters = { folder?: string; status?: PublicationStatus; q?: string };
@@ -82,7 +83,7 @@ export function useSchedulePublication(ws: string) {
 export function useUpdatePublication(ws: string) {
   const refresh = useRefreshPublications(ws);
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string; name?: string; slug?: string; folderId?: string | null; layout?: PublicationLayout; password?: string | null }) =>
+    mutationFn: ({ id, ...body }: { id: string; name?: string; slug?: string; folderId?: string | null; layout?: PublicationLayout; password?: string | null; settings?: ViewerSettings; alias?: string | null }) =>
       apiFetch<PublicationDetail>(`/publications/${id}`, { method: "PATCH", body }),
     onSuccess: (_d, v) => refresh(v.id),
   });

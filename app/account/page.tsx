@@ -20,7 +20,7 @@ export default function AccountPage() {
 
   return (
     <main className={styles.page}>
-      <title>Account · Flipbook Studio</title>
+      <title>Account · Catorella</title>
       <div className={styles.inner}>
         <header className={styles.head}>
           <Link href={first ? `/w/${first.slug}` : "/onboarding"} className={styles.back}>

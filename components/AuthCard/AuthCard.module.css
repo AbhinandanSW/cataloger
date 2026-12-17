@@ -21,37 +21,7 @@
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 650 17px var(--font-display);
-}
-
-.mark {
-  width: 26px;
-  height: 22px;
-  position: relative;
-}
-
-.mark::before,
-.mark::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 12px;
-  height: 22px;
-  background: #ffffff;
-  border-radius: 2px 1px 1px 2px;
-}
-
-.mark::before {
-  left: 0;
-}
-
-.mark::after {
-  right: 0;
-  border-radius: 1px 2px 2px 1px;
-  background: #b8f0cd;
+  align-self: flex-start;
 }
 
 .pitch {
@@ -133,7 +103,7 @@
   height: 18px;
   margin: -9px 0 0 -9px;
   border-radius: 50%;
-  background: #15803d;
+  background: var(--gold);
   box-shadow:
     0 0 0 4px rgba(255, 255, 255, 0.85),
     0 2px 8px rgba(0, 0, 0, 0.3);

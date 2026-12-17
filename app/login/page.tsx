@@ -13,7 +13,7 @@ import styles from "./page.module.css";
 export default function LoginPage() {
   return (
     <>
-      <title>Sign in · Flipbook Studio</title>
+      <title>Sign in · Catorella</title>
       {/* useSearchParams needs a Suspense boundary with Cache Components */}
       <Suspense fallback={<AuthCard title="Sign in">{null}</AuthCard>}>
         <LoginForm />
@@ -114,7 +114,7 @@ function TwoStepForm({ challenge, onDone, onRestart }: { challenge: string; onDo
       subtitle={
         useRecovery
           ? "Enter one of the recovery codes you saved when you turned on two-step login. Each code works once."
-          : "Open your authenticator app and enter the 6-digit code for Flipbook Studio."
+          : "Open your authenticator app and enter the 6-digit code for Catorella."
       }
       footer={
         <button type="button" className={styles.linkButton} onClick={onRestart}>

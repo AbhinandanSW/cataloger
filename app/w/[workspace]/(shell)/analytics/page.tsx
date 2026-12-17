@@ -29,7 +29,7 @@ function WorkspaceAnalyticsView() {
 
   return (
     <div className={styles.page}>
-      <title>{`Analytics · ${workspace.data?.workspace.name ?? "Flipbook Studio"}`}</title>
+      <title>{`Analytics · ${workspace.data?.workspace.name ?? "Catorella"}`}</title>
       <PageHeader
         crumbs={workspace.data?.workspace.name}
         title="Analytics"

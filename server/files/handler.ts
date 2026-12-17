@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import type { HandlerContext } from "../_lib/router";
 import { notFound } from "../_lib/http";
-import { fileInfo, mimeFor, remote, signedGetUrl, streamFile } from "@/utils/server/storage";
+import { fileInfo, mimeFor, remote, signedGetUrl, streamFile } from "@/server/services/storage";
 
 /**
  * GET /files/*key — Streams a stored file (page images, assets).

@@ -2,8 +2,8 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { detectHotspotsBody, type DetectHotspotsResult } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { getFile } from "@/utils/server/storage";
-import { replacePageRefs } from "@/utils/server/productRefs";
+import { getFile } from "@/server/services/storage";
+import { replacePageRefs } from "@/server/services/productRefs";
 import { buildProductIndex, mergeDetected, type ProductIndex } from "./hotspotDetect";
 import { detectForOutput, readPage } from "./pdfPage";
 import type { ClaimedJob } from "./queue";
@@ -28,9 +28,10 @@ export async function loadProductIndex(workspaceId: string): Promise<ProductInde
 
 /** Tally of what was added, by kind (ids look like auto_<kind>_…). */
 export function countAdded(items: Hotspot[]) {
-  const added = { links: 0, urls: 0, products: 0 };
+  const added = { links: 0, urls: 0, products: 0, annotations: 0 };
   for (const h of items) {
-    if (h.action.type === "product") added.products++;
+    if (h.id.startsWith("auto_annot")) added.annotations++;
+    else if (h.action.type === "product") added.products++;
     else if (h.id.startsWith("auto_url")) added.urls++;
     else added.links++;
   }
@@ -48,7 +49,7 @@ export async function detectHotspots(job: ClaimedJob): Promise<DetectHotspotsRes
     pagesScanned: 0,
     pagesChanged: 0,
     pagesSkipped: 0,
-    added: { links: 0, urls: 0, products: 0 },
+    added: { links: 0, urls: 0, products: 0, annotations: 0 },
     catalogSize: 0,
   };
 
@@ -126,6 +127,7 @@ export async function detectHotspots(job: ClaimedJob): Promise<DetectHotspotsRes
         result.added.links += tally.links;
         result.added.urls += tally.urls;
         result.added.products += tally.products;
+        result.added.annotations += tally.annotations;
         result.pagesChanged++;
       }
     } finally {

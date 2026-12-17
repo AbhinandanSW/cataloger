@@ -23,6 +23,7 @@ import type {
   SyncRunStatus,
   JobType,
   JobStatus,
+  OrderStatus,
   AnalyticsEventType,
 } from "@/types/enums";
 import type { PageOverlays, TocEntry } from "@/types/overlay";
@@ -209,6 +210,8 @@ export const publications = pgTable(
       .references(() => users.id),
     name: text("name").notNull(),
     slug: text("slug").notNull(),
+    /** Short public link /c/<alias>, unique across all workspaces (null = none). */
+    alias: text("alias").unique(),
     status: text("status").$type<PublicationStatus>().notNull().default("draft"),
     processingStatus: text("processing_status")
       .$type<ProcessingStatus>()
@@ -433,6 +436,70 @@ export const analyticsEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("events_publication_time_idx").on(t.publicationId, t.createdAt)],
+);
+
+// ---- orders (reader checkout) ---------------------------------------------------
+
+/**
+ * A one-time code emailed to a reader at checkout. After the right code the reader gets a
+ * checkout token (only its hash is stored) that lets them place orders for a while.
+ */
+export const checkoutCodes = pgTable(
+  "checkout_codes",
+  {
+    id: id(),
+    publicationId: text("publication_id")
+      .notNull()
+      .references(() => publications.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: ts("expires_at").notNull(),
+    verifiedAt: ts("verified_at"),
+    tokenHash: text("token_hash").unique(),
+    tokenExpiresAt: ts("token_expires_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("checkout_codes_email_idx").on(t.email, t.createdAt)],
+);
+
+/** One line of an order, priced by the server from the product feed when the order was placed. */
+export type OrderItem = {
+  sku: string;
+  title: string;
+  qty: number;
+  price: number | null;
+  image: string | null;
+  url: string | null;
+};
+
+/** Orders placed from a flipbook. Shown in the studio under Sales; synced elsewhere through the API. */
+export const orders = pgTable(
+  "orders",
+  {
+    id: id(),
+    /** Short reference shown to the buyer and the team, e.g. CT-7F3K2Q. */
+    number: text("number").notNull().unique(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    publicationId: text("publication_id").references(() => publications.id, { onDelete: "set null" }),
+    publicationName: text("publication_name").notNull(),
+    email: text("email").notNull(),
+    name: text("name"),
+    phone: text("phone"),
+    note: text("note"),
+    items: json<OrderItem[]>("items").notNull(),
+    currency: text("currency").notNull(),
+    total: doublePrecision("total").notNull(),
+    status: text("status").$type<OrderStatus>().notNull().default("new"),
+    /** Set by an integration that copied the order to another system (shop, ERP, CRM). */
+    externalId: text("external_id"),
+    syncedAt: ts("synced_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("orders_workspace_time_idx").on(t.workspaceId, t.createdAt)],
 );
 
 // ---- background jobs (queue in Postgres, polled by workers/) -----------------

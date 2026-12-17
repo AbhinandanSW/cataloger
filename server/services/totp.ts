@@ -73,7 +73,7 @@ export function matchTotp(secret: string, code: string, now = Date.now()): numbe
 }
 
 /** The link authenticator apps read from the QR code. */
-export const otpauthUrl = (secret: string, account: string, issuer = "Flipbook Studio") =>
+export const otpauthUrl = (secret: string, account: string, issuer = "Catorella") =>
   `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
 
 /** Ten one-time recovery codes like "k7m2-9qpx-4hfd", for when the phone is lost. */

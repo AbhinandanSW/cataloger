@@ -9,7 +9,8 @@ import { FormError } from "@/components/FormError/FormError";
 import { Modal } from "@/components/Modal/Modal";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { usePdfOutline, useSaveToc } from "@/hooks/usePageManager";
-import { usePages, usePublication } from "@/hooks/usePublications";
+import { usePages, usePublication, usePublishPublication } from "@/hooks/usePublications";
+import { isPublicStatus } from "@/types/enums";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { EditorPage, PublicationDetail } from "@/types/api";
 import type { TocEntry } from "@/types/overlay";
@@ -71,6 +72,7 @@ function TocEditor({ ws, pub, pages, editable }: { ws: string; pub: PublicationD
   const [confirmImport, setConfirmImport] = useState<TocEntry[] | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const save = useSaveToc(ws, pub.id);
+  const publish = usePublishPublication(ws);
   const outline = usePdfOutline(pub.id);
   const dirty = JSON.stringify(entries) !== JSON.stringify(pub.toc);
   const invalid = entries.some((e) => !e.title.trim() || !(e.page >= 1 && e.page <= pub.pageCount));
@@ -132,7 +134,22 @@ function TocEditor({ ws, pub, pages, editable }: { ws: string; pub: PublicationD
           </>
         )}
       </div>
-      <FormError error={save.error ?? outline.error} />
+      <FormError error={save.error ?? outline.error ?? publish.error} />
+      {editable && !dirty && pub.hasUnpublishedChanges && (
+        <div className={styles.publishNote} role="status">
+          <span>
+            {isPublicStatus(pub.status)
+              ? "Saved. Readers see these contents (and your other draft changes) after you publish."
+              : "Saved. Readers see the contents once the publication is published."}
+          </span>
+          {isPublicStatus(pub.status) && (
+            <Button size="sm" variant="primary" disabled={publish.isPending} onClick={() => publish.mutate(pub.id)}>
+              {publish.isPending ? "Publishing…" : "Publish now"}
+            </Button>
+          )}
+        </div>
+      )}
+      {publish.isSuccess && !pub.hasUnpublishedChanges && <p className={styles.ok}>Published. Readers now see the contents.</p>}
       {outline.data && outline.data.length === 0 && <p className={styles.muted}>This PDF has no bookmarks to import.</p>}
 
       {entries.length === 0 ? (

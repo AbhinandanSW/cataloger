@@ -1,70 +1,83 @@
-# Flipbook Studio
+# Catorella
 
-Upload PDF catalogs, add shoppable hotspots, publish as interactive flipbooks.
-Runs fully local: SQLite file database, local file storage, background worker — no Docker or Redis.
+**Catalogs. Reimagined.** Upload PDF catalogs, add shoppable hotspots, publish them as interactive flipbooks.
 
-Architecture & build plan: [`docs/flipbook-platform-plan.html`](docs/flipbook-platform-plan.html)
+**How it all works** (worker, storage, data model, request flow): open
+[`docs/how-it-works.html`](docs/how-it-works.html) in a browser.
 
-## Run
+## Run it
 
-Requires **Node 24+** (uses the built-in `node:sqlite`).
+Needs **Node 24**. Nothing else to install: without `DATABASE_URL` the app uses an embedded
+Postgres (PGlite) in `data/` and stores files in `storage/`.
 
-```bash
-npm install
-npm run db:seed      # optional: demo account + "Northwind Home" workspace (see db/seed.ts)
-npm run dev          # applies DB migrations, then starts Next.js (:3000) + the worker
-```
-
-Open <http://localhost:3000> → sign in with the demo account from `db/seed.ts`, or create your own.
-
-Health check: <http://localhost:3000/api/v1/health>
-
-| Script | What it does |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Migrate DB, run `next dev` and the worker together |
-| `npm run dev:next` / `npm run worker` | Run only one of them |
-| `npm run db:generate` | After editing `db/schema.ts`, create a new SQL migration |
-| `npm run db:migrate` | Apply migrations to `data/app.db` |
-| `npm run db:seed` | Create the demo user, workspace and folders (skips if present) |
-| `npm run typecheck` / `npm run lint` / `npm test` | Checks |
+| `npm run dev` | Development server on :3000 (the worker runs inside it) |
+| `npm run demo` | Fast local demo: production build, sample catalog with products, every feature on. Sign in as `demo@flipbook.local` / `demo-password-123` |
+| `npm run db:seed` | Demo user and "Northwind Home" workspace |
+| `npm run worker` | The worker as its own process (only with a shared `DATABASE_URL`) |
+| `npm run worker:http` | The worker as a small HTTP service that runs when woken (Render, containers) |
+| `npm run db:generate` / `db:migrate` | After editing `db/schema.ts`: create / apply a migration |
+| `npm run typecheck` / `lint` / `test` | Checks |
 
-## What works today
+Hosting (Vercel + Supabase + Render): [`docs/deploy.md`](docs/deploy.md).
 
-1. **Upload** a PDF from the publication list (↑ Upload PDF). It is stored under `storage/` and a `pdf.process` job is queued.
-2. The **worker** renders every page to WebP in 4 sizes, splits double-page spreads, extracts text for search and turns PDF links into draft hotspots. The list shows live progress.
-3. **Edit** (`/w/<ws>/p/<id>/edit`): pick a tool, drag on a page, fill in the right panel. Autosaves per page; undo/redo; keyboard shortcuts.
-4. **Publish** → Live or Unlisted. Readers get a frozen snapshot; later edits show "Unpublished changes" until published again.
-5. **View** at `/v/<ws>/<slug>` (1/2-page view, thumbnails, search, saved products, share). Members can add `?preview=1` to see the draft.
-6. **Embed** on a website: `<iframe src="http://localhost:3000/v/<ws>/<slug>/embed" width="100%" height="640" allowfullscreen></iframe>`.
-   Custom-action hotspots post `{ type: "flipbook:action", key, config }` to the parent page.
-
-Product hotspots show placeholders until product feeds are built (next step). Image and slideshow hotspots need the media library.
-
-## Folder structure
+## Where things are
 
 ```
-app/          Next.js pages — one folder per page: page.tsx + page.module.css
-  api/v1/[...path]/route.ts   single entry that hands every API call to server/
-server/       Backend (not named api/: Vercel would deploy each file there as its own function)
-  routes.ts   every endpoint: method, path, auth, handler
-  <area>/handler.ts           handlers for that area (publications, feeds, …)
-  _lib/       router, auth/session, http helpers
-components/   Small shared UI components (Component.tsx + Component.module.css)
-hooks/        React hooks (data fetching with React Query, editor state)
-types/        Shared types + Zod schemas (overlay JSON, API bodies, enums, DB row types)
-utils/        Shared helpers; utils/server/ is Node-only (storage, passwords, jobs)
-db/           Drizzle schema, Postgres client (Supabase, or embedded PGlite locally), migrations
-workers/      Background worker: job queue in Postgres, PDF conversion, feed sync, cron
-data/         Embedded local database (git-ignored)
-storage/      Uploaded PDFs and rendered page images (git-ignored)
+app/                    Pages (Next.js App Router). One folder per URL: page.tsx + page.module.css
+  w/[workspace]/…         The studio: publications, editor, products, media, settings
+    p/[id]/edit/            Hotspot editor; its parts are in _components/
+  v/[workspace]/[slug]/   The public reader (and /embed for iframes)
+  api/v1/[...path]/       One route that hands every API call to server/
+
+server/                 The backend (all API logic)
+  routes.ts               Every endpoint: method, path, who may call it, handler
+  <area>/handler.ts       Handlers per area: publications, pages, feeds, viewer, auth …
+  _lib/                   Request plumbing shared by handlers: router, auth, http errors, plans
+  services/               Node-only building blocks: file storage, job queue, feed parsing,
+                          passwords, mail, SEO. Used by handlers AND the worker
+
+workers/                Background worker (jobs in the Postgres "jobs" table)
+  runner.ts               Poll loop + every-minute schedules
+  server.ts               Same work as an HTTP service that sleeps between wake-ups
+  queue.ts                Claim / complete / retry jobs (FOR UPDATE SKIP LOCKED)
+  handlers.ts             Job type -> function
+  pdf.ts, pdfPage*.ts     pdf.process: PDF -> page images, text, auto hotspots
+  feedSync.ts             feed.sync: product feed -> products table
+  autoHotspots.ts, hotspotDetect.ts   hotspots.detect and the detection itself
+  schedules.ts            Scheduled publish / unpublish
+
+db/                     Drizzle schema (all tables), database client, migrations, seed
+components/             Reusable UI. Each: Name/Name.tsx + Name.module.css
+  FlipbookViewer/         The reader: Reader, PageView, panels/, overlays/, hooks/
+hooks/                  React hooks: API data (React Query) and editor state (zustand)
+types/                  Shared types and Zod schemas: API bodies, hotspots, settings, plans
+utils/                  Small helpers safe in the browser and on the server
+scripts/                demo.mjs (npm run demo), demo-data.ts (sample catalog),
+                        brand-icons.mjs (logo -> favicons, app icons, link preview)
+tests/                  Vitest; each file gets its own in-memory database
 ```
+
+**Rule of thumb:** browser code lives in `app/`, `components/`, `hooks/`; server code lives
+in `server/`, `workers/`, `db/`; `types/` and `utils/` are shared by both.
+
+## How a request flows
+
+```
+page / component ──hook (React Query)──> apiFetch("/…") ──> app/api/v1/[...path]/route.ts
+   ──> server/routes.ts ──> server/<area>/handler.ts ──> db (Drizzle) / services/storage
+```
+
+Slow work (PDF conversion, feed syncs, auto hotspots) is not done in the request: the
+handler adds a row to the `jobs` table and the worker picks it up.
 
 ## Conventions
 
-- API handlers throw `HttpError` helpers (`notFound()`, `forbidden()`…) and validate bodies with `parseBody(req, schema)` using schemas from `types/api.ts`.
-- Hotspot positions are fractions of the page (0–1). Schemas live in `types/overlay.ts`.
-- Atomic multi-row writes use `db.batch([...])` (see note in `db/client.ts`).
-- Next.js 16 with Cache Components: pages read `params` / `useParams()` inside a `<Suspense>` boundary, and layouts keep `{children}` outside it.
-- Auth: email + password (scrypt), httpOnly `fb_session` cookie, sessions in SQLite. `proxy.ts` redirects signed-out visitors away from `/w/*`; the API is the real check. State-changing API calls from another origin are rejected.
-- Roles: owner > admin (members, settings) > editor (folders, publications) > viewer (read-only). Non-members get 404.
-- Tests live in `tests/`; each test file runs against its own temporary SQLite database.
+- Handlers validate input with `parseBody(req, schema)` (schemas in `types/api.ts`) and fail
+  with `notFound()`, `forbidden()` … from `server/_lib/http.ts`.
+- Hotspot positions are fractions of the page (0–1); hotspot schemas are in `types/overlay.ts`.
+- Readers see a frozen **snapshot** made on Publish; editing never changes the live flipbook.
+- Writes that must happen together use `db.transaction(...)` or `atomic([...])` (`db/client.ts`).
+- Roles: owner > admin > editor > viewer. Non-members get 404, not 403.
+- Next.js 16 with Cache Components: read `params` inside `<Suspense>`; see `AGENTS.md`.

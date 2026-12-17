@@ -371,3 +371,39 @@
   color: var(--ink);
   font: 13px var(--font-body);
 }
+
+/* Short link /c/<alias> */
+.shortLink {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.aliasRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aliasPrefix {
+  font: 13px var(--font-mono);
+  color: var(--muted);
+}
+
+.aliasRow input {
+  flex: 1;
+  min-width: 140px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 13px var(--font-mono);
+}
+
+.aliasRow input[aria-invalid="true"] {
+  border-color: var(--bad);
+}

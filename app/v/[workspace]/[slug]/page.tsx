@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { absoluteUrl, appUrl, describe, loadPublicCatalog } from "@/utils/server/seo";
+import { absoluteUrl, appUrl, describe, loadPublicCatalog } from "@/server/services/seo";
 import { ViewerClient } from "./ViewerClient";
 import styles from "./page.module.css";
 
@@ -9,6 +10,7 @@ type Props = { params: Promise<{ workspace: string; slug: string }> };
 /** Title, description and link preview (Open Graph) for a published catalog. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { workspace, slug } = await params;
+  await connection(); // read from the database per request, never while prerendering
   const c = await loadPublicCatalog(workspace, slug);
   if (!c) return { title: "Flipbook", robots: { index: false, follow: false } };
 
@@ -54,6 +56,7 @@ export default function ViewerPage({ params }: Props) {
  */
 async function CatalogText({ params }: Props) {
   const { workspace, slug } = await params;
+  await connection(); // read from the database per request, never while prerendering
   const c = await loadPublicCatalog(workspace, slug);
   if (!c || c.pages.length === 0) return null;
   return (

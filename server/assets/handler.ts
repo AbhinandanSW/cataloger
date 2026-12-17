@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { db, schema } from "@/db/client";
 import { createAssetBody, listAssetsQuery, updateAssetBody, type AssetItem, type ViewerAsset } from "@/types/api";
 import type { AssetKind } from "@/types/enums";
-import { deletePrefix, fileUrl, getFile, moveFile, putFile } from "@/utils/server/storage";
+import { deletePrefix, fileUrl, getFile, moveFile, putFile } from "@/server/services/storage";
 import { requireWorkspaceRole, requireWorkspaceRoleById } from "../_lib/auth";
 import { badRequest, conflict, containsText, created, json, noContent, notFound, parseBody, parseParams } from "../_lib/http";
 import { requireRoom } from "../_lib/plan";

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { appUrl, listIndexableCatalogs } from "@/utils/server/seo";
+import { appUrl, listIndexableCatalogs } from "@/server/services/seo";
 
 /** sitemap.xml: every live catalog without a password, and each publisher's archive page. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

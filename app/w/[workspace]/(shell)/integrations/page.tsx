@@ -15,7 +15,7 @@ import { SCRIPT_EVENTS, SCRIPT_METHODS } from "@/utils/viewerScript";
 import styles from "./page.module.css";
 
 /**
- * Integrations: every way to connect Flipbook Studio to other systems, with copyable
+ * Integrations: every way to connect Catorella to other systems, with copyable
  * examples filled in with this workspace's address.
  */
 export default function IntegrationsPage() {
@@ -96,7 +96,7 @@ const publications = await res.json();`;
       <PageHeader
         crumbs={name}
         title="Integrations"
-        description="Connect Flipbook Studio to your shop, CMS, website and analytics. Examples below use this workspace's address."
+        description="Connect Catorella to your shop, CMS, website and analytics. Examples below use this workspace's address."
       />
 
       <nav className={styles.toc} aria-label="On this page">

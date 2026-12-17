@@ -272,7 +272,8 @@
   place-items: center;
   /* deepest black with a faint green dot grid, so pages read as paper on a desk */
   background:
-    radial-gradient(circle, rgba(34, 197, 94, 0.07) 1px, transparent 1.2px) 0 0 / 22px 22px,
+    radial-gradient(circle, rgba(34, 197, 94, 0.07) 1px, transparent 1.2px) 0
+      0 / 22px 22px,
     #060807;
   overflow: hidden;
 }
@@ -903,4 +904,13 @@
   object-fit: cover;
   opacity: 0.92;
   pointer-events: none;
+}
+
+.checkHint {
+  display: block;
+  flex-basis: 100%;
+  margin: 2px 0 0 22px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
 }

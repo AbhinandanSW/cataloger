@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { appUrl } from "@/utils/server/seo";
+import { appUrl } from "@/server/services/seo";
 
 /** robots.txt: public catalogs may be crawled; the studio and API may not. */
 export default function robots(): MetadataRoute.Robots {

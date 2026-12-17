@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, lt, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db/client";
-import { hashToken, newSessionToken } from "@/utils/server/password";
+import { hashToken, newSessionToken } from "@/server/services/password";
 import { hasRole } from "@/utils/roles";
 import { SESSION_COOKIE } from "@/utils/session";
 import type { PublicUser, Workspace } from "@/types/models";

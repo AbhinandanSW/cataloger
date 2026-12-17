@@ -34,7 +34,7 @@ export default function OnboardingPage() {
 
   return (
     <>
-      <title>Create a workspace · Flipbook Studio</title>
+      <title>Create a workspace · Catorella</title>
       <AuthCard
         title={me.data ? `Welcome, ${me.data.user.name.split(" ")[0]}` : "Create a workspace"}
         subtitle="A workspace holds the publications, folders and product feeds of one brand or market."

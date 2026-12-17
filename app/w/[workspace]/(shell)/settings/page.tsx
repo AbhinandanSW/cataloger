@@ -25,6 +25,7 @@ import {
   useWorkspace,
 } from "@/hooks/useWorkspace";
 import type { WorkspaceRole } from "@/types/enums";
+import type { ViewerSettings } from "@/types/settings";
 import styles from "./page.module.css";
 
 type AssignableRole = Exclude<WorkspaceRole, "owner">;
@@ -92,7 +93,7 @@ function Settings() {
           </>
         )}
         {tab === "viewer" && (
-          <ViewerSettingsForm key={JSON.stringify(settings)} ws={ws} settings={settings} canEdit={isAdmin} />
+          <WorkspaceViewerSettings key={JSON.stringify(settings)} ws={ws} settings={settings} canEdit={isAdmin} />
         )}
         {tab === "code" && (
           <>
@@ -330,5 +331,18 @@ function RolesCard() {
       </div>
       <p className={styles.muted}>API keys act as Viewer (read) or Editor (write) inside this workspace only.</p>
     </section>
+  );
+}
+
+function WorkspaceViewerSettings({ ws, settings, canEdit }: { ws: string; settings: ViewerSettings; canEdit: boolean }) {
+  const update = useUpdateWorkspace(ws);
+  return (
+    <ViewerSettingsForm
+      settings={settings}
+      canEdit={canEdit}
+      pending={update.isPending}
+      error={update.error}
+      onSave={(next, settingsMode) => update.mutateAsync({ settings: next, settingsMode })}
+    />
   );
 }

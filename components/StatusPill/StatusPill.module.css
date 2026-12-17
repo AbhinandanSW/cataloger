@@ -24,7 +24,7 @@
   color: var(--ok);
 }
 
-/* Unlisted: green outline (shared by link), distinct from filled Live */
+/* Unlisted: accent outline (shared by link), distinct from filled Live */
 .unlisted {
   background: transparent;
   color: var(--accent);

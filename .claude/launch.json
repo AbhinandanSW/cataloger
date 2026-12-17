@@ -23,6 +23,33 @@
         "DEFAULT_PLAN": "free",
         "PLATFORM_ADMIN_EMAILS": "demo@flipbook.local"
       }
+    },
+    {
+      "name": "flipbook-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "demo",
+        "--",
+        "--port",
+        "3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "flipbook-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3200,
+      "env": {
+        "PORT": "3200",
+        "DATABASE_URL": "",
+        "DEFAULT_PLAN": "agency",
+        "PLATFORM_ADMIN_EMAILS": "demo@flipbook.local"
+      }
     }
   ]
 }

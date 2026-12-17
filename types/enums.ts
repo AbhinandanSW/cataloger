@@ -34,6 +34,10 @@ export type JobType = (typeof JOB_TYPES)[number];
 export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+/** Order lifecycle in Sales: new -> confirmed -> fulfilled, or cancelled. */
+export const ORDER_STATUSES = ["new", "confirmed", "fulfilled", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
 export const ANALYTICS_EVENT_TYPES = ["view", "page", "hotspot", "product", "cta"] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 

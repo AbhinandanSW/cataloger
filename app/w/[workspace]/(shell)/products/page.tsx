@@ -37,7 +37,7 @@ function Products() {
 
   return (
     <div className={styles.page}>
-      <title>{`Products · ${workspace.data?.workspace.name ?? "Flipbook Studio"}`}</title>
+      <title>{`Products · ${workspace.data?.workspace.name ?? "Catorella"}`}</title>
       <PageHeader
         crumbs={workspace.data?.workspace.name}
         title="Products"

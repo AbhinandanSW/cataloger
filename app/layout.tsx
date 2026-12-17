@@ -1,13 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/Providers/Providers";
+import { BRAND } from "@/utils/brand";
 import "./globals.css";
 
+// Icons come from app/icon.svg, app/favicon.ico, app/apple-icon.png and app/opengraph-image.png
+// (made by scripts/brand-icons.mjs); the manifest from app/manifest.ts.
 export const metadata: Metadata = {
   title: {
-    default: "Flipbook Studio",
-    template: "%s · Flipbook Studio",
+    default: `${BRAND.name} · ${BRAND.tagline}`,
+    template: `%s · ${BRAND.name}`,
   },
-  description: "Turn PDF catalogs into interactive, shoppable flipbooks.",
+  description: BRAND.description,
+  applicationName: BRAND.name,
+  // Absolute URLs for the link preview image.
+  metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : undefined,
+  openGraph: { siteName: BRAND.name, title: `${BRAND.name} · ${BRAND.tagline}`, description: BRAND.description },
+};
+
+export const viewport: Viewport = {
+  themeColor: BRAND.color,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

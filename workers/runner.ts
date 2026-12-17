@@ -1,6 +1,6 @@
 import { schedule } from "node-cron";
 import { DB_LABEL } from "@/db/client";
-import { STORAGE_LABEL } from "@/utils/server/storage";
+import { STORAGE_LABEL } from "@/server/services/storage";
 import { enqueueDueFeedSyncs } from "./feedSync";
 import { handlers } from "./handlers";
 import { claimNextJob, completeJob, failJob, recoverStaleJobs } from "./queue";

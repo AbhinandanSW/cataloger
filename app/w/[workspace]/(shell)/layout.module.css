@@ -25,39 +25,16 @@
 .product {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   padding: 0 6px 2px;
-  font: 650 14px var(--font-display);
+  font: 700 16px var(--font-display);
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-/* Two green "pages" of an open booklet */
+/* The Catorella mark (components/Logo) */
 .productMark {
-  width: 22px;
-  height: 18px;
-  position: relative;
-  flex: none;
-}
-
-.productMark::before,
-.productMark::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 10px;
-  height: 18px;
-  border-radius: 2px 1px 1px 2px;
-  background: var(--accent);
-}
-
-.productMark::before {
-  left: 0;
-}
-
-.productMark::after {
-  right: 0;
-  border-radius: 1px 2px 2px 1px;
-  background: #34c06c;
+  border-radius: 7px;
 }
 
 .logo {

@@ -17,3 +17,5 @@ export type Product = typeof s.products.$inferSelect;
 export type FeedSyncRun = typeof s.feedSyncRuns.$inferSelect;
 export type AnalyticsEvent = typeof s.analyticsEvents.$inferSelect;
 export type Job = typeof s.jobs.$inferSelect;
+export type Order = typeof s.orders.$inferSelect;
+export type CheckoutCode = typeof s.checkoutCodes.$inferSelect;

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Catorella Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky contents rail on the left, one reading column, wide diagrams break out of it. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #17202b;
+  --muted: #5b6676;
+  --line: #dde2e9;
+  --accent: #1f5fbf;
+  --accent-soft: #e6eefb;
+  --code-bg: #eef1f5;
+  --ok: #1d7a4c;
+  --warn: #a8640c;
+  --bad: #b3352b;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161d; --surface: #18202a; --ink: #e4e9f0; --muted: #98a3b3; --line: #2a3441;
+    --accent: #7fb0ff; --accent-soft: #1d2b40; --code-bg: #1f2833;
+    --ok: #5cc48f; --warn: #e0a54c; --bad: #ef7b70; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161d; --surface: #18202a; --ink: #e4e9f0; --muted: #98a3b3; --line: #2a3441;
+  --accent: #7fb0ff; --accent-soft: #1d2b40; --code-bg: #1f2833;
+  --ok: #5cc48f; --warn: #e0a54c; --bad: #ef7b70; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.65 var(--font-body);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+
+.page { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 40px 0; }
+nav.toc .brand { font: 600 15px/1.3 var(--font-body); margin-bottom: 20px; }
+nav.toc .brand span { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
+nav.toc li { counter-increment: s; }
+nav.toc a { display: flex; gap: 10px; padding: 5px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; }
+nav.toc a::before { content: counter(s, decimal-leading-zero); font: 12px/1.9 var(--font-mono); color: var(--line); min-width: 18px; }
+nav.toc a:hover { background: var(--surface); color: var(--ink); }
+
+main { padding: 48px 0 96px; min-width: 0; }
+header.intro { padding-bottom: 32px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+h1 { font: 600 44px/1.1 var(--font-display); margin: 0 0 14px; text-wrap: balance; letter-spacing: -0.01em; }
+.lede { font-size: 19px; color: var(--muted); max-width: 64ch; margin: 0; }
+.stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.stack span { font: 12.5px/1 var(--font-mono); padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+
+section { padding-top: 56px; scroll-margin-top: 8px; }
+section > .num { font: 500 13px var(--font-mono); color: var(--accent); letter-spacing: 0.04em; }
+h2 { font: 600 30px/1.2 var(--font-display); margin: 4px 0 14px; text-wrap: balance; }
+h3 { font: 600 17px/1.35 var(--font-body); margin: 32px 0 8px; }
+p, ul, ol.plain { max-width: 68ch; }
+p { margin: 0 0 14px; }
+ul { padding-left: 20px; margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+.muted { color: var(--muted); }
+
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 20px 0 24px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.figcap { font-size: 13.5px; color: var(--muted); margin-top: 12px; max-width: 80ch; }
+
+/* SVG diagram styling from tokens */
+.d-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.4; }
+.d-key { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.d-zone { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 5 5; }
+.d-t { fill: var(--ink); font: 600 14px var(--font-body); }
+.d-s { fill: var(--muted); font: 12px var(--font-body); }
+.d-m { fill: var(--muted); font: 11.5px var(--font-mono); }
+.d-z { fill: var(--muted); font: 500 11.5px var(--font-mono); letter-spacing: 0.06em; }
+.d-a { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+.d-a.hot { stroke: var(--accent); marker-end: url(#arrowHot); }
+.d-ok { fill: var(--ok); } .d-warn { fill: var(--warn); } .d-bad { fill: var(--bad); }
+.ah { fill: var(--muted); } .ah-hot { fill: var(--accent); }
+
+/* Code map */
+.map { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin: 18px 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card .path { font: 500 14px var(--font-mono); color: var(--accent); }
+.card .side { font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.card p { font-size: 14.5px; margin: 0; }
+.card ul { font-size: 13.5px; color: var(--muted); padding-left: 16px; margin: 4px 0 0; }
+
+/* Step flows */
+.flow { list-style: none; padding: 0; margin: 18px 0 24px; display: grid; gap: 0; max-width: 760px; counter-reset: f; }
+.flow li { counter-increment: f; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding-bottom: 18px; position: relative; margin: 0; }
+.flow li::before { content: counter(f); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 500 13px var(--font-mono); background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+.flow li::after { content: ""; position: absolute; left: 14px; top: 30px; bottom: 2px; width: 1px; background: var(--line); }
+.flow li:last-child::after { display: none; }
+.flow b { display: block; font-weight: 600; }
+.flow span { color: var(--muted); font-size: 15px; }
+
+/* Tables */
+.tablewrap { overflow-x: auto; margin: 16px 0 24px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td.num { font-variant-numeric: tabular-nums; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 20px; max-width: 72ch; font-size: 15px; }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 18px 0; }
+.mode { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.mode h4 { margin: 0 0 4px; font-size: 15px; }
+.mode .cmd { font: 12.5px var(--font-mono); color: var(--accent); }
+.mode p { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+.pill { display: inline-block; font: 500 11.5px/1 var(--font-mono); padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); } .pill.info { color: var(--accent); }
+
+pre { background: var(--code-bg); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 13px/1.6 var(--font-mono); margin: 14px 0 20px; max-width: 760px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+
+footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; gap: 0; padding: 0 16px; }
+  nav.toc { position: static; height: auto; padding: 24px 0 0; }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  h1 { font-size: 34px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand">Catorella<span>How it works</span></div>
+  <ol>
+    <li><a href="#overview">The big picture</a></li>
+    <li><a href="#code-map">Where the code is</a></li>
+    <li><a href="#requests">How a request flows</a></li>
+    <li><a href="#worker">The worker</a></li>
+    <li><a href="#pdf">PDF to flipbook</a></li>
+    <li><a href="#database">What the database stores</a></li>
+    <li><a href="#files">How files are stored</a></li>
+    <li><a href="#products">Product feeds and mapping</a></li>
+    <li><a href="#hotspots">Hotspots and auto hotspots</a></li>
+    <li><a href="#publishing">Draft, publish, snapshot</a></li>
+    <li><a href="#reader">How the reader fetches data</a></li>
+    <li><a href="#security">Sign-in, roles, plans</a></li>
+    <li><a href="#run-modes">Where it runs</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="intro">
+  <h1>How Catorella works</h1>
+  <p class="lede">A guided tour of the code: what each part does, where data lives, how a PDF becomes a shoppable flipbook, and how the reader gets its pages and prices.</p>
+  <div class="stack" aria-label="Technology">
+    <span>Next.js 16</span><span>React 19</span><span>TanStack Query</span><span>zustand</span><span>Drizzle ORM</span><span>Postgres · PGlite</span><span>Zod</span><span>mupdf (WASM)</span><span>sharp</span><span>node-cron</span><span>Vitest</span>
+  </div>
+</header>
+
+<!-- 01 -->
+<section id="overview">
+  <div class="num">01</div>
+  <h2>The big picture</h2>
+  <p>There are three running parts and two places where data lives. The <strong>website</strong> (Next.js) serves the studio and the public reader and answers every API call. The <strong>worker</strong> does the slow work in the background. Both talk to the same <strong>Postgres database</strong> and the same <strong>file storage</strong>.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 900 420" role="img" aria-labelledby="ov-t">
+      <title id="ov-t">System overview: browsers call the Next.js website; the website and the worker share Postgres and file storage; the jobs table connects them.</title>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        <marker id="arrowHot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-hot"/></marker>
+      </defs>
+      <text x="20" y="24" class="d-z">BROWSERS</text>
+      <rect x="20" y="36" width="190" height="70" rx="10" class="d-box"/>
+      <text x="36" y="64" class="d-t">Studio</text>
+      <text x="36" y="86" class="d-s">/w/… upload, edit, publish</text>
+      <rect x="20" y="122" width="190" height="70" rx="10" class="d-box"/>
+      <text x="36" y="150" class="d-t">Reader</text>
+      <text x="36" y="172" class="d-s">/v/… pages, products, cart</text>
+
+      <rect x="270" y="20" width="300" height="190" rx="12" class="d-zone"/>
+      <text x="286" y="42" class="d-z">WEBSITE · NEXT.JS (VERCEL OR LOCAL)</text>
+      <rect x="290" y="56" width="120" height="56" rx="8" class="d-box"/>
+      <text x="304" y="80" class="d-t">app/</text>
+      <text x="304" y="98" class="d-s">pages, layouts</text>
+      <rect x="430" y="56" width="120" height="56" rx="8" class="d-key"/>
+      <text x="444" y="80" class="d-t">/api/v1/*</text>
+      <text x="444" y="98" class="d-s">one route</text>
+      <rect x="290" y="128" width="260" height="62" rx="8" class="d-box"/>
+      <text x="304" y="152" class="d-t">server/</text>
+      <text x="304" y="172" class="d-m">routes.ts → &lt;area&gt;/handler.ts</text>
+
+      <rect x="630" y="20" width="250" height="190" rx="12" class="d-zone"/>
+      <text x="646" y="42" class="d-z">WORKER · NODE.JS</text>
+      <rect x="650" y="56" width="210" height="56" rx="8" class="d-key"/>
+      <text x="664" y="80" class="d-t">runner / server.ts</text>
+      <text x="664" y="98" class="d-s">claims jobs, runs schedules</text>
+      <rect x="650" y="128" width="210" height="62" rx="8" class="d-box"/>
+      <text x="664" y="152" class="d-t">job handlers</text>
+      <text x="664" y="172" class="d-m">pdf · feed.sync · hotspots</text>
+
+      <rect x="200" y="290" width="270" height="100" rx="12" class="d-box"/>
+      <text x="218" y="318" class="d-t">Postgres</text>
+      <text x="218" y="340" class="d-s">Supabase, or embedded PGlite locally</text>
+      <text x="218" y="364" class="d-m">19 tables · incl. jobs (the queue)</text>
+
+      <rect x="520" y="290" width="270" height="100" rx="12" class="d-box"/>
+      <text x="538" y="318" class="d-t">File storage</text>
+      <text x="538" y="340" class="d-s">Supabase Storage, S3 / R2, or ./storage</text>
+      <text x="538" y="364" class="d-m">PDFs · page WebPs · media · feeds</text>
+
+      <path d="M210 71 H284" class="d-a"/>
+      <path d="M210 157 C250 157 250 100 424 92" class="d-a"/>
+      <path d="M490 112 V122" class="d-a"/>
+      <path d="M380 190 V284" class="d-a"/>
+      <path d="M500 190 C500 240 600 250 620 284" class="d-a"/>
+      <path d="M755 190 C755 250 700 260 690 284" class="d-a"/>
+      <path d="M690 190 C640 260 470 250 420 284" class="d-a hot"/>
+      <path d="M560 84 H644" class="d-a hot" stroke-dasharray="4 4"/>
+      <text x="566" y="76" class="d-m">wake</text>
+      <text x="508" y="264" class="d-m" style="fill:var(--accent)">claim jobs</text>
+    </svg>
+    <p class="figcap">The website never does slow work during a request. It writes a row to the <code>jobs</code> table and (when the worker sleeps between jobs) sends it a wake-up call. The worker claims the row and does the work.</p>
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="code-map">
+  <div class="num">02</div>
+  <h2>Where the code is</h2>
+  <p>One rule keeps it readable: <strong>browser code</strong> lives in <code>app/</code>, <code>components/</code> and <code>hooks/</code>; <strong>server code</strong> lives in <code>server/</code>, <code>workers/</code> and <code>db/</code>; <code>types/</code> and <code>utils/</code> are shared by both.</p>
+
+  <div class="map">
+    <div class="card">
+      <div class="side">Browser</div>
+      <div class="path">app/</div>
+      <p>Pages. One folder per URL with <code>page.tsx</code> and <code>page.module.css</code>.</p>
+      <ul><li><code>w/[workspace]/…</code> studio</li><li><code>p/[id]/edit/</code> hotspot editor, parts in <code>_components/</code></li><li><code>v/[workspace]/[slug]/</code> public reader</li><li><code>api/v1/[...path]/</code> the single API route</li></ul>
+    </div>
+    <div class="card">
+      <div class="side">Browser</div>
+      <div class="path">components/</div>
+      <p>Reusable UI, each as <code>Name/Name.tsx</code> + CSS module.</p>
+      <ul><li><code>FlipbookViewer/</code> the reader: <code>Reader</code>, <code>PageView</code>, <code>panels/</code>, <code>overlays/</code>, <code>hooks/</code></li><li>Buttons, modals, form fields, upload dialog, feed mapping editor</li></ul>
+    </div>
+    <div class="card">
+      <div class="side">Browser</div>
+      <div class="path">hooks/</div>
+      <p>Data from the API with React Query (<code>usePublications</code>, <code>useFeeds</code>…) and the editor's state with zustand (<code>useEditorStore</code>: hotspots, selection, undo/redo).</p>
+    </div>
+    <div class="card">
+      <div class="side">Server</div>
+      <div class="path">server/</div>
+      <p>The whole backend.</p>
+      <ul><li><code>routes.ts</code> all 77 endpoints in one list</li><li><code>&lt;area&gt;/handler.ts</code> the logic per area</li><li><code>_lib/</code> router, sessions, HTTP errors, plan checks</li><li><code>services/</code> storage, job queue, feed parser, passwords, mail</li></ul>
+    </div>
+    <div class="card">
+      <div class="side">Server</div>
+      <div class="path">workers/</div>
+      <p>The background worker: job queue, PDF conversion, feed sync, auto hotspots, scheduled publishing.</p>
+    </div>
+    <div class="card">
+      <div class="side">Server</div>
+      <div class="path">db/</div>
+      <p><code>schema.ts</code> defines every table (Drizzle). <code>client.ts</code> connects to Postgres or the embedded PGlite. Migrations and seed.</p>
+    </div>
+    <div class="card">
+      <div class="side">Shared</div>
+      <div class="path">types/</div>
+      <p>Types and Zod schemas used on both sides: API bodies (<code>api.ts</code>), hotspots (<code>overlay.ts</code>), viewer settings, plans and limits.</p>
+    </div>
+    <div class="card">
+      <div class="side">Shared</div>
+      <div class="path">utils/</div>
+      <p>Small helpers safe anywhere: <code>apiFetch</code>, geometry for spreads, price formatting, roles, slugs.</p>
+    </div>
+    <div class="card">
+      <div class="side">Tooling</div>
+      <div class="path">scripts/ · tests/</div>
+      <p><code>npm run demo</code> and its sample catalog; Vitest tests, each file with its own in-memory database.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section id="requests">
+  <div class="num">03</div>
+  <h2>How a request flows</h2>
+  <p>Every API call takes the same path. There is one Next.js route for the whole API so the site deploys as a single serverless function (Vercel's Hobby plan allows at most 12).</p>
+  <ol class="flow">
+    <li><div><b>A component asks a hook for data</b><span>e.g. <code>usePublication(ws, id)</code>. React Query caches the answer and refetches when it goes stale.</span></div></li>
+    <li><div><b>The hook calls <code>apiFetch("/…")</code></b><span><code>utils/apiClient.ts</code>: JSON in and out, session cookie included, errors become <code>ApiRequestError</code> with a code.</span></div></li>
+    <li><div><b><code>app/api/v1/[...path]/route.ts</code> hands it to the router</b><span>For GET, POST, PUT, PATCH and DELETE alike.</span></div></li>
+    <li><div><b><code>server/routes.ts</code> finds the endpoint</b><span>Each entry has a method, a path like <code>/publications/:id/pages</code>, and who may call it: <code>user</code>, <code>optional</code> or <code>public</code>. The router loads the signed-in user before calling the handler.</span></div></li>
+    <li><div><b>The handler does the work</b><span>Validates the body with a Zod schema from <code>types/api.ts</code>, checks the workspace role, reads or writes with Drizzle, and returns JSON. Slow work becomes a job.</span></div></li>
+  </ol>
+  <pre><code>// server/routes.ts (one line per endpoint)
+{ method: "POST", path: "/publications/:id/publish", auth: "user", handler: publications.publish, apiKey: true },</code></pre>
+</section>
+
+<!-- 04 -->
+<section id="worker">
+  <div class="num">04</div>
+  <h2>The worker</h2>
+  <p>The worker is a <strong>plain Node.js program</strong> (TypeScript run with <code>tsx</code>). It is not a serverless function and not a browser Web Worker. Its to-do list is the <code>jobs</code> table in Postgres, so there is no Redis or message broker to run.</p>
+
+  <h3>Three ways to run the same worker</h3>
+  <div class="modes">
+    <div class="mode"><h4>Inside the website</h4><div class="cmd">npm run dev · npm run demo</div><p>With the embedded database only one process can open it, so <code>instrumentation.ts</code> starts the worker inside Next.js at boot.</p></div>
+    <div class="mode"><h4>Its own process</h4><div class="cmd">npm run worker</div><p>A loop that checks the queue every second and runs the schedules every minute. For a server that stays on.</p></div>
+    <div class="mode"><h4>Wake-up service</h4><div class="cmd">npm run worker:http</div><p>A small HTTP service for hosts that sleep (Render Free): <code>POST /run</code>, <code>POST /tick</code>, <code>GET /health</code>, protected by <code>WORKER_SECRET</code>.</p></div>
+  </div>
+
+  <h3>The job queue</h3>
+  <p>A job is one row: a <code>type</code>, a JSON <code>payload</code>, a <code>status</code> and attempt counters. <code>enqueueJob()</code> in <code>server/services/jobs.ts</code> inserts it. If <code>WORKER_WAKE_URL</code> is set it also calls the worker's <code>/run</code>, after the response has gone back to the user, so nobody waits for a sleeping host to boot.</p>
+  <div class="figure">
+    <svg viewBox="0 0 860 220" role="img" aria-labelledby="job-t">
+      <title id="job-t">Job lifecycle: queued, then running, then done; a failure goes back to queued with a delay until the third attempt fails.</title>
+      <rect x="20" y="70" width="150" height="64" rx="10" class="d-box"/>
+      <text x="40" y="98" class="d-t">queued</text>
+      <text x="40" y="118" class="d-m">run_at ≤ now</text>
+      <rect x="290" y="70" width="170" height="64" rx="10" class="d-key"/>
+      <text x="310" y="98" class="d-t">running</text>
+      <text x="310" y="118" class="d-m">locked_at, attempts+1</text>
+      <rect x="600" y="16" width="200" height="60" rx="10" class="d-box"/>
+      <circle cx="622" cy="46" r="6" class="d-ok"/>
+      <text x="636" y="44" class="d-t">done</text>
+      <text x="636" y="62" class="d-m">result saved</text>
+      <rect x="600" y="132" width="200" height="60" rx="10" class="d-box"/>
+      <circle cx="622" cy="162" r="6" class="d-bad"/>
+      <text x="636" y="160" class="d-t">failed</text>
+      <text x="636" y="178" class="d-m">after 3 attempts</text>
+      <path d="M170 102 H284" class="d-a hot"/>
+      <text x="186" y="94" class="d-m">claim</text>
+      <path d="M460 92 C520 80 540 52 594 48" class="d-a"/>
+      <path d="M460 112 C520 124 540 156 594 160" class="d-a"/>
+      <path d="M370 134 C370 200 100 210 95 140" class="d-a"/>
+      <text x="150" y="196" class="d-m">error: retry in 30 s, 2 min, 8 min</text>
+      <path d="M375 70 C375 20 95 20 95 64" class="d-a" stroke-dasharray="4 4"/>
+      <text x="140" y="30" class="d-m">stuck over 15 min: back to the queue</text>
+    </svg>
+    <p class="figcap">Claiming is a single <code>UPDATE … WHERE id = (SELECT … FOR UPDATE SKIP LOCKED)</code>, so several workers can run side by side and never take the same job (<code>workers/queue.ts</code>).</p>
+  </div>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Job</th><th>Queued when</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>pdf.process</code></td><td>A PDF is uploaded, replaced or inserted</td><td>Pages → images, text, auto hotspots (<code>workers/pdf.ts</code>)</td></tr>
+      <tr><td><code>feed.sync</code></td><td>A feed is saved, synced by hand, or its schedule is due</td><td>Feed file → <code>products</code> rows (<code>workers/feedSync.ts</code>)</td></tr>
+      <tr><td><code>hotspots.detect</code></td><td>"Auto hotspots" in the editor</td><td>Finds links and products on existing pages (<code>workers/autoHotspots.ts</code>)</td></tr>
+      <tr><td><span class="pill info">every minute</span></td><td>node-cron, or <code>POST /tick</code></td><td>Queues due feed syncs; applies scheduled publish / unpublish (<code>workers/schedules.ts</code>)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 05 -->
+<section id="pdf">
+  <div class="num">05</div>
+  <h2>PDF to flipbook</h2>
+  <p>The upload goes straight to storage. Then <code>pdf.process</code> turns it into pages, using all CPU cores.</p>
+  <ol class="flow">
+    <li><div><b>Upload</b><span><code>POST /uploads/presign</code> returns a key and an upload URL. With a bucket the browser PUTs the file straight into it, so big PDFs never pass through the website. Creating the publication with that key queues the job.</span></div></li>
+    <li><div><b>Open with mupdf</b><span>mupdf is compiled to WebAssembly, so nothing native has to be installed.</span></div></li>
+    <li><div><b>Find spreads</b><span>When most pages are portrait (width/height under 0.95), any page wider than 1.15 is a printed spread and becomes two pages, left and right.</span></div></li>
+    <li><div><b>Convert in parallel threads</b><span>Up to 4 <code>node:worker_threads</code> (one per spare core, <code>PDF_WORKERS</code> to change) each open the PDF and take pages one by one. PDFs under 8 pages stay in one thread.</span></div></li>
+    <li><div><b>Per page</b><span>Render once at the largest size; sharp writes four WebP files: thumb 200 px, md 1200, lg 1800, xl 2400. Extract the text for search. Detect links and products for auto hotspots.</span></div></li>
+    <li><div><b>Save as it goes</b><span>Each finished page upserts its <code>publication_pages</code> row and the progress percentage, which the studio shows live. Hotspots on existing page numbers are kept when a PDF is replaced.</span></div></li>
+  </ol>
+</section>
+
+<!-- 06 -->
+<section id="database">
+  <div class="num">06</div>
+  <h2>What the database stores</h2>
+  <p>All tables are defined in <code>db/schema.ts</code>. Rich, page-shaped data (hotspots, settings, snapshots) is stored as JSON columns. Everything you search or join on gets its own column and index.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Group</th><th>Tables</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Accounts</td><td><code>users</code> <code>sessions</code> <code>password_resets</code> <code>login_challenges</code></td><td>Only hashes of session tokens are stored.</td></tr>
+      <tr><td>Workspaces</td><td><code>workspaces</code> <code>workspace_members</code> <code>api_keys</code> <code>folders</code></td><td>The workspace holds the plan and its overrides.</td></tr>
+      <tr><td>Publications</td><td><code>publications</code> <code>publication_sources</code> <code>publication_pages</code> <code>publication_snapshots</code> <code>publication_product_refs</code></td><td>One row per page with its image keys, text and hotspots (<code>overlays</code> JSON).</td></tr>
+      <tr><td>Media</td><td><code>assets</code></td><td>Images and videos for hotspots.</td></tr>
+      <tr><td>Products</td><td><code>product_feeds</code> <code>products</code> <code>feed_sync_runs</code></td><td>Products are unique per feed and SKU.</td></tr>
+      <tr><td>Activity</td><td><code>analytics_events</code> <code>jobs</code></td><td>Reader events; the worker's queue.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Locally the database is PGlite, real Postgres compiled to WebAssembly, in <code>data/</code>. Hosted, <code>DATABASE_URL</code> points at Supabase and the same code connects through postgres.js with a small pool.</p>
+</section>
+
+<!-- 07 -->
+<section id="files">
+  <div class="num">07</div>
+  <h2>How files are stored</h2>
+  <p><code>server/services/storage.ts</code> is the only file that knows where bytes go. Everything else calls <code>putFile</code>, <code>getFile</code> and <code>fileUrl</code> with a <strong>key</strong>, a path-like name.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Key</th><th>What</th></tr></thead>
+    <tbody>
+      <tr><td><code>uploads/&lt;uuid&gt;.bin</code> + <code>.json</code></td><td>An uploaded file and its owner, size and type</td></tr>
+      <tr><td><code>pages/&lt;publicationId&gt;/&lt;page&gt;-&lt;size&gt;.webp</code></td><td>Page images in four sizes</td></tr>
+      <tr><td><code>assets/&lt;workspaceId&gt;/&lt;uuid&gt;.jpg</code></td><td>Media library files</td></tr>
+      <tr><td><code>feeds/&lt;feedId&gt;/source.txt</code></td><td>An uploaded product feed</td></tr>
+    </tbody>
+  </table></div>
+  <p>The backend is picked from the settings, first match wins:</p>
+  <ol class="flow">
+    <li><div><b>S3-compatible bucket</b><span><code>S3_ENDPOINT</code> + <code>S3_BUCKET</code>: Cloudflare R2, Amazon S3 and the like.</span></div></li>
+    <li><div><b>Supabase Storage</b><span>The Supabase URL + secret key; the bucket is created on first use.</span></div></li>
+    <li><div><b>A local folder</b><span><code>./storage</code> (or <code>STORAGE_DIR</code>) for development, the demo and tests.</span></div></li>
+  </ol>
+  <div class="callout">Page images and media are public: with a bucket the browser loads them straight from its public address (or <code>FILES_PUBLIC_URL</code>, e.g. a CDN). Everything else, and all local files, go through <code>/api/v1/files/…</code>, which checks access.</div>
+</section>
+
+<!-- 08 -->
+<section id="products">
+  <div class="num">08</div>
+  <h2>Product feeds and mapping</h2>
+  <p>A product feed is a shop's product list: a CSV or TSV file, or an XML feed such as Google Shopping. It can be a URL that syncs on a schedule, or an uploaded file.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 900 170" role="img" aria-labelledby="feed-t">
+      <title id="feed-t">Feed data flow: feed file, parse, map columns, products table, hotspot SKUs, live product card in the reader.</title>
+      <rect x="10" y="40" width="130" height="80" rx="10" class="d-box"/>
+      <text x="26" y="70" class="d-t">Feed</text><text x="26" y="90" class="d-s">URL or file</text><text x="26" y="108" class="d-m">csv · tsv · xml</text>
+      <rect x="160" y="40" width="130" height="80" rx="10" class="d-box"/>
+      <text x="176" y="70" class="d-t">Parse</text><text x="176" y="90" class="d-s">rows of text</text><text x="176" y="108" class="d-m">papaparse · xml</text>
+      <rect x="310" y="40" width="130" height="80" rx="10" class="d-key"/>
+      <text x="326" y="70" class="d-t">Map</text><text x="326" y="90" class="d-s">columns → fields</text><text x="326" y="108" class="d-m">mapRow()</text>
+      <rect x="460" y="40" width="130" height="80" rx="10" class="d-box"/>
+      <text x="476" y="70" class="d-t">products</text><text x="476" y="90" class="d-s">upsert by SKU</text><text x="476" y="108" class="d-m">500 per batch</text>
+      <rect x="610" y="40" width="130" height="80" rx="10" class="d-box"/>
+      <text x="626" y="70" class="d-t">Hotspot</text><text x="626" y="90" class="d-s">stores SKUs only</text><text x="626" y="108" class="d-m">action.skus</text>
+      <rect x="760" y="40" width="130" height="80" rx="10" class="d-key"/>
+      <text x="776" y="70" class="d-t">Reader</text><text x="776" y="90" class="d-s">live price, stock</text><text x="776" y="108" class="d-m">/v/products/resolve</text>
+      <path d="M140 80 H154" class="d-a"/><path d="M290 80 H304" class="d-a"/><path d="M440 80 H454" class="d-a"/><path d="M590 80 H604" class="d-a"/><path d="M740 80 H754" class="d-a hot"/>
+      <text x="460" y="150" class="d-m">feed.sync job (worker)</text>
+      <text x="610" y="150" class="d-m">read at view time</text>
+    </svg>
+  </div>
+
+  <h3>Mapping columns to fields</h3>
+  <p>Every shop names its columns differently. When a feed is added, <code>suggestMapping()</code> guesses each field from common names, and the person adjusts it in the mapping editor. The mapping is saved on the feed.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Field</th><th>Recognised column names</th></tr></thead>
+    <tbody>
+      <tr><td><code>sku</code> <span class="pill warn">required</span></td><td>sku, id, item_id, product_id, article_number</td></tr>
+      <tr><td><code>title</code> <span class="pill warn">required</span></td><td>title, name, product_name</td></tr>
+      <tr><td><code>price</code> / <code>salePrice</code></td><td>price, regular_price / sale_price, special_price, offer_price</td></tr>
+      <tr><td><code>url</code></td><td>link, url, product_url, deeplink</td></tr>
+      <tr><td><code>images</code></td><td>image_link, image, image_url, additional_image_link (up to 6, split on <code>|</code>, comma or space)</td></tr>
+      <tr><td><code>availability</code></td><td>availability, stock, in_stock, stock_status</td></tr>
+      <tr><td>also</td><td><code>description</code>, <code>brand</code>, <code>category</code>, <code>gtin</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Prices are read in both styles: <code>1.299,00 EUR</code> and <code>1,299.00 USD</code> both become 1299. A row without a SKU or title is skipped and listed as an error on the sync run (up to 50 errors are kept).</p>
+
+  <h3>What a sync does</h3>
+  <ul>
+    <li>Upserts every product by <code>(feed_id, sku)</code> and counts added versus updated.</li>
+    <li>Products missing from the new file are switched off, never deleted, so hotspots keep their SKU and come back when the product does.</li>
+    <li>Records the run in <code>feed_sync_runs</code> with counts and errors, shown on the feed page.</li>
+  </ul>
+  <div class="callout">Hotspots store <strong>SKUs, not prices</strong>. The reader asks for the product card when it is shown, so a price change in the feed appears in every flipbook after the next sync, without republishing.</div>
+</section>
+
+<!-- 09 -->
+<section id="hotspots">
+  <div class="num">09</div>
+  <h2>Hotspots and auto hotspots</h2>
+  <p>A hotspot is a clickable area on a page. Its position is stored as fractions of the page (0 to 1), so it fits every image size. The schema is in <code>types/overlay.ts</code>.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Action</th><th>On click</th></tr></thead>
+    <tbody>
+      <tr><td><code>product</code></td><td>Side panel, full-page product view, or the shop page in a new tab. Optional quick add-to-cart button on the page.</td></tr>
+      <tr><td><code>link</code> · <code>page</code></td><td>Open a web address · jump to a page</td></tr>
+      <tr><td><code>image</code> · <code>slideshow</code> · <code>video</code></td><td>Media from the library, YouTube or Vimeo</td></tr>
+      <tr><td><code>external</code> · <code>custom</code></td><td>A web page in a frame · an event for the workspace's own code</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Editing</h3>
+  <p>The editor keeps hotspots in a zustand store with undo and redo. Changed pages save automatically a moment after each edit. Each page has an <code>overlays_version</code>: a save based on an old version is refused, so two people editing the same page never overwrite each other silently. In the same transaction the page's rows in <code>publication_product_refs</code> are rewritten, which keeps "which pages show this SKU" fast to query.</p>
+  <h3>Auto hotspots</h3>
+  <p><code>workers/hotspotDetect.ts</code> looks at each page's text and layout and finds:</p>
+  <ul>
+    <li><strong>links</strong> already in the PDF, as link or page-jump hotspots;</li>
+    <li><strong>web addresses and emails</strong> printed as text;</li>
+    <li><strong>products</strong>: SKUs, GTINs, product URLs and product titles from the workspace's feeds. The hotspot grows from the matched text to the nearest product photo, so the whole product is clickable.</li>
+  </ul>
+</section>
+
+<!-- 10 -->
+<section id="publishing">
+  <div class="num">10</div>
+  <h2>Draft, publish, snapshot</h2>
+  <p>Editing changes the <strong>draft</strong>: the <code>publication_pages</code> rows. Readers never see the draft. <strong>Publish</strong> copies every page and hotspot plus the table of contents into a new row in <code>publication_snapshots</code> (version 1, 2, 3…) and points the publication at it.</p>
+  <ul>
+    <li>Each save bumps <code>draft_version</code>; when it differs from the published one the studio shows "Unpublished changes" and a Publish button.</li>
+    <li>Status: <span class="pill info">draft</span> <span class="pill ok">live</span> <span class="pill warn">unlisted</span> (only with the link) <span class="pill bad">archived</span>.</li>
+    <li>Publishing and unpublishing can be scheduled; the worker's minute tick applies them.</li>
+    <li>A password, if set, is checked by <code>/unlock</code>, which sets a cookie for that publication for 30 days.</li>
+  </ul>
+</section>
+
+<!-- 11 -->
+<section id="reader">
+  <div class="num">11</div>
+  <h2>How the reader fetches data</h2>
+  <p>The reader (<code>components/FlipbookViewer/</code>) loads only what it shows, so a 1,000-page catalog opens as fast as a 10-page one.</p>
+  <ol class="flow">
+    <li><div><b>Manifest</b><span><code>GET /v/:ws/:slug/manifest</code>: publication, settings, table of contents, and each page's size and thumbnail. Cached for 60 seconds.</span></div></li>
+    <li><div><b>Pages in chunks of 24</b><span><code>usePageChunks</code> requests the chunk around the current spread and its neighbours: image URLs and hotspots. The URL carries the snapshot version, so a chunk never changes and is cached for a day.</span></div></li>
+    <li><div><b>Products when shown</b><span><code>POST /v/products/resolve</code> turns SKUs into cards: title, live price and sale price, stock, photos, shop link. Cached for 5 minutes, and by React Query in the page.</span></div></li>
+    <li><div><b>Search</b><span><code>GET /v/:ws/:slug/search?q=</code> looks through the text extracted from the PDF.</span></div></li>
+    <li><div><b>Analytics</b><span>Page views, hotspot clicks and product views are batched and sent every 5 seconds, or when the tab is hidden, with <code>sendBeacon</code>. If a GA4 ID is set they also go to Google Analytics.</span></div></li>
+  </ol>
+  <h3>Inside the reader</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>File</th><th>Job</th></tr></thead>
+    <tbody>
+      <tr><td><code>FlipbookViewer.tsx</code></td><td>Loads the manifest; shows the password form or an error; renders the Reader</td></tr>
+      <tr><td><code>Reader.tsx</code></td><td>Current page, navigation, keyboard and swipe, rail and panels, what a hotspot click does</td></tr>
+      <tr><td><code>PageView.tsx</code></td><td>One page image with its hotspots and quick add-to-cart buttons</td></tr>
+      <tr><td><code>panels/</code></td><td>Sidebar: Contents, Pages, Products on these pages, Search, Saved, Cart</td></tr>
+      <tr><td><code>overlays/</code></td><td>Product panel or full-page view, image lightbox, video or external page</td></tr>
+      <tr><td><code>hooks/</code></td><td><code>useAnalytics</code>, <code>usePageChunks</code>, <code>useSavedAndCart</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>The built-in cart and the saved list live in the reader's browser (<code>localStorage</code>, one list per publication). A workspace can replace the cart with its own code, which runs in a sandboxed iframe and talks to the reader only through messages (<code>utils/viewerScript.ts</code>).</p>
+</section>
+
+<!-- 12 -->
+<section id="security">
+  <div class="num">12</div>
+  <h2>Sign-in, roles, plans</h2>
+  <ul>
+    <li><strong>Passwords</strong> are hashed with scrypt. Signing in creates a random session token; the browser keeps it in an <code>HttpOnly</code> cookie for 30 days and the database keeps only its hash. Two-step sign-in with an authenticator app is optional.</li>
+    <li><strong>API keys</strong> act as a member of one workspace. Only a hash and a short prefix are stored.</li>
+    <li><strong>Roles</strong>: owner › admin (members, settings) › editor (folders, publications) › viewer (read only). People outside a workspace get 404, so they cannot even tell it exists. API calls that change data from another site are refused.</li>
+    <li><strong>Plans</strong> (<code>types/plans.ts</code>): free, standard, commerce, agency. Each sets limits (live publications, members, storage, feeds…) and features (products, auto hotspots, scheduling, custom code…). The API enforces them; the studio greys out what the plan lacks.</li>
+  </ul>
+</section>
+
+<!-- 13 -->
+<section id="run-modes">
+  <div class="num">13</div>
+  <h2>Where it runs</h2>
+  <div class="modes">
+    <div class="mode"><h4>Local development</h4><div class="cmd">npm run dev</div><p>Embedded Postgres in <code>data/local-db</code>, files in <code>storage/</code>, worker inside Next.js. Nothing to install but Node 24.</p></div>
+    <div class="mode"><h4>Local demo</h4><div class="cmd">npm run demo</div><p>Production build, its own database in <code>data/demo-db</code>, a sample catalog with 12 products, every plan feature on. Fast because nothing leaves the computer.</p></div>
+    <div class="mode"><h4>Hosted</h4><div class="cmd">Vercel + Supabase + Render</div><p>Website on Vercel, Postgres and files on Supabase, worker on Render woken by the website. Step by step in <code>docs/deploy.md</code>.</p></div>
+  </div>
+  <p class="muted">When hosted, keep the website, the database and the worker in the same region: every page load makes several database round trips, and each one across an ocean adds about 100 ms.</p>
+</section>
+
+<footer>Catorella · engineering notes. Paths are relative to the repository root.</footer>
+</main>
+</div>
+</body>
+</html>

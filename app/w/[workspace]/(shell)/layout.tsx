@@ -12,6 +12,8 @@ import { useMe } from "@/hooks/useMe";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { ApiRequestError } from "@/utils/apiClient";
 import { hasEditRights } from "@/utils/roles";
+import { LogoMark } from "@/components/Logo/Logo";
+import { BRAND } from "@/utils/brand";
 import styles from "./layout.module.css";
 
 /**
@@ -34,6 +36,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
 const NAV = [
   { href: "", label: "Publications", icon: "M4 5h7v14H4zM13 5h7v14h-7" },
   { href: "/products", label: "Products", icon: "M6 7h15l-2 9H8zM6 7 5 3H2M9 20h.01M18 20h.01" },
+  { href: "/sales", label: "Sales", icon: "M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h4" },
   { href: "/analytics", label: "Analytics", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
   { href: "/media", label: "Media", icon: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6M15.5 9.5h.01" },
   { href: "/integrations", label: "Integrations", icon: "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5" },
@@ -96,8 +99,8 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
   return (
     <aside className={styles.side} aria-label="Studio navigation">
       <div className={styles.product}>
-        <span className={styles.productMark} aria-hidden="true" />
-        <span className={styles.productName}>Flipbook Studio</span>
+        <LogoMark size={26} className={styles.productMark} />
+        <span className={styles.productName}>{BRAND.name}</span>
         <button
           type="button"
           className={styles.collapseBtn}

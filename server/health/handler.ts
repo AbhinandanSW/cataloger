@@ -1,7 +1,7 @@
 import { eq, count } from "drizzle-orm";
 import { DATABASE_URL, db, schema } from "@/db/client";
 import { describeDbError } from "@/db/diagnose";
-import { STORAGE_LABEL } from "@/utils/server/storage";
+import { STORAGE_LABEL } from "@/server/services/storage";
 import { json } from "../_lib/http";
 
 /**

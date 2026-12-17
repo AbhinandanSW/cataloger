@@ -49,7 +49,10 @@ const hotspotActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("product"),
     skus: z.array(z.string().min(1)).min(1, "Add at least one product SKU"),
-    open: z.enum(["overlay", "shop"]).default("overlay"),
+    /** overlay: side panel · modal: full-page product view · shop: product page in a new tab */
+    open: z.enum(["overlay", "modal", "shop"]).default("overlay"),
+    /** Show a small "Add to cart" button on the hotspot (adds the first product without opening it). */
+    quickAdd: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("image"),
