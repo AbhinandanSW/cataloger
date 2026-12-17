@@ -1,9 +1,9 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
-/cloudflare/node_modules
-/cloudflare/.wrangler
+node_modules/
+/worker/cloudflare/node_modules
+/worker/cloudflare/.wrangler
 /.pnp
 .pnp.*
 .yarn/*
@@ -37,8 +37,7 @@ yarn-error.log*
 !.env.example
 
 # local data (embedded database + uploaded/rendered files)
-/data/
-/storage/
+/local/
 
 # vercel
 .vercel

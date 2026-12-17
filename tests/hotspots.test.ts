@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DetectHotspotsResult, EditorPage, FeedPreview, FeedSummary, JobResponse, PresignResponse, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { buildProductIndex, findProductMentions, mergeDetected } from "@/workers/hotspotDetect";
-import { drainJobs } from "@/workers/handlers";
+import { buildProductIndex, findProductMentions, mergeDetected } from "@/worker/jobs/hotspots/detect";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf, type TestPage } from "./fixtures/pdf";
 

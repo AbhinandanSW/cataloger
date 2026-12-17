@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ArchiveResponse, PresignResponse, PublicationDetail, PublicationSummary, ViewerManifest, WorkspaceResponse } from "@/types/api";
 import { STORAGE_DIR } from "@/server/services/storage";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 

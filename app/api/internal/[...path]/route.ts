@@ -1,0 +1,14 @@
+import { connection } from "next/server";
+import { dispatchInternal } from "@/server/api";
+
+/** Every /api/internal/* request goes to server/api/internal/routes.ts. */
+
+/** Seconds a call may run on Vercel (uploads and report building can be slow). */
+export const maxDuration = 60;
+
+async function handle(req: Request) {
+  await connection(); // never prerender API responses
+  return dispatchInternal(req);
+}
+
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

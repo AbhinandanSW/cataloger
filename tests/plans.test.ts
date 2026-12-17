@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { CreatedApiKey, PresignResponse, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import type { PlanResponse } from "@/types/plans";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 
@@ -116,10 +116,9 @@ describe("API keys", () => {
 
     expect((await as(read.key, "GET", `/workspaces/${ws}/publications`)).status).toBe(200);
     expect((await as(read.key, "GET", `/publications/${pub.id}/pages`)).status).toBe(200);
-    // Not an API-key endpoint, whatever the key.
+    // Not part of the external API, whatever the key.
     const members = await as(write.key, "GET", `/workspaces/${ws}/members`);
-    expect(members.status).toBe(403);
-    expect(members.body.error.code).toBe("api_key_not_allowed");
+    expect(members.status).toBe(404);
     // Read keys cannot change anything; write keys can publish.
     expect((await as(read.key, "POST", `/publications/${pub.id}/status`, { status: "live" })).status).toBe(403);
     expect((await as(write.key, "POST", `/publications/${pub.id}/status`, { status: "live" })).status).toBe(200);

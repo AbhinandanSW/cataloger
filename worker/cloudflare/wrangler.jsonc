@@ -1,0 +1,38 @@
+{
+  // The background worker on Cloudflare Containers.
+  // A small Cloudflare Worker (src/index.ts) wakes the container:
+  //   - when the website queues a job (POST https://<this worker>/run, WORKER_WAKE_URL), and
+  //   - on the cron below, for feed syncs, scheduled publishing and anything a wake-up missed.
+  // The container sleeps when idle, so you pay only while it works.
+  // Deploy: cd worker/cloudflare && npm install && npx wrangler deploy   (docs/deploy.md)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flipbook-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "containers": [
+    {
+      "class_name": "FlipbookWorker",
+      "image": "../Dockerfile",
+      "image_build_context": "../..",
+      // PDF conversion holds the whole PDF in memory, once per page thread. standard-3 is
+      // 2 vCPU / 8 GiB at the time of writing; check `wrangler containers` docs for current types.
+      "instance_type": "standard-3",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "WORKER", "class_name": "FlipbookWorker" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FlipbookWorker"] }],
+
+  // Every 10 minutes: scheduled publishing happens within 10 minutes of its time.
+  // More often = more precise schedules, but the container is awake more (cost).
+  "triggers": { "crons": ["*/10 * * * *"] }
+
+  // Secrets (never in this file): npx wrangler secret put <NAME>
+  //   WORKER_SECRET, DATABASE_URL, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID,
+  //   S3_SECRET_ACCESS_KEY, FILES_PUBLIC_URL, RESEND_API_KEY, MAIL_FROM, APP_URL
+}

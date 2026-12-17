@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EditorPage, PresignResponse, PublicationDetail, PublicationSummary, ViewerPagesChunk, WorkspaceResponse } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 

@@ -9,9 +9,9 @@ import type {
   ViewerPagesChunk,
   WorkspaceResponse,
 } from "@/types/api";
-import { drainJobs } from "@/workers/handlers";
-import { toPageShape } from "@/workers/hotspotDetect";
-import { planOutputPages } from "@/workers/pdf";
+import { drainJobs } from "@/worker/jobs";
+import { toPageShape } from "@/worker/jobs/hotspots/detect";
+import { planOutputPages } from "@/worker/jobs/pdf/process_pdf";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 
@@ -77,7 +77,7 @@ describe("publication flow", () => {
 
     const detail = await c.get<PublicationDetail>(`/publications/${id}`);
     expect(detail.body).toMatchObject({ processingStatus: "ready", pageCount: 4 });
-    expect(detail.body.coverUrl).toMatch(/^\/api\/v1\/files\/pages\//);
+    expect(detail.body.coverUrl).toMatch(/^\/api\/internal\/files\/pages\//);
 
     const pages = await c.get<EditorPage[]>(`/publications/${id}/pages`);
     expect(pages.body.map((p) => p.width)).toEqual([595, 595, 595, 595]);

@@ -11,7 +11,7 @@ process.env.SUPABASE_SECRET_KEY = "sb_secret_test";
 process.env.PDF_WORKERS = "2";
 
 const { TestClient } = await import("./apiClient");
-const { drainJobs } = await import("@/workers/handlers");
+const { drainJobs } = await import("@/worker/jobs");
 
 afterAll(async () => {
   await supa.close();

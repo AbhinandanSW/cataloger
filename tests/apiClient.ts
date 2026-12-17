@@ -1,5 +1,5 @@
-import { dispatch } from "@/server";
-import { API_BASE } from "@/utils/apiClient";
+import { dispatchExternal, dispatchInternal } from "@/server/api";
+import { EXTERNAL_API_BASE, INTERNAL_API_BASE } from "@/common/api_client";
 
 /** Calls the API router in-process like a browser would, keeping a cookie jar. */
 export class TestClient {
@@ -7,8 +7,11 @@ export class TestClient {
 
   async request<T = unknown>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const isRaw = body instanceof Uint8Array;
-    // Accepts "/publications/1" or a full "/api/v1/..." URL as returned by the API.
-    const url = path.startsWith(API_BASE) ? path : `${API_BASE}${path}`;
+    // A request with an API key goes to the external API, like a client's platform would.
+    const external = /^Bearer /.test(headers.authorization ?? "");
+    const base = external ? EXTERNAL_API_BASE : INTERNAL_API_BASE;
+    // Accepts "/publications/1" or a full URL path as returned by the API.
+    const url = path.startsWith(base) ? path : `${base}${path}`;
     const req = new Request(`http://localhost${url}`, {
       method,
       headers: {
@@ -19,7 +22,7 @@ export class TestClient {
       },
       body: body === undefined ? undefined : isRaw ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body),
     });
-    const res = await dispatch(req);
+    const res = await (external ? dispatchExternal : dispatchInternal)(req);
     const setCookie = res.headers.get("set-cookie");
     if (setCookie) {
       const pair = setCookie.split(";")[0];

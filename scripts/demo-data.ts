@@ -11,11 +11,11 @@
  */
 import { and, eq } from "drizzle-orm";
 import sharp from "sharp";
-import { closeDb, db, schema } from "@/db/client";
-import { publishSnapshot } from "@/server/_lib/publications";
+import { closeDb, db, schema } from "@/server/db/client";
+import { publishSnapshot } from "@/server/services/publications";
 import { enqueueJob } from "@/server/services/jobs";
 import { fileUrl, putFile } from "@/server/services/storage";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 
 const WORKSPACE = "northwind";
 const SLUG = "spring-catalog-2026";

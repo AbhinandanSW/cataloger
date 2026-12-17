@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { BRAND } from "@/utils/brand";
+import { BRAND } from "@/common/brand";
 
 /** Web app manifest: name, colours and icons when the studio is installed or pinned. */
 export default function manifest(): MetadataRoute.Manifest {

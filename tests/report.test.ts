@@ -1,14 +1,14 @@
 import { inflateRawSync } from "node:zlib";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { db, schema } from "@/db/client";
-import { dispatch } from "@/server";
-import { tocSections, sectionOf } from "@/server/services/publicationReport";
+import { db, schema } from "@/server/db/client";
+import { dispatchInternal } from "@/server/api";
+import { tocSections, sectionOf } from "@/server/services/publication_report";
 import { buildXlsx, colName } from "@/server/services/xlsx";
 import type { EditorPage, FeedPreview, FeedSummary, PresignResponse, PublicationDetail, WorkspaceResponse } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { API_BASE } from "@/utils/apiClient";
-import { drainJobs } from "@/workers/handlers";
+import { INTERNAL_API_BASE } from "@/common/api_client";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 
@@ -136,8 +136,8 @@ describe("publication report", () => {
       total: 179.9,
     });
 
-    const res = await dispatch(
-      new Request(`http://localhost${API_BASE}/publications/${pub.id}/report`, { headers: { host: "localhost", cookie: team.cookie } }),
+    const res = await dispatchInternal(
+      new Request(`http://localhost${INTERNAL_API_BASE}/publications/${pub.id}/report`, { headers: { host: "localhost", cookie: team.cookie } }),
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("spreadsheetml");

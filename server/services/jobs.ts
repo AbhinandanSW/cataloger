@@ -1,4 +1,4 @@
-import { db, schema } from "@/db/client";
+import { db, schema } from "@/server/db/client";
 import type { JobType } from "@/types/enums";
 
 /**

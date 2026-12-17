@@ -1,5 +1,5 @@
 /**
- * Makes every icon file from the Catorella mark (public/brand/catorella-mark.svg):
+ * Makes every icon file from the Catorella mark (assets/brand/catorella-mark.svg):
  *   app/icon.svg, app/favicon.ico (16/32/48), app/apple-icon.png (180),
  *   public/icon-192.png, public/icon-512.png, public/icon-maskable-512.png,
  *   app/opengraph-image.png (1200×630 link preview).
@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, copyFileSync } from "node:fs";
 import sharp from "sharp";
 
 const GREEN = "#1d4d43";
-const mark = readFileSync("public/brand/catorella-mark.svg", "utf8");
+const mark = readFileSync("assets/brand/catorella-mark.svg", "utf8");
 // The mark's drawing without its rounded tile, to place on other backgrounds.
 const glyph = mark.replace(/<rect[^>]*\/>/, "").replace(/<\/?svg[^>]*>/g, "");
 
@@ -18,7 +18,7 @@ const tile = (rx, pad = 0) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${64 + 2 * pad} ${64 + 2 * pad}">` +
   `<rect x="${-pad}" y="${-pad}" width="${64 + 2 * pad}" height="${64 + 2 * pad}" rx="${rx}" fill="${GREEN}"/>${glyph}</svg>`;
 
-copyFileSync("public/brand/catorella-mark.svg", "app/icon.svg");
+copyFileSync("assets/brand/catorella-mark.svg", "app/icon.svg");
 
 // favicon.ico: PNG images inside an ICO container.
 const sizes = [16, 32, 48];

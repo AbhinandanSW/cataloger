@@ -5,7 +5,7 @@ import { appUrl } from "@/server/services/seo";
 export default function robots(): MetadataRoute.Robots {
   const base = appUrl();
   return {
-    rules: [{ userAgent: "*", allow: ["/v/"], disallow: ["/w/", "/api/", "/account", "/onboarding", "/reset-password"] }],
+    rules: [{ userAgent: "*", allow: ["/v/", "/docs/"], disallow: ["/w/", "/api/", "/account", "/onboarding", "/reset-password"] }],
     ...(base ? { sitemap: `${base}/sitemap.xml` } : {}),
   };
 }

@@ -3,7 +3,7 @@
  * Fast local demo: `npm run demo` (add `-- --no-build` to reuse the last build, `-- --port 4000`).
  *
  * Runs the production build on this computer with everything local, whatever .env says:
- *  - embedded Postgres in data/demo-db and files in data/demo-files (separate from development)
+ *  - embedded Postgres in local/demo/db and files in local/demo/storage (separate from development)
  *  - the worker inside the app: PDFs convert on this computer's CPU, several pages at a time
  *  - no Supabase, no Render, no email service (emails are printed in this window)
  *  - every plan feature on; demo@flipbook.local is platform admin
@@ -25,8 +25,8 @@ const env = {
   ...process.env,
   NODE_ENV: "production",
   DATABASE_URL: "",
-  PGLITE_DIR: path.join(root, "data", "demo-db"),
-  STORAGE_DIR: path.join(root, "data", "demo-files"),
+  PGLITE_DIR: path.join(root, "local", "demo", "db"),
+  STORAGE_DIR: path.join(root, "local", "demo", "storage"),
   S3_ENDPOINT: "",
   S3_BUCKET: "",
   SUPABASE_SECRET_KEY: "",
@@ -90,7 +90,7 @@ The demo is already running (process ${holder > 0 ? holder : "?"}), so there is 
 }
 
 try {
-  await run(bin("tsx"), ["db/seed.ts"], "Preparing the demo database (data/demo-db)");
+  await run(bin("tsx"), ["server/db/seed.ts"], "Preparing the demo database (local/demo/db)");
   await run(bin("tsx"), ["scripts/demo-data.ts"], "Adding the sample catalog and products (first run only)");
   if (build) await run(bin("next"), ["build"], "Building the app (about a minute; use --no-build next time)");
   console.log(`

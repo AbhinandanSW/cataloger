@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MeResponse } from "@/types/api";
-import { SESSION_COOKIE } from "@/utils/session";
+import { SESSION_COOKIE } from "@/common/session";
 import { TestClient } from "./apiClient";
 
 describe("auth", () => {

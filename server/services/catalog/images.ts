@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import sharp from "sharp";
 import { and, eq } from "drizzle-orm";
-import { db, schema } from "@/db/client";
+import { db, schema } from "@/server/db/client";
 import { getFile } from "../storage";
 import type { ImageSrc } from "./layout";
 

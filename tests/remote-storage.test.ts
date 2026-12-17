@@ -14,7 +14,7 @@ process.env.FILES_PUBLIC_URL = "https://files.example.test";
 process.env.PDF_WORKERS = "2";
 
 const { TestClient } = await import("./apiClient");
-const { drainJobs } = await import("@/workers/handlers");
+const { drainJobs } = await import("@/worker/jobs");
 
 afterAll(async () => {
   await s3.close();

@@ -1,8 +1,0 @@
-.error {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bad-soft);
-  border: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
-  color: var(--bad);
-  font-size: 13px;
-}

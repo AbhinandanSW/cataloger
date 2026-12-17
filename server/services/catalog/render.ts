@@ -4,7 +4,7 @@ import type { ImageLoader, LoadedImage } from "./images";
 /**
  * Draws a laid-out catalog into a PDF with mupdf: shapes, pictures and real text (so the
  * reader's search works). Each hotspot is added as a hidden comment holding hotspot JSON,
- * the format the PDF conversion already turns into hotspots (workers/hotspotDetect.ts),
+ * the format the PDF conversion already turns into hotspots (worker/jobs/hotspots/detect.ts),
  * so generated catalogs arrive in the editor with their product, page and link hotspots.
  * Fonts are the built-in Helvetica (Latin scripts). SERVER ONLY.
  */

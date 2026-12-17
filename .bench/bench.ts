@@ -15,7 +15,7 @@ async function main() {
   await runMigrations();
   const { TestClient } = await import("../tests/apiClient");
   const { makeTestPdf } = await import("../tests/fixtures/pdf");
-  const { drainJobs } = await import("../workers/handlers");
+  const { drainJobs } = await import("../worker/jobs");
 
   const c = new TestClient();
   await c.signup("Bench");

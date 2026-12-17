@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import type { AssetItem, EditorPage, PresignResponse, PublicationSummary, ViewerPagesChunk, WorkspaceResponse } from "@/types/api";
 import { getFile } from "@/server/services/storage";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 
@@ -28,7 +28,7 @@ describe("media library", () => {
     // Readers get a WebP of at most 2000 px, never the original.
     const display = await c.request("GET", image.body.url);
     expect(display.status).toBe(200);
-    const meta = await sharp(await getFile(image.body.url.replace("/api/v1/files/", ""))).metadata();
+    const meta = await sharp(await getFile(image.body.url.replace("/api/internal/files/", ""))).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(["webp", 2000, 1000]);
 
     // Not an image at all -> 400, nothing left behind.

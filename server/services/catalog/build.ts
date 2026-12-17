@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
-import { db, schema } from "@/db/client";
+import { db, schema } from "@/server/db/client";
 import type { CatalogRecipe, CatalogSection } from "@/types/catalog";
-import { containsText } from "../../_lib/http";
+import { containsText } from "../../http/responses";
 import { imageLoader } from "./images";
 import { layoutCatalog, type CatalogLayoutResult, type CatalogProduct } from "./layout";
 import { createMeasure, pdfPagePng, renderCatalogPdf } from "./render";

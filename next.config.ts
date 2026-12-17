@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["mupdf", "@electric-sql/pglite"],
   // Local data and dev-only folders never belong in a deployed function.
   outputFileTracingExcludes: {
-    "*": ["data/**", "storage/**", "tests/**", "docs/**", "cloudflare/**", ".bench/**", "workers/worker.env"],
+    "*": ["local/**", "tests/**", "docs/**", "worker/cloudflare/**", "worker/Dockerfile", "worker/worker.env", ".bench/**"],
   },
   // Entry point. Later: send signed-in users to their last workspace instead.
   redirects() {

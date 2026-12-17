@@ -2,13 +2,13 @@ import { copyFile as fsCopyFile, mkdir, readFile, writeFile, rm, stat, rename } 
 import { createReadStream, createWriteStream } from "node:fs";
 import path from "node:path";
 import { S3Store, s3ConfigFromEnv } from "./s3.ts";
-import { SupabaseStore, supabaseConfigFromEnv } from "./supabaseStorage.ts";
+import { SupabaseStore, supabaseConfigFromEnv } from "./supabase_storage.ts";
 
 /**
  * File storage behind one set of functions, the first that is configured:
  *  - S3_ENDPOINT + S3_BUCKET: S3-compatible object storage (Cloudflare R2, Amazon S3, …).
  *  - NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY: Supabase Storage (bucket created for you).
- *  - Otherwise: a local folder (./storage), for development and tests.
+ *  - Otherwise: a local folder (local/storage), for development and tests.
  * SERVER ONLY — do not import from client components.
  *
  * Keys are forward-slash paths such as:
@@ -18,7 +18,7 @@ import { SupabaseStore, supabaseConfigFromEnv } from "./supabaseStorage.ts";
  */
 
 // turbopackIgnore: local files are read at run time, never part of the deployed bundle.
-export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "storage");
+export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "local", "storage");
 
 const s3Config = s3ConfigFromEnv();
 const supabaseConfig = s3Config ? null : supabaseConfigFromEnv();
@@ -33,7 +33,7 @@ export const STORAGE_LABEL = s3Config
 /**
  * Where browsers load public files (page images, media) from: FILES_PUBLIC_URL (e.g. a CDN
  * domain in front of the bucket), else the Supabase bucket's public address. Without either,
- * files go through /api/v1/files/*.
+ * files go through /api/internal/files/*.
  */
 const PUBLIC_BASE = process.env.FILES_PUBLIC_URL?.replace(/\/+$/, "") || supabase?.publicBase || null;
 
@@ -46,7 +46,7 @@ export const storageMaxFileMb = (): number | null => {
 const isPublicKey = (key: string) => key.startsWith("pages/") || key.startsWith("assets/");
 
 /** URL the browser uses to load a stored file. */
-export const fileUrl = (key: string) => (PUBLIC_BASE && isPublicKey(key) ? `${PUBLIC_BASE}/${key}` : `/api/v1/files/${key}`);
+export const fileUrl = (key: string) => (PUBLIC_BASE && isPublicKey(key) ? `${PUBLIC_BASE}/${key}` : `/api/internal/files/${key}`);
 
 /** A short-lived direct URL for reading (remote storage only). */
 export const signedGetUrl = (key: string, seconds = 3600) => {

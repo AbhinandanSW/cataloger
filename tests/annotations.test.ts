@@ -2,8 +2,8 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import type { EditorPage, PresignResponse, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import { getFile } from "@/server/services/storage";
-import { drainJobs } from "@/workers/handlers";
-import { parseHotspotAnnotation } from "@/workers/hotspotDetect";
+import { drainJobs } from "@/worker/jobs";
+import { parseHotspotAnnotation } from "@/worker/jobs/hotspots/detect";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 
@@ -116,7 +116,7 @@ describe("hotspot annotations in an uploaded PDF", () => {
   });
 });
 
-/** Storage key from a page image URL (/api/v1/files/<key>). */
+/** Storage key from a page image URL (/api/internal/files/<key>). */
 function keyOf(url: string) {
-  return url.replace(/^.*\/api\/v1\/files\//, "");
+  return url.replace(/^.*\/api\/internal\/files\//, "");
 }

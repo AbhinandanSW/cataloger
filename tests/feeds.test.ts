@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeedPreview, FeedSummary, PresignResponse, ProductCard, ProductListItem, PublicationSummary, WorkspaceResponse } from "@/types/api";
-import { mapRow, parseFeed, parsePrice, suggestMapping } from "@/server/services/feedParser";
-import { drainJobs } from "@/workers/handlers";
+import { mapRow, parseFeed, parsePrice, suggestMapping } from "@/server/services/feed_parser";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 

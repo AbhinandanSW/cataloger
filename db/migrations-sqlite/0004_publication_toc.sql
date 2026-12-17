@@ -1,1 +1,0 @@
-ALTER TABLE `publications` ADD `toc` text DEFAULT '[]' NOT NULL;

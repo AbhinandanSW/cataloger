@@ -13,7 +13,7 @@ import type {
   PublicationDetail,
   WorkspaceResponse,
 } from "@/types/api";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 

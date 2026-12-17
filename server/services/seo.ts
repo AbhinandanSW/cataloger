@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { db, schema } from "@/db/client";
+import { db, schema } from "@/server/db/client";
 
 /**
  * What search engines and link previews see for public catalogs. SERVER ONLY.

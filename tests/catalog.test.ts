@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { db, schema } from "@/db/client";
+import { db, schema } from "@/server/db/client";
 import type { CatalogPreview, EditorPage, FeedPreview, FeedSummary, PresignResponse, PublicationDetail, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import { catalogRecipeSchema, type CatalogRecipeInput } from "@/types/catalog";
 import { isPrivateAddress } from "@/server/services/catalog/images";
 import { layoutCatalog, wrap, type CatalogProduct, type Measure } from "@/server/services/catalog/layout";
 import { hotspotJson, placeImage } from "@/server/services/catalog/render";
-import { parseHotspotAnnotation } from "@/workers/hotspotDetect";
-import { drainJobs } from "@/workers/handlers";
+import { parseHotspotAnnotation } from "@/worker/jobs/hotspots/detect";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 
 /** Every character half as wide as the font size: enough to test wrapping. */

@@ -1,6 +1,6 @@
 // Row types inferred from the database schema. Type-only import, so this file
 // is safe to use from client components (no database code is bundled).
-import type * as s from "@/db/schema";
+import type * as s from "@/server/db/schema";
 
 export type User = typeof s.users.$inferSelect;
 export type PublicUser = Pick<User, "id" | "email" | "name">;

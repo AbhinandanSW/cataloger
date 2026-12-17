@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/utils/session";
+import { SESSION_COOKIE } from "@/common/session";
 
 /**
  * Optimistic auth gate: Studio pages need a session cookie. The real check

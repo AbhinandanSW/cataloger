@@ -11,11 +11,11 @@ process.env.DEFAULT_PLAN ??= "agency";
 const storageDir = path.join(os.tmpdir(), `flipbook-test-storage-${process.pid}-${crypto.randomUUID()}`);
 process.env.STORAGE_DIR = storageDir;
 
-const { runMigrations } = await import("@/db/migrate");
+const { runMigrations } = await import("@/server/db/migrate");
 await runMigrations();
 
 afterAll(async () => {
-  const { closeDb } = await import("@/db/client");
+  const { closeDb } = await import("@/server/db/client");
   await closeDb();
   rmSync(storageDir, { recursive: true, force: true });
 });

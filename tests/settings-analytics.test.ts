@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PublicationAnalytics, PublicationSummary, PresignResponse, WorkspaceAnalytics, WorkspaceResponse } from "@/types/api";
 import { resolveSidebar } from "@/types/settings";
-import { buildScriptDocument } from "@/utils/viewerScript";
+import { buildScriptDocument } from "@/common/viewer_script";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 

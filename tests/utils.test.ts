@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { slugify, uniqueSlug } from "@/utils/slug";
-import { normalizeRect, rectFromPoints, toSpreads } from "@/utils/geometry";
-import { buildFolderTree, folderPath, isSelfOrDescendant } from "@/utils/folderTree";
-import { safeNext } from "@/hooks/useAuth";
+import { slugify, uniqueSlug } from "@/common/slug";
+import { normalizeRect, rectFromPoints, toSpreads } from "@/common/geometry";
+import { buildFolderTree, folderPath, isSelfOrDescendant } from "@/common/folder_tree";
+import { safeNext } from "@/hooks/use_auth";
 import { pageOverlaysSchema } from "@/types/overlay";
-import { clickSelect, moveIds } from "@/utils/pageOrder";
+import { clickSelect, moveIds } from "@/common/page_order";
 
 describe("slug", () => {
   it("slugifies names", () => {

@@ -1,27 +1,19 @@
-"use client";
-
-import { useParams, useSearchParams } from "next/navigation";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FlipbookViewer } from "@/components/FlipbookViewer/FlipbookViewer";
-import styles from "./page.module.css";
+import { ViewerScreen } from "@/screens/viewer";
+
+/** Embedded copies stay out of search results; the catalog's own page is the one to index. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
- * Chrome-less viewer for customer websites:
+ * The reader without its top bar, for customer websites:
  *   <iframe src="https://<host>/v/<workspace>/<slug>/embed" width="100%" height="640" allowfullscreen></iframe>
- * Custom hotspot actions are sent to the parent page with postMessage({ type: "flipbook:action", key, config }).
+ * Custom hotspot actions reach the parent page as postMessage({ type: "flipbook:action", key, config }).
  */
-export default function EmbedPage() {
+export default function Page() {
   return (
-    <div className={styles.page}>
-      <Suspense fallback={null}>
-        <Embed />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <ViewerScreen embed />
+    </Suspense>
   );
-}
-
-function Embed() {
-  const { workspace, slug } = useParams<{ workspace: string; slug: string }>();
-  const search = useSearchParams();
-  return <FlipbookViewer ws={workspace} slug={slug} embed initialPage={Number(search.get("page")) || 1} />;
 }

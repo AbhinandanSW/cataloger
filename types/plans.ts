@@ -31,8 +31,10 @@ export type PlanFeatures = Record<FeatureKey, boolean>;
 export type Plan = {
   id: PlanId;
   name: string;
-  /** Monthly list price per workspace (client brand), before tax. */
-  price: { inr: number; eur: number } | null;
+  // PRICING (commented out for now). Restore together with the price display in
+  // screens/settings/plan/current_plan.tsx and compare_plans.tsx.
+  // /** Monthly list price per workspace (client brand), before tax. */
+  // price: { inr: number; eur: number } | null;
   description: string;
   limits: PlanLimits;
   features: PlanFeatures;
@@ -54,7 +56,7 @@ export const PLANS: Record<PlanId, Plan> = {
   free: {
     id: "free",
     name: "Free",
-    price: null,
+    // price: null,
     description: "Try it out: one live catalog with links and video.",
     limits: { livePublications: 1, members: 2, storageMb: 500, feeds: 0, pagesPerPdf: 50, apiKeys: 0, aiCreditsPerMonth: 0 },
     features: { ...none, autoHotspots: true },
@@ -62,7 +64,7 @@ export const PLANS: Record<PlanId, Plan> = {
   standard: {
     id: "standard",
     name: "Standard",
-    price: { inr: 3999, eur: 39 },
+    // price: { inr: 3999, eur: 39 },
     description: "Catalogs with links, media, contents, analytics and passwords.",
     limits: { livePublications: 10, members: 5, storageMb: 5_000, feeds: 0, pagesPerPdf: 300, apiKeys: 2, aiCreditsPerMonth: 0 },
     features: { ...none, autoHotspots: true, scheduling: true, passwordProtection: true, googleAnalytics: true, apiAccess: true },
@@ -70,7 +72,7 @@ export const PLANS: Record<PlanId, Plan> = {
   commerce: {
     id: "commerce",
     name: "Commerce",
-    price: { inr: 12999, eur: 129 },
+    // price: { inr: 12999, eur: 129 },
     description: "Shoppable catalogs: product feeds, live prices, custom cart code.",
     limits: { livePublications: 50, members: 15, storageMb: 25_000, feeds: 5, pagesPerPdf: 1_000, apiKeys: 10, aiCreditsPerMonth: 500 },
     features: { ...all },
@@ -78,7 +80,7 @@ export const PLANS: Record<PlanId, Plan> = {
   agency: {
     id: "agency",
     name: "Agency",
-    price: { inr: 14999, eur: 149 },
+    // price: { inr: 14999, eur: 149 },
     description: "For agencies running many brands: highest limits, everything included.",
     limits: { livePublications: null, members: 50, storageMb: 100_000, feeds: 20, pagesPerPdf: 2_000, apiKeys: 25, aiCreditsPerMonth: 2_000 },
     features: { ...all },

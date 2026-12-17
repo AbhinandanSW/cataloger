@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArchiveResponse, MeResponse, PresignResponse, PublicationDetail, PublicationSummary, WorkspaceResponse } from "@/types/api";
-import { drainJobs } from "@/workers/handlers";
+import { drainJobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { makeTestPdf } from "./fixtures/pdf";
 

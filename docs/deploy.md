@@ -33,7 +33,7 @@ service's dashboard (or a local `.env` that git ignores), never in the repositor
    ```bash
    npm run db:migrate
    ```
-   Run this again whenever a release adds files to `db/migrations/`, **before** deploying it.
+   Run this again whenever a release adds files to `server/db/migrations/`, **before** deploying it.
 4. Backups: the free plan has none. On **Pro ($25/month)** Supabase takes daily backups (7 days kept), and the project never pauses for inactivity. Move to Pro before the first paying client.
 
 `npm run db:seed` refuses to run against a hosted database (its demo password is public). Create real accounts with Sign up on the live site.
@@ -98,7 +98,7 @@ Records are added in the steps for Vercel (5), R2 (2.4) and Resend (3).
 Needs the Workers Paid plan ($5/month) and Docker Desktop running on your computer (wrangler builds the image).
 
 ```bash
-cd cloudflare
+cd worker/cloudflare
 npm install
 npx wrangler login
 ```
@@ -126,9 +126,9 @@ It prints the Worker's address, like `https://flipbook-worker.<you>.workers.dev`
 
 How it behaves: the website wakes the container right after it queues a job; a cron every 10 minutes also wakes it for feed syncs, scheduled publishing and anything a wake-up missed. It sleeps a minute after the queue is empty and is never put to sleep mid-conversion. Logs: `npx wrangler tail`.
 
-Instance size is set in `cloudflare/wrangler.jsonc` (`standard-3`, 8 GiB). Large PDFs need the memory; check Cloudflare's current instance types and prices.
+Instance size is set in `worker/cloudflare/wrangler.jsonc` (`standard-3`, 8 GiB). Large PDFs need the memory; check Cloudflare's current instance types and prices.
 
-**Alternative host for the worker:** the same `Dockerfile.worker` runs on Railway, Render or Fly.io. There, run it always on with `npx tsx workers/index.ts` (it polls the queue) and leave `WORKER_WAKE_URL` empty.
+**Alternative host for the worker:** the same `worker/Dockerfile` runs on Railway, Render or Fly.io. There, run it always on with `npm run worker` (it polls the queue) and leave `WORKER_WAKE_URL` empty.
 
 ## 7. Check it works
 
@@ -141,7 +141,7 @@ Instance size is set in `cloudflare/wrangler.jsonc` (`standard-3`, 8 GiB). Large
 
 ## Local development
 
-Nothing to set up: `npm run dev` uses an embedded Postgres in `data/`, files in `storage/`, and runs the worker inside the dev server. Put `DATABASE_URL` and the `S3_*` settings in `.env` to develop against the real services instead; then `npm run dev` also starts the worker as its own process.
+Nothing to set up: `npm run dev` uses an embedded Postgres in `local/db`, files in `local/storage`, and starts the worker next to Next.js. Put `DATABASE_URL` and the `S3_*` settings in `.env` to develop against the real services instead; then `npm run dev` also starts the worker as its own process.
 
 ## Monthly cost at launch
 
