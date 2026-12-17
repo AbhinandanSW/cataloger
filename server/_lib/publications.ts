@@ -83,6 +83,7 @@ export async function toDetail(pub: Publication, workspaceSlug: string): Promise
     viewerUrl: `/v/${workspaceSlug}/${pub.slug}`,
     publishedVersion: snap?.version ?? null,
     toc: pub.toc,
+    recipe: pub.recipe ?? null,
     alias: pub.alias,
     settings: pub.settings,
     publishAt: pub.publishAt?.toISOString() ?? null,

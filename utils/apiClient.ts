@@ -42,3 +42,21 @@ export async function apiFetch<T>(path: string, { body, headers, ...init }: Opti
   }
   return data as T;
 }
+
+/** Downloads a file from the API (e.g. an Excel report) and saves it under the server's file name. */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const res = await fetch(`${API_BASE}${path}`, { credentials: "same-origin" });
+  if (!res.ok) {
+    const err = ((await res.json().catch(() => null)) as ApiError | null)?.error;
+    throw new ApiRequestError(res.status, err?.code ?? "unknown_error", err?.message ?? res.statusText, err?.details);
+  }
+  const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

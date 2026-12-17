@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/Button/Button";
 import {
@@ -70,7 +71,7 @@ export function AutoHotspots({
         }
         onClick={() => setOpen(true)}
       >
-        ✦ Auto hotspots
+        <Sparkles size={15} strokeWidth={1.9} aria-hidden="true" /> Auto hotspots
       </Button>
       <Modal
         open={open}

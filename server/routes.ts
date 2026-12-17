@@ -13,6 +13,7 @@ import * as assets from "./assets/handler";
 import * as products from "./products/handler";
 import * as feeds from "./feeds/handler";
 import * as analytics from "./analytics/handler";
+import * as catalogs from "./catalogs/handler";
 import * as viewer from "./viewer/handler";
 import * as orders from "./orders/handler";
 import * as files from "./files/handler";
@@ -66,6 +67,9 @@ export const routes: Route[] = [
   // ---- Publications
   { method: "GET", path: "/workspaces/:ws/publications", auth: "user", handler: publications.list, apiKey: true },
   { method: "POST", path: "/workspaces/:ws/publications", auth: "user", handler: publications.create },
+  { method: "POST", path: "/workspaces/:ws/catalogs", auth: "user", handler: catalogs.create, apiKey: true },
+  { method: "POST", path: "/workspaces/:ws/catalogs/preview", auth: "user", handler: catalogs.preview },
+  { method: "POST", path: "/publications/:id/rebuild", auth: "user", handler: catalogs.rebuild, apiKey: true },
   { method: "GET", path: "/publications/:id", auth: "user", handler: publications.get, apiKey: true },
   { method: "PATCH", path: "/publications/:id", auth: "user", handler: publications.update },
   { method: "DELETE", path: "/publications/:id", auth: "user", handler: publications.remove },
@@ -92,6 +96,7 @@ export const routes: Route[] = [
   { method: "DELETE", path: "/assets/:id", auth: "user", handler: assets.remove },
   // ---- Products & feeds
   { method: "GET", path: "/workspaces/:ws/products", auth: "user", handler: products.search, apiKey: true },
+  { method: "GET", path: "/workspaces/:ws/products/facets", auth: "user", handler: products.facets, apiKey: true },
   { method: "GET", path: "/products/:id", auth: "user", handler: products.get, apiKey: true },
   { method: "GET", path: "/workspaces/:ws/feeds", auth: "user", handler: feeds.list, apiKey: true },
   { method: "POST", path: "/workspaces/:ws/feeds", auth: "user", handler: feeds.create },
@@ -103,6 +108,7 @@ export const routes: Route[] = [
   { method: "GET", path: "/feeds/:id/runs", auth: "user", handler: feeds.runs, apiKey: true },
   // ---- Analytics
   { method: "GET", path: "/publications/:id/analytics", auth: "user", handler: analytics.publication, apiKey: true },
+  { method: "GET", path: "/publications/:id/report", auth: "user", handler: analytics.report, apiKey: true },
   { method: "GET", path: "/workspaces/:ws/analytics", auth: "user", handler: analytics.workspace, apiKey: true },
   // ---- Public viewer API (no login)
   { method: "GET", path: "/v/:ws/publications", auth: "public", handler: viewer.archive },

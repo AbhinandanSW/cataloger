@@ -1,9 +1,24 @@
 "use client";
 
+import { useMemo } from "react";
+import {
+  AppWindow,
+  Code,
+  FileSymlink,
+  Image as ImageIcon,
+  Images,
+  Keyboard,
+  Layers,
+  Link2,
+  ShoppingBag,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/Button/Button";
 import { Select } from "@/components/Select/Select";
 import { useEditorStore } from "@/hooks/useEditorStore";
 import type { Hotspot, HotspotAction } from "@/types/overlay";
+import { toSpreads } from "@/utils/geometry";
 import { ACTION_LABELS, hotspotIssue } from "@/utils/hotspots";
 import styles from "../page.module.css";
 import {
@@ -19,53 +34,89 @@ import { ProductSkus } from "./ProductSkus";
  * Right panel: the form for the selected hotspot (action type and its settings).
  */
 
-export function Properties({ pageCount }: { pageCount: number }) {
+export function Properties({ pageCount, layout }: { pageCount: number; layout: "booklet" | "single" }) {
   const selected = useEditorStore((s) => s.selected);
   const hotspot = useEditorStore((s) =>
-    s.selected
-      ? s.overlays[s.selected.page]?.items.find((h) => h.id === s.selected!.id)
-      : undefined,
+    s.selected ? s.overlays[s.selected.page]?.items.find((h) => h.id === s.selected!.id) : undefined,
   );
-  const spreadPages = useEditorStore((s) => s.pages.length);
 
-  if (!selected || !hotspot) {
-    return (
-      <aside className={styles.props}>
-        <h2>Hotspots</h2>
-        <p className={styles.muted}>
-          Pick a tool on the left and drag on a page to add a hotspot. Click a
-          hotspot to edit it.
-        </p>
-        <ul className={styles.shortcuts}>
-          <li>
-            <kbd>V</kbd> select, <kbd>P</kbd> product, <kbd>L</kbd> link,{" "}
-            <kbd>J</kbd> page jump
-          </li>
-          <li>
-            <kbd>Del</kbd> delete, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate
-          </li>
-          <li>
-            <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, arrows nudge (Shift = more)
-          </li>
-          <li>
-            <kbd>←</kbd> <kbd>→</kbd> change pages when nothing is selected
-          </li>
-        </ul>
-        <p className={styles.muted}>
-          {spreadPages} pages · use ✦ Auto hotspots to add links and products
-          found on the pages.
-        </p>
-      </aside>
-    );
-  }
+  if (!selected || !hotspot) return <PageHotspots pageCount={pageCount} layout={layout} />;
+
+  return <HotspotForm key={hotspot.id} page={selected.page} hotspot={hotspot} pageCount={pageCount} />;
+}
+
+const TYPE_ICONS: Record<HotspotAction["type"], LucideIcon> = {
+  product: ShoppingBag,
+  link: Link2,
+  page: FileSymlink,
+  video: Video,
+  image: ImageIcon,
+  slideshow: Images,
+  external: AppWindow,
+  custom: Code,
+};
+
+/** Nothing selected: the hotspots on the pages on screen (click to select), and shortcuts. */
+function PageHotspots({ pageCount, layout }: { pageCount: number; layout: "booklet" | "single" }) {
+  const pages = useEditorStore((s) => s.pages);
+  const spreadIndex = useEditorStore((s) => s.spread);
+  const overlays = useEditorStore((s) => s.overlays);
+  const select = useEditorStore((s) => s.select);
+  const spreads = useMemo(() => toSpreads(pages.length, layout), [pages.length, layout]);
+  const onScreen = spreads[Math.min(spreadIndex, spreads.length - 1)] ?? [];
+  const items = onScreen.flatMap((n) => (overlays[n]?.items ?? []).map((h) => ({ page: n, h })));
+  const total = Object.values(overlays).reduce((n, o) => n + o.items.length, 0);
 
   return (
-    <HotspotForm
-      key={hotspot.id}
-      page={selected.page}
-      hotspot={hotspot}
-      pageCount={pageCount}
-    />
+    <aside className={styles.props}>
+      <div className={styles.panelHead}>
+        <Layers size={16} strokeWidth={1.9} aria-hidden="true" />
+        <h2>{onScreen.length > 1 ? `Pages ${onScreen.join("–")}` : `Page ${onScreen[0] ?? 1}`}</h2>
+        <span className={styles.countBadge}>{items.length}</span>
+      </div>
+      {items.length === 0 ? (
+        <div className={styles.emptyPanel}>
+          <b>No hotspots here yet</b>
+          <p>Pick a tool on the left, then drag on the page. Or let ✦ Auto hotspots find links and products for you.</p>
+        </div>
+      ) : (
+        <ul className={styles.layerList}>
+          {items.map(({ page, h }) => {
+            const Icon = TYPE_ICONS[h.action.type];
+            const issue = hotspotIssue(h, pageCount);
+            return (
+              <li key={h.id}>
+                <button type="button" onClick={() => select({ page, id: h.id })} className={issue ? styles.layerBad : undefined}>
+                  <span className={`${styles.layerIcon} ${styles[`li_${h.action.type}`] ?? ""}`}>
+                    <Icon size={14} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <span className={styles.layerText}>
+                    <b>{h.label || ACTION_LABELS[h.action.type]}</b>
+                    <small>{issue ?? `${ACTION_LABELS[h.action.type]} · page ${page}`}</small>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className={styles.shortcutCard}>
+        <span className={styles.shortcutTitle}>
+          <Keyboard size={14} strokeWidth={1.9} aria-hidden="true" /> Shortcuts
+        </span>
+        <dl className={styles.shortcutList}>
+          <div><dt>Tools</dt><dd><kbd>V</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>J</kbd> <kbd>M</kbd></dd></div>
+          <div><dt>Delete · duplicate</dt><dd><kbd>Del</kbd> <kbd>Ctrl</kbd>+<kbd>D</kbd></dd></div>
+          <div><dt>Undo · redo</dt><dd><kbd>Ctrl</kbd>+<kbd>Z</kbd> <kbd>Ctrl</kbd>+<kbd>⇧</kbd>+<kbd>Z</kbd></dd></div>
+          <div><dt>Nudge</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> +<kbd>⇧</kbd></dd></div>
+          <div><dt>Zoom</dt><dd><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dd></div>
+        </dl>
+      </div>
+      <p className={styles.panelFoot}>
+        {pages.length} pages · {total} hotspots in total
+      </p>
+    </aside>
   );
 }
 

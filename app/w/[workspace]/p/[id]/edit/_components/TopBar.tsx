@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useStore } from "zustand";
+import { ArrowLeft, Eye, Redo2, Undo2 } from "lucide-react";
 import { Button } from "@/components/Button/Button";
 import { FormError } from "@/components/FormError/FormError";
 import { Modal } from "@/components/Modal/Modal";
@@ -65,51 +66,37 @@ export function TopBar({
   return (
     <header className={styles.top}>
       <div className={styles.topLeft}>
-        <Link
-          href={`/w/${ws}`}
-          className={styles.back}
-          aria-label="Back to publications"
-        >
-          ←
+        <Link href={`/w/${ws}/p/${pub.id}`} className={styles.back} aria-label="Back to the publication" title="Back to the publication">
+          <ArrowLeft size={18} strokeWidth={1.9} />
         </Link>
-        <b className={styles.title}>{pub.name}</b>
-        <StatusPill status={pub.status} />
-        <span
-          className={`${styles.save} ${saveState === "saved" ? styles.ok : saveState === "saving" ? "" : styles.warn}`}
-          role="status"
-        >
-          {dirty && saveState === "saved"
-            ? SAVE_LABEL.pending
-            : SAVE_LABEL[saveState]}
-        </span>
+        <div className={styles.titleBlock}>
+          <span className={styles.titleRow}>
+            <b className={styles.title}>{pub.name}</b>
+            <StatusPill status={pub.status} />
+          </span>
+          <span
+            className={`${styles.save} ${saveState === "saved" && !dirty ? styles.ok : saveState === "saving" ? "" : styles.warn}`}
+            role="status"
+          >
+            <i className={styles.saveDot} aria-hidden="true" />
+            {dirty && saveState === "saved" ? SAVE_LABEL.pending : SAVE_LABEL[saveState]}
+          </span>
+        </div>
+      </div>
+      <div className={styles.topCenter}>
+        <div className={styles.iconGroup} role="group" aria-label="History">
+          <button type="button" onClick={() => undo()} disabled={pastStates.length === 0} title="Undo (Ctrl+Z)" aria-label="Undo">
+            <Undo2 size={17} strokeWidth={1.9} />
+          </button>
+          <button type="button" onClick={() => redo()} disabled={futureStates.length === 0} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            <Redo2 size={17} strokeWidth={1.9} />
+          </button>
+        </div>
       </div>
       <div className={styles.topRight}>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => undo()}
-          disabled={pastStates.length === 0}
-          title="Undo (Ctrl+Z)"
-        >
-          ↶ Undo
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => redo()}
-          disabled={futureStates.length === 0}
-          title="Redo (Ctrl+Shift+Z)"
-        >
-          ↷ Redo
-        </Button>
         <AutoHotspots pub={pub} dirty={dirty || saveState === "saving"} />
-        <a
-          className={styles.linkBtn}
-          href={`/w/${ws}/p/${pub.id}/preview`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Preview ↗
+        <a className={styles.linkBtn} href={`/w/${ws}/p/${pub.id}/preview`} target="_blank" rel="noreferrer">
+          <Eye size={16} strokeWidth={1.9} aria-hidden="true" /> Preview
         </a>
         {published != null && (
           <a

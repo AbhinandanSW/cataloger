@@ -1,7 +1,9 @@
+/* White pages beside a deep forest-green sidebar. */
 .shell {
   display: grid;
   grid-template-columns: 256px 1fr;
   height: 100%;
+  background: #ffffff;
   transition: grid-template-columns 0.2s ease;
 }
 
@@ -11,10 +13,29 @@
 
 /* ---- sidebar ---- */
 
+/*
+ * The sidebar re-maps the colour tokens to light-on-forest, so everything inside it
+ * (workspace switcher, folder tree, buttons) follows without its own dark styles.
+ */
 .side {
-  border-right: 1px solid var(--line);
-  background: var(--surface);
-  padding: 16px 12px 12px;
+  --ink: #ffffff;
+  --muted: rgba(255, 255, 255, 0.7);
+  --faint: rgba(255, 255, 255, 0.46);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --surface: #1a4a40;
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --field: rgba(255, 255, 255, 0.1);
+  --accent: #9ee3c1;
+  --accent-hover: #b6ecd1;
+  --accent-ink: #10302a;
+  --accent-soft: rgba(158, 227, 193, 0.14);
+  --accent-soft-2: rgba(158, 227, 193, 0.3);
+  --idle-soft: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
+  background: #133a32;
+  color: var(--ink);
+  padding: 18px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -34,7 +55,7 @@
 
 /* The Catorella mark (components/Logo) */
 .productMark {
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .logo {
@@ -60,8 +81,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
-  padding: 0 10px;
+  height: 40px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   color: var(--muted);
   text-decoration: none;
@@ -76,13 +97,13 @@
 
 .nav a:hover {
   color: var(--ink);
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .nav a.navActive {
-  color: var(--accent);
-  font-weight: 650;
-  background: var(--accent-soft);
+  color: #133a32;
+  font-weight: 600;
+  background: #ffffff;
 }
 
 .foldersHead {
@@ -124,6 +145,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -215,10 +238,11 @@
 /* ---- main ---- */
 
 .main {
+  --paper: #ffffff;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  background: var(--paper);
+  background: #ffffff;
 }
 
 .muted {
@@ -311,7 +335,7 @@
   min-width: 0;
 }
 
-.switcherValue > span {
+.switcherText {
   display: flex;
   flex-direction: column;
   min-width: 0;

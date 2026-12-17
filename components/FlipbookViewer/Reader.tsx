@@ -10,7 +10,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { RAIL_ICONS } from "@/components/ViewerSettingsForm/ViewerSettingsForm";
+import { RAIL_ICONS } from "./railIcons";
 import { useCustomScript } from "@/hooks/useCustomScript";
 import { useElementSize } from "@/hooks/useElementSize";
 import type { ProductCard, ViewerManifest } from "@/types/api";
@@ -675,6 +675,7 @@ export function Reader({
                 <CartPanel
                   publicationId={m.publication.id}
                   preview={isPreview}
+                  ordersEnabled={m.settings.orders !== false}
                   items={cart.items}
                   onChange={cart.setItems}
                   onToast={setToast}

@@ -20,7 +20,7 @@ import type { ClaimedJob } from "./queue";
 
 /**
  * pdf.process — turns a PDF into page images.
- * Payload: { publicationId, sourceId, autoHotspots?: DetectOptions, insertAfter?: number }
+ * Payload: { publicationId, sourceId, autoHotspots?: DetectOptions, insertAfter?: number, freshHotspots?: boolean }
  *
  *  1. Open the PDF with mupdf (WebAssembly, no native install).
  *  2. Detect pre-made spreads (a landscape page among portrait pages) and split them in two.
@@ -76,9 +76,10 @@ async function setProgress(publicationId: string, values: Partial<typeof schema.
  * What the job does with the converted pages:
  *  - "full":   the publication's pages ARE this PDF (new upload, replace PDF). Hotspots of
  *              existing page numbers are kept; pages beyond the new count are removed.
+ *  - "full" + fresh: the same, but old hotspots are replaced too (a rebuilt catalog brings its own).
  *  - "insert": the PDF's pages are added after page `after`; existing pages move down.
  */
-type Mode = { kind: "full" } | { kind: "insert"; after: number };
+type Mode = { kind: "full"; fresh?: boolean } | { kind: "insert"; after: number };
 
 /** Staged (inserted, not yet placed) pages use page numbers below this. */
 const STAGE_BASE = -1_000_000;
@@ -86,7 +87,8 @@ const STAGE_BASE = -1_000_000;
 export async function processPdf(job: ClaimedJob): Promise<void> {
   const publicationId = String(job.payload.publicationId);
   const sourceId = String(job.payload.sourceId);
-  const mode: Mode = typeof job.payload.insertAfter === "number" ? { kind: "insert", after: job.payload.insertAfter } : { kind: "full" };
+  const mode: Mode =
+    typeof job.payload.insertAfter === "number" ? { kind: "insert", after: job.payload.insertAfter } : { kind: "full", fresh: job.payload.freshHotspots === true };
   // Without options: the PDF's own links and hotspot annotations become hotspots (explicit in the file).
   const detect = job.payload.autoHotspots
     ? detectOptionsSchema.parse(job.payload.autoHotspots)
@@ -186,7 +188,7 @@ async function convert(
 
   // Keep hotspots of pages that already exist (re-processing / replace PDF).
   const existing =
-    mode.kind === "full"
+    mode.kind === "full" && !mode.fresh
       ? await db.select({ pageNumber: pagesTable.pageNumber, overlays: pagesTable.overlays }).from(pagesTable).where(eq(pagesTable.publicationId, publicationId))
       : [];
   const kept = new Map(existing.filter((p) => p.overlays.items.length > 0).map((p) => [p.pageNumber, p.overlays]));

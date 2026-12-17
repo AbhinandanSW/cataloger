@@ -27,6 +27,7 @@ import type {
   AnalyticsEventType,
 } from "@/types/enums";
 import type { PageOverlays, TocEntry } from "@/types/overlay";
+import type { CatalogRecipe } from "@/types/catalog";
 import type { PlanId, PlanOverrides } from "@/types/plans";
 import type {
   WorkspaceSettings,
@@ -229,6 +230,8 @@ export const publications = pgTable(
     settings: json<PublicationSettings>("settings").notNull().default({}),
     /** Draft table of contents (copied into the snapshot on publish). */
     toc: json<TocEntry[]>("toc").notNull().default([]),
+    /** Set when the catalog was built from the product feed (Create catalog); null for uploaded PDFs. */
+    recipe: json<CatalogRecipe>("recipe"),
     passwordHash: text("password_hash"),
     publishAt: ts("publish_at"),
     unpublishAt: ts("unpublish_at"),

@@ -33,7 +33,7 @@ import { forgetUpload, requireCompletedUpload, uploadDataKey } from "../uploads/
 const p = schema.publications;
 
 /** Slugs in this workspace equal to `root` or starting with `root-` (for uniqueSlug). */
-const takenSlugs = (workspaceId: string) => async (root: string) =>
+export const takenSlugs = (workspaceId: string) => async (root: string) =>
   (
     await db
       .select({ slug: p.slug })

@@ -42,6 +42,7 @@ const message = (err: unknown) =>
 export function CartPanel({
   publicationId,
   preview,
+  ordersEnabled,
   items,
   onChange,
   onToast,
@@ -49,6 +50,8 @@ export function CartPanel({
   publicationId: string;
   /** Draft preview: a demo checkout, no real orders. */
   preview: boolean;
+  /** Settings › Viewer › Online orders. Off: the cart is a shopping list with links to the shop. */
+  ordersEnabled: boolean;
   items: CartItem[];
   onChange: (v: CartItem[]) => void;
   onToast: (t: string) => void;
@@ -233,7 +236,29 @@ export function CartPanel({
         </p>
       )}
 
-      {step === "cart" && (
+      {step === "cart" && !ordersEnabled && !preview && (
+        <>
+          <p className={styles.muted}>To order, open each product on the shop&apos;s website.</p>
+          {items.some((c) => c.url) && (
+            <ul className={styles.shopLinks}>
+              {items
+                .filter((c) => c.url)
+                .map((c) => (
+                  <li key={c.sku}>
+                    <a href={c.url!} target="_blank" rel="noreferrer">
+                      {c.title} ↗
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          )}
+          <button type="button" className={styles.linkBtn} onClick={() => onChange([])}>
+            Empty cart
+          </button>
+        </>
+      )}
+
+      {step === "cart" && (ordersEnabled || preview) && (
         <>
           <button
             type="button"

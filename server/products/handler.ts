@@ -1,7 +1,7 @@
-import { and, desc, eq, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
-import type { ProductListItem } from "@/types/api";
+import type { ProductFacets, ProductListItem } from "@/types/api";
 import { requireWorkspaceRole, requireWorkspaceRoleById } from "../_lib/auth";
 import { containsText, json, notFound, parseParams } from "../_lib/http";
 import type { AuthedContext } from "../_lib/router";
@@ -65,4 +65,18 @@ export async function get({ user, params }: AuthedContext): Promise<Response> {
   const { workspaceId: _ws, ...rest } = row;
   void _ws;
   return json(toItem(rest));
+}
+
+/** GET /workspaces/:ws/products/facets — Categories and brands of the active products, with counts (for Create catalog). */
+export async function facets({ user, params }: AuthedContext): Promise<Response> {
+  const { workspace } = await requireWorkspaceRole(user.id, params.ws, "viewer");
+  const active = and(eq(p.workspaceId, workspace.id), eq(p.active, true));
+  const [categories, brands, [total]] = await Promise.all([
+    db.select({ name: p.category, count: count() }).from(p).where(and(active, isNotNull(p.category))).groupBy(p.category).orderBy(desc(count())).limit(200),
+    db.select({ name: p.brand, count: count() }).from(p).where(and(active, isNotNull(p.brand))).groupBy(p.brand).orderBy(desc(count())).limit(200),
+    db.select({ n: count() }).from(p).where(active),
+  ]);
+  const clean = (rows: { name: string | null; count: number }[]) => rows.flatMap((r) => (r.name?.trim() ? [{ name: r.name.trim(), count: r.count }] : []));
+  const body: ProductFacets = { total: total?.n ?? 0, categories: clean(categories), brands: clean(brands) };
+  return json(body);
 }

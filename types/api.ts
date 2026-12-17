@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { catalogRecipeSchema, type CatalogRecipe } from "./catalog";
 import {
   PUBLICATION_LAYOUTS,
   PUBLICATION_STATUSES,
@@ -121,6 +122,34 @@ export const detectOptionsSchema = z.object({
   products: z.boolean().default(true),
 });
 export type DetectOptions = z.infer<typeof detectOptionsSchema>;
+
+/** POST /workspaces/:ws/catalogs — a catalog built from the product feed. */
+export const createCatalogBody = z.object({
+  name: z.string().trim().min(1).max(200),
+  folderId: z.string().nullable().optional(),
+  layout: z.enum(PUBLICATION_LAYOUTS).default("booklet"),
+  recipe: catalogRecipeSchema,
+});
+
+/** POST /workspaces/:ws/catalogs/preview — one page of a recipe as a picture. */
+export const catalogPreviewBody = z.object({
+  recipe: catalogRecipeSchema,
+  page: z.number().int().min(0).max(2000).default(0),
+});
+
+export type CatalogPreview = {
+  pageCount: number;
+  page: number;
+  pages: { kind: "cover" | "contents" | "divider" | "products" | "back"; label: string }[];
+  /** Products found per section. */
+  counts: { sectionId: string; products: number }[];
+  warnings: string[];
+  /** PNG data URL of the page. */
+  image: string;
+};
+
+/** POST /publications/:id/rebuild — rebuild a catalog, optionally with a changed recipe. */
+export const rebuildCatalogBody = z.object({ recipe: catalogRecipeSchema.optional() });
 
 export const createPublicationBody = z.object({
   name: z.string().trim().min(1).max(200),
@@ -386,6 +415,8 @@ export type PublicationDetail = PublicationSummary & {
   viewerUrl: string;
   publishedVersion: number | null;
   toc: TocEntry[];
+  /** How the catalog was built from the product feed (Create catalog); null for uploaded PDFs. */
+  recipe: CatalogRecipe | null;
   /** Short public link /c/<alias>, if set. */
   alias: string | null;
   /** Viewer settings this publication overrides (the rest come from the workspace). */
@@ -450,6 +481,9 @@ export type ViewerManifest = {
 };
 
 /** Product as shown in the viewer's product panel. */
+/** Categories and brands of a workspace's active products, with how many each has. */
+export type ProductFacets = { total: number; categories: { name: string; count: number }[]; brands: { name: string; count: number }[] };
+
 export type ProductCard = {
   sku: string;
   title: string;

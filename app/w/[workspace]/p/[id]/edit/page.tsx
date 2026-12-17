@@ -120,7 +120,7 @@ function EditorLoaded({ ws, pub }: { ws: string; pub: PublicationDetail }) {
           <Stage layout={pub.layout} />
           <PageStrip layout={pub.layout} />
         </div>
-        <Properties pageCount={pub.pageCount} />
+        <Properties pageCount={pub.pageCount} layout={pub.layout} />
       </div>
     </div>
   );
