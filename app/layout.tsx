@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/Providers/Providers";
 import { BRAND } from "@/utils/brand";
+// Poppins from node_modules (self-hosted with the app, works offline).
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
 import "./globals.css";
 
 // Icons come from app/icon.svg, app/favicon.ico, app/apple-icon.png and app/opengraph-image.png

@@ -1,103 +1,61 @@
 "use client";
 
+import {
+  AppWindow,
+  Code,
+  FileSymlink,
+  Image as ImageIcon,
+  Images,
+  Link2,
+  MousePointer2,
+  ShoppingBag,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
 import { useEditorStore, type Tool } from "@/hooks/useEditorStore";
 import styles from "../page.module.css";
 
 /**
- * Left rail with the hotspot tools (select, link, page, product, image…).
+ * Floating tool palette on the left of the canvas: select, then one tool per hotspot type.
+ * Hovering shows the name, what it does and its shortcut key.
  */
 
-const TOOLS: {
-  tool: Tool;
-  label: string;
-  key: string;
-  disabled?: string;
-  icon: string;
-}[] = [
-  { tool: "select", label: "Select", key: "V", icon: "M5 3l14 8-6 2-2 6z" },
-  {
-    tool: "product",
-    label: "Product",
-    key: "P",
-    icon: "M6 6h15l-2 9H8zM9 20h.01M18 20h.01",
-  },
-  {
-    tool: "link",
-    label: "Link",
-    key: "L",
-    icon: "M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1",
-  },
-  {
-    tool: "page",
-    label: "Page jump",
-    key: "J",
-    icon: "M4 4h10v16H4zM14 12h7M18 9l3 3-3 3",
-  },
-  {
-    tool: "video",
-    label: "Video",
-    key: "M",
-    icon: "M3 5h18v14H3zM10 9l5 3-5 3z",
-  },
-  {
-    tool: "external",
-    label: "External",
-    key: "X",
-    icon: "M3 4h18v16H3zM3 9h18",
-  },
-  {
-    tool: "custom",
-    label: "Custom",
-    key: "C",
-    icon: "M8 7l-5 5 5 5M16 7l5 5-5 5",
-  },
-  {
-    tool: "image",
-    label: "Image",
-    key: "I",
-    icon: "M3 4h18v16H3zM21 16l-5-5-9 9",
-  },
-  {
-    tool: "slideshow",
-    label: "Slideshow",
-    key: "S",
-    icon: "M2 7h4v10H2zM8 5h8v14H8zM18 7h4v10h-4",
-  },
+const TOOLS: { tool: Tool; label: string; help: string; key: string; icon: LucideIcon; group?: boolean }[] = [
+  { tool: "select", label: "Select", help: "Select, move and resize hotspots", key: "V", icon: MousePointer2 },
+  { tool: "product", label: "Product", help: "Shoppable product from your feed", key: "P", icon: ShoppingBag, group: true },
+  { tool: "link", label: "Link", help: "Web address, email or phone", key: "L", icon: Link2 },
+  { tool: "page", label: "Page jump", help: "Go to another page", key: "J", icon: FileSymlink },
+  { tool: "video", label: "Video", help: "YouTube, Vimeo or an upload", key: "M", icon: Video, group: true },
+  { tool: "image", label: "Image", help: "Picture in a lightbox or on the page", key: "I", icon: ImageIcon },
+  { tool: "slideshow", label: "Slideshow", help: "Several pictures that rotate", key: "S", icon: Images },
+  { tool: "external", label: "Web page", help: "Another site in a pop-up", key: "X", icon: AppWindow, group: true },
+  { tool: "custom", label: "Custom", help: "An event for your own code", key: "C", icon: Code },
 ];
 
 export function ToolRail() {
   const tool = useEditorStore((s) => s.tool);
   const setTool = useEditorStore((s) => s.setTool);
   return (
-    <nav className={styles.tools} aria-label="Hotspot tools">
-      {TOOLS.map((t) => (
-        <button
-          key={t.tool}
-          type="button"
-          className={`${styles.tool} ${tool === t.tool ? styles.toolOn : ""}`}
-          aria-pressed={tool === t.tool}
-          disabled={!!t.disabled}
-          title={
-            t.disabled ??
-            `${t.label}${t.key ? ` (${t.key})` : ""}${t.tool !== "select" ? " — then drag on the page" : ""}`
-          }
-          onClick={() => setTool(t.tool)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <div className={styles.toolsCol}>
+      <nav className={styles.tools} aria-label="Hotspot tools">
+        {TOOLS.map((t) => (
+          <button
+            key={t.tool}
+            type="button"
+            className={`${styles.tool} ${tool === t.tool ? styles.toolOn : ""} ${t.group ? styles.toolGroup : ""}`}
+            aria-pressed={tool === t.tool}
+            aria-label={`${t.label} (${t.key})`}
+            onClick={() => setTool(t.tool)}
           >
-            <path d={t.icon} />
-          </svg>
-          <span>{t.label}</span>
-          {t.key && <kbd>{t.key}</kbd>}
-        </button>
-      ))}
-    </nav>
+            <t.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+            <span className={styles.tip} role="tooltip">
+              <b>{t.label}</b>
+              <small>{t.help}</small>
+              <kbd>{t.key}</kbd>
+            </span>
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import { RAIL_ICONS } from "./railIcons";
 import styles from "./FlipbookViewer.module.css";
 
 /**
@@ -9,13 +11,13 @@ import styles from "./FlipbookViewer.module.css";
 
 export function RailButton({
   label,
-  icon,
+  icon: Icon,
   on,
   onClick,
   badge,
 }: {
   label: string;
-  icon: string;
+  icon: LucideIcon;
   on: boolean;
   onClick: () => void;
   badge?: number;
@@ -27,17 +29,7 @@ export function RailButton({
       aria-pressed={on}
       onClick={onClick}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d={icon} />
-      </svg>
+      <Icon strokeWidth={1.9} aria-hidden="true" />
       <span>{label}</span>
       {badge ? <em className={styles.badge}>{badge}</em> : null}
     </button>
@@ -63,16 +55,7 @@ export function ShareButton() {
         } catch {}
       }}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
-      </svg>
+      <RAIL_ICONS.share strokeWidth={1.9} aria-hidden="true" />
       <span>{copied ? "Copied" : "Share"}</span>
     </button>
   );

@@ -1,54 +1,57 @@
 /*
  * Global design tokens + resets. Page and component styles live in *.module.css next to them.
- * Catorella: white surfaces with green accents and a touch of gold (light only).
- * The hotspot editor re-maps these tokens to a dark black/green palette (see edit/page.module.css),
+ * Catorella: a warm cream page, white rounded panels, deep forest green with a mint accent,
+ * soft filled form fields and Poppins (bundled from @fontsource, no network needed).
+ * Gold is the hotspot dot of the logo. Light only.
+ * The hotspot editor re-maps these tokens to a dark palette (see edit/page.module.css),
  * so shared components (buttons, pills, dialogs) follow it automatically.
  */
 
 :root {
   /* surfaces */
-  --paper: #f5f7f6;
+  --paper: #f6f1ec;
   --surface: #ffffff;
-  --surface-2: #f0f4f1;
+  --surface-2: #f1f4f2;
+  --field: #eef2f0;
 
   /* text */
-  --ink: #0f241a;
-  --muted: #5d6e65;
-  --faint: #8a9a91;
+  --ink: #10302a;
+  --muted: #5a6b65;
+  --faint: #8b9a94;
 
   /* lines */
-  --line: #e2e8e4;
-  --line-strong: #cdd7d0;
+  --line: #e7e1da;
+  --line-strong: #d5cec5;
 
-  /* Catorella green (brand) and gold (the hotspot dot in the logo) */
-  --accent: #15803d;
-  --accent-hover: #116a32;
+  /* Catorella forest green (brand), mint (highlights, illustrations), gold (hotspot dot) */
+  --accent: #1d4d43;
+  --accent-hover: #153b33;
   --accent-ink: #ffffff;
-  --accent-soft: #e7f5ec;
-  --accent-soft-2: #cfeedb;
+  --accent-soft: #e3eee9;
+  --accent-soft-2: #c7dfd4;
+  --mint: #3aa57a;
   --gold: #f2a93b;
 
   /* states */
-  --ok: #15803d;
-  --ok-soft: #e7f5ec;
+  --ok: #1f8a57;
+  --ok-soft: #e4f4eb;
   --warn: #a65d00;
   --warn-soft: #fdf2df;
   --bad: #c02a2a;
   --bad-soft: #fdecec;
-  --idle: #5d6e65;
-  --idle-soft: #eef2ef;
+  --idle: #5a6b65;
+  --idle-soft: #eef1ef;
 
-  --shadow-sm: 0 1px 2px rgba(15, 36, 26, 0.06);
-  --shadow-md: 0 2px 4px rgba(15, 36, 26, 0.04), 0 8px 24px rgba(15, 36, 26, 0.08);
-  --shadow-lg: 0 24px 64px rgba(15, 36, 26, 0.18);
+  --shadow-sm: 0 1px 2px rgba(16, 48, 42, 0.05);
+  --shadow-md: 0 1px 2px rgba(16, 48, 42, 0.04), 0 10px 30px rgba(16, 48, 42, 0.07);
+  --shadow-lg: 0 24px 64px rgba(16, 48, 42, 0.18);
 
-  /* System fonts: no network needed to run locally. */
-  --font-body: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --font-display: "Segoe UI Semibold", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius: 10px;
-  --radius-sm: 7px;
+  --radius: 16px;
+  --radius-sm: 10px;
   color-scheme: light;
 }
 
@@ -78,7 +81,7 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
   margin: 0;

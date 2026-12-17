@@ -1,197 +1,86 @@
+/* Cream page; brand side on the left, the form in a large white panel on the right. */
 .wrap {
   min-height: 100%;
   display: grid;
-  grid-template-columns: minmax(380px, 1fr) minmax(420px, 1fr);
-  background: var(--surface);
+  grid-template-columns: minmax(360px, 1fr) minmax(440px, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--paper);
 }
 
-/* ---- brand panel ---- */
+/* ---- brand side ---- */
 
-.brandPanel {
-  position: relative;
-  overflow: hidden;
+.brandSide {
   display: flex;
   flex-direction: column;
-  gap: 36px;
-  padding: 40px 48px;
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #15803d 0%, #0f5f2d 100%);
-  color: #ffffff;
+  gap: 24px;
+  padding: 28px 36px 40px;
+  min-width: 0;
 }
 
 .brand {
   align-self: flex-start;
 }
 
+.art {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 0;
+  padding-bottom: 40px;
+}
+
+.illustration {
+  width: min(460px, 92%);
+  height: auto;
+}
+
 .pitch {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   max-width: 440px;
+  text-align: center;
 }
 
 .tagline {
-  font: 700 38px/1.1 var(--font-display);
+  font: 600 30px/1.15 var(--font-display);
   letter-spacing: -0.02em;
+  color: var(--accent);
 }
 
 .lead {
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.82);
+  font-size: 15px;
+  color: var(--muted);
 }
 
-/* open catalog illustration */
-.book {
-  position: relative;
+/* ---- form panel ---- */
+
+.panel {
   display: flex;
-  align-self: flex-start;
-  width: min(440px, 100%);
-  aspect-ratio: 1.45;
-  border-radius: 4px;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
-  transform: rotate(-2deg);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
-.bookPage {
-  flex: 1;
-  background: #fbfaf6;
-  padding: 7%;
+.panelInner {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 48px 28px;
   display: flex;
   flex-direction: column;
-  gap: 6%;
+  gap: 22px;
 }
 
-.bookPage + .bookPage {
-  box-shadow: inset 12px 0 16px -12px rgba(0, 0, 0, 0.3);
-}
-
-.bookPage b {
-  height: 6px;
-  border-radius: 3px;
-  background: #d9ded9;
-}
-
-.bookPage .short {
-  width: 60%;
-}
-
-.photoA,
-.photoB,
-.photoC {
-  border-radius: 2px;
-}
-
-.photoA {
-  flex: 1;
-  background: linear-gradient(140deg, #c8d8c6, #6f9a77);
-}
-
-.photoB {
-  flex: 1.2;
-  background: linear-gradient(140deg, #e6d6c3, #b08a63);
-}
-
-.photoC {
-  flex: 1;
-  background: linear-gradient(140deg, #cfd9e2, #7d93a8);
-}
-
-.dot {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow:
-    0 0 0 4px rgba(255, 255, 255, 0.85),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.productCard {
-  position: absolute;
-  right: -6%;
-  bottom: -12%;
-  width: 46%;
-  display: flex;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-  transform: rotate(2deg);
-}
-
-.productCard i {
-  width: 34px;
-  height: 34px;
-  border-radius: 5px;
-  background: linear-gradient(140deg, #e6d6c3, #b08a63);
-  flex: none;
-}
-
-.productCard span {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
-
-.productCard b {
-  height: 6px;
-  border-radius: 3px;
-  background: #d9ded9;
-}
-
-.productCard .short {
-  width: 50%;
-  background: #15803d;
-}
-
-.features {
-  margin: auto 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.features li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.features li::before {
-  content: "";
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 12px no-repeat;
-}
-
-/* ---- form side ---- */
-
-.formSide {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 40px 24px;
+.panelLogo {
+  display: none;
 }
 
 .card {
-  width: 100%;
-  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -204,25 +93,35 @@
 }
 
 .head h1 {
-  font-size: 28px;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--accent);
 }
 
 .head p {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14.5px;
+}
+
+/* Full-width main button, as in the rest of the auth forms */
+.card :global(button[type="submit"]) {
+  height: 46px;
+  width: 100%;
+  font-size: 14px;
 }
 
 .footer {
-  width: 100%;
-  max-width: 400px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
   font-size: 14px;
   color: var(--muted);
+  text-align: center;
 }
 
 .footer a {
   font-weight: 600;
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -233,20 +132,30 @@
 @media (max-width: 900px) {
   .wrap {
     grid-template-columns: 1fr;
+    padding: 0;
+    gap: 0;
   }
 
-  .brandPanel {
-    padding: 24px;
-    gap: 16px;
-  }
-
-  .tagline {
-    font-size: 26px;
-  }
-
-  .book,
-  .features,
-  .lead {
+  .brandSide {
     display: none;
+  }
+
+  .panel {
+    border-radius: 0;
+    min-height: 100%;
+  }
+
+  .panelInner {
+    margin: 0 auto;
+    padding: 28px 20px 40px;
+  }
+
+  .panelLogo {
+    display: inline-flex;
+    margin-bottom: 12px;
+  }
+
+  .head h1 {
+    font-size: 28px;
   }
 }

@@ -79,6 +79,8 @@ export const viewerSettingsSchema = z
     pageEffect: z.enum(PAGE_EFFECTS),
     /** Where the page number shows (default: bar). */
     pageNumbers: z.enum(PAGE_NUMBER_STYLES),
+    /** Readers can place orders from the built-in cart after confirming their email (default: on). */
+    orders: z.boolean(),
     rightToLeft: z.boolean(),
     showDownload: z.boolean(),
     showShare: z.boolean(),

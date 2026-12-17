@@ -28,7 +28,7 @@ export type FeedSourceType = (typeof FEED_SOURCE_TYPES)[number];
 export const SYNC_RUN_STATUSES = ["running", "ok", "failed"] as const;
 export type SyncRunStatus = (typeof SYNC_RUN_STATUSES)[number];
 
-export const JOB_TYPES = ["pdf.process", "feed.sync", "hotspots.detect"] as const;
+export const JOB_TYPES = ["pdf.process", "feed.sync", "hotspots.detect", "catalog.build"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
 export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;

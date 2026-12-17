@@ -6,6 +6,9 @@ import { requireWorkspaceRole } from "../_lib/auth";
 import { json, parseParams } from "../_lib/http";
 import { requirePublication } from "../_lib/publications";
 import type { AuthedContext } from "../_lib/router";
+import { collectReport, reportSheets } from "../services/publicationReport";
+import { buildXlsx } from "../services/xlsx";
+import { BRAND } from "@/utils/brand";
 
 const e = schema.analyticsEvents;
 const DAY = 86_400_000;
@@ -16,7 +19,7 @@ const rangeQuery = z.object({
 });
 
 /** ?from=YYYY-MM-DD&to=YYYY-MM-DD (inclusive), default: the last 30 days. */
-function range(query: URLSearchParams) {
+export function range(query: URLSearchParams) {
   const q = parseParams(Object.fromEntries(query), rangeQuery);
   const to = q.to ? new Date(`${q.to}T00:00:00Z`) : new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
   const asked = q.from ? new Date(`${q.from}T00:00:00Z`) : new Date(to.getTime() - 29 * DAY);
@@ -187,4 +190,23 @@ export async function workspace({ user, params, query }: AuthedContext): Promise
       .sort((a, b) => b.views - a.views),
   };
   return json(body);
+}
+
+/**
+ * GET /publications/:id/report — Excel workbook for ?from=&to=: every page with its products,
+ * the product data, hotspots, and analytics per page, product and table-of-contents section.
+ */
+export async function report({ user, params, query }: AuthedContext): Promise<Response> {
+  const { pub, workspace } = await requirePublication(user.id, params.id, "viewer");
+  const r = range(query);
+  const data = await collectReport(pub, workspace, r);
+  const file = buildXlsx(reportSheets(data), { title: `${pub.name} report`, creator: BRAND.name });
+  const name = `${pub.slug}-report-${r.label.from}-to-${r.label.to}.xlsx`;
+  return new Response(new Uint8Array(file), {
+    headers: {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
 }

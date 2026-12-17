@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { FileSpreadsheet } from "lucide-react";
+import { Button } from "@/components/Button/Button";
 import { DailyChart, KpiTiles, RankList } from "@/components/AnalyticsPanels/AnalyticsPanels";
 import { FormError } from "@/components/FormError/FormError";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { Select } from "@/components/Select/Select";
-import { RANGE_OPTIONS, usePublicationAnalytics } from "@/hooks/useAnalyticsData";
+import { lastDays, RANGE_OPTIONS, usePublicationAnalytics } from "@/hooks/useAnalyticsData";
 import { usePublication } from "@/hooks/usePublications";
+import { apiDownload } from "@/utils/apiClient";
 import { publicationTabs } from "@/utils/publicationTabs";
 import styles from "./page.module.css";
 
@@ -27,6 +30,21 @@ function PublicationAnalyticsView() {
   const data = usePublicationAnalytics(id, Number(days));
   const base = `/w/${ws}/p/${id}`;
   const a = data.data;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<unknown>(null);
+
+  const downloadReport = async () => {
+    const { from, to } = lastDays(Number(days));
+    setExporting(true);
+    setExportError(null);
+    try {
+      await apiDownload(`/publications/${id}/report?from=${from}&to=${to}`, "report.xlsx");
+    } catch (err) {
+      setExportError(err);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className={styles.page}>
@@ -38,10 +56,22 @@ function PublicationAnalyticsView() {
           </>
         }
         title={pub.data?.name ?? "…"}
-        actions={<Select className={styles.range} ariaLabel="Date range" value={days} onChange={setDays} options={RANGE_OPTIONS} />}
+        actions={
+          <div className={styles.actions}>
+            <Select className={styles.range} ariaLabel="Date range" value={days} onChange={setDays} options={RANGE_OPTIONS} />
+            <Button
+              onClick={downloadReport}
+              disabled={exporting}
+              title="Excel workbook: every page with its products and product data, hotspots, and readers per page, product and contents section"
+            >
+              <FileSpreadsheet size={16} strokeWidth={1.9} aria-hidden="true" />
+              {exporting ? "Preparing…" : "Download report"}
+            </Button>
+          </div>
+        }
         tabs={publicationTabs(base, "analytics")}
       />
-      <FormError error={data.error} />
+      <FormError error={data.error ?? exportError} />
       {a && (
         <>
           <KpiTiles totals={a.totals} />

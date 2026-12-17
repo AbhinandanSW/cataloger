@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/Button/Button";
 import { useEditorStore } from "@/hooks/useEditorStore";
@@ -13,6 +14,8 @@ import styles from "../page.module.css";
 
 /** Width of one strip tile plus the gap after it (see .thumb in the CSS). */
 const STRIP_STRIDE = 96;
+/** Thumbnail height in px (see .thumbImgs). */
+const THUMB_H = 58;
 
 export function PageStrip({ layout }: { layout: "booklet" | "single" }) {
   const pages = useEditorStore((s) => s.pages);
@@ -63,12 +66,16 @@ export function PageStrip({ layout }: { layout: "booklet" | "single" }) {
                 <span className={styles.thumbImgs}>
                   {s.map((n) =>
                     pages[n - 1]?.images ? (
+                      // Sized before it loads: a lazy image with no width never loads.
                       // eslint-disable-next-line @next/next/no-img-element -- thumbnails from our own API
                       <img
                         key={n}
                         src={pages[n - 1].images!.thumb}
                         alt=""
                         loading="lazy"
+                        width={Math.round((THUMB_H * pages[n - 1].width) / pages[n - 1].height)}
+                        height={THUMB_H}
+                        style={{ width: Math.round((THUMB_H * pages[n - 1].width) / pages[n - 1].height) }}
                       />
                     ) : null,
                   )}
@@ -89,7 +96,7 @@ export function PageStrip({ layout }: { layout: "booklet" | "single" }) {
           disabled={spreadIndex === 0}
           aria-label="Previous pages"
         >
-          ◀
+          <ChevronLeft size={16} strokeWidth={2} />
         </Button>
         <span>
           {spreads[spreadIndex] ? label(spreads[spreadIndex]) : ""} /{" "}
@@ -103,7 +110,7 @@ export function PageStrip({ layout }: { layout: "booklet" | "single" }) {
           disabled={spreadIndex >= spreads.length - 1}
           aria-label="Next pages"
         >
-          ▶
+          <ChevronRight size={16} strokeWidth={2} />
         </Button>
       </div>
     </div>

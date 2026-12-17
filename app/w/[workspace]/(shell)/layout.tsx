@@ -3,6 +3,19 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import {
+  BookOpen,
+  ChartColumn,
+  Image as ImageIcon,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plug,
+  Receipt,
+  Settings,
+  Tag,
+  type LucideIcon,
+} from "lucide-react";
 import { FolderTree } from "@/components/FolderTree/FolderTree";
 import { Select } from "@/components/Select/Select";
 import { useLogout } from "@/hooks/useAuth";
@@ -13,6 +26,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { ApiRequestError } from "@/utils/apiClient";
 import { hasEditRights } from "@/utils/roles";
 import { LogoMark } from "@/components/Logo/Logo";
+import { WorkspaceAvatar } from "@/components/WorkspaceAvatar/WorkspaceAvatar";
 import { BRAND } from "@/utils/brand";
 import styles from "./layout.module.css";
 
@@ -23,6 +37,18 @@ import styles from "./layout.module.css";
  */
 export default function ShellLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useLocalFlag("fb_sidebar_collapsed");
+  // Ctrl/⌘ + B or Ctrl/⌘ +  opens and closes the sidebar.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "b" || e.key === "\\")) {
+        if ((e.target as HTMLElement).closest("input, textarea, [contenteditable]")) return;
+        e.preventDefault();
+        setCollapsed(!collapsed);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [collapsed, setCollapsed]);
   return (
     <div className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`}>
       <Suspense fallback={<aside className={styles.side} aria-busy="true" />}>
@@ -33,23 +59,15 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   );
 }
 
-const NAV = [
-  { href: "", label: "Publications", icon: "M4 5h7v14H4zM13 5h7v14h-7" },
-  { href: "/products", label: "Products", icon: "M6 7h15l-2 9H8zM6 7 5 3H2M9 20h.01M18 20h.01" },
-  { href: "/sales", label: "Sales", icon: "M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h4" },
-  { href: "/analytics", label: "Analytics", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
-  { href: "/media", label: "Media", icon: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6M15.5 9.5h.01" },
-  { href: "/integrations", label: "Integrations", icon: "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5" },
-  { href: "/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" },
+const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "", label: "Publications", icon: BookOpen },
+  { href: "/products", label: "Products", icon: Tag },
+  { href: "/sales", label: "Sales", icon: Receipt },
+  { href: "/analytics", label: "Analytics", icon: ChartColumn },
+  { href: "/media", label: "Media", icon: ImageIcon },
+  { href: "/integrations", label: "Integrations", icon: Plug },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
 
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { workspace: ws, folderId } = useParams<{ workspace: string; folderId?: string }>();
@@ -90,45 +108,41 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
     if (href === "") return pathname === base || pathname.startsWith(`${base}/folders`) || pathname.startsWith(`${base}/p/`);
     return pathname === full || pathname.startsWith(`${full}/`);
   };
-  const logo = (name: string) => (
-    <span className={styles.logo} aria-hidden="true">
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  );
+  const logo = (name: string, size = 32) => <WorkspaceAvatar name={name} size={size} />;
 
   return (
     <aside className={styles.side} aria-label="Studio navigation">
       <div className={styles.product}>
-        <LogoMark size={26} className={styles.productMark} />
+        <LogoMark size={28} inverted className={styles.productMark} />
         <span className={styles.productName}>{BRAND.name}</span>
         <button
           type="button"
           className={styles.collapseBtn}
           onClick={onToggle}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
           aria-expanded={!collapsed}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={`${collapsed ? "Open" : "Close"} sidebar (Ctrl+B)`}
         >
-          <Icon d={collapsed ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6"} />
+          {collapsed ? <PanelLeftOpen size={18} strokeWidth={1.8} /> : <PanelLeftClose size={18} strokeWidth={1.8} />}
         </button>
       </div>
 
       {collapsed ? (
         <Link href={base} className={styles.logoOnly} title={wsName} aria-label={`Workspace ${wsName}`}>
-          {logo(wsName)}
+          {logo(wsName, 36)}
         </Link>
       ) : (
         <Select
           className={styles.switcher}
           ariaLabel="Workspace"
           value={ws}
-          options={(me.data?.workspaces ?? []).map((w) => ({ value: w.slug, label: w.name, icon: logo(w.name), description: w.role }))}
+          options={(me.data?.workspaces ?? []).map((w) => ({ value: w.slug, label: w.name, icon: logo(w.name, 28), description: w.role }))}
           onChange={(slug) => router.push(`/w/${slug}`)}
           footer={{ label: "+ New workspace", onSelect: () => router.push("/onboarding") }}
           renderTrigger={() => (
             <span className={styles.switcherValue}>
               {logo(wsName)}
-              <span>
+              <span className={styles.switcherText}>
                 <b>{wsName}</b>
                 <small>{workspace.data?.role ?? ""}</small>
               </span>
@@ -146,7 +160,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
             aria-current={isActive(item.href) ? "page" : undefined}
             title={collapsed ? item.label : undefined}
           >
-            <Icon d={item.icon} />
+            <item.icon size={18} strokeWidth={1.8} aria-hidden="true" />
             <span className={styles.navLabel}>{item.label}</span>
           </Link>
         ))}
@@ -198,7 +212,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           aria-label="Sign out"
           title="Sign out"
         >
-          <Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
+          <LogOut size={16} strokeWidth={1.8} />
         </button>
       </div>
     </aside>

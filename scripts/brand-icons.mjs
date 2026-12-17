@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, copyFileSync } from "node:fs";
 import sharp from "sharp";
 
-const GREEN = "#15803d";
+const GREEN = "#1d4d43";
 const mark = readFileSync("public/brand/catorella-mark.svg", "utf8");
 // The mark's drawing without its rounded tile, to place on other backgrounds.
 const glyph = mark.replace(/<rect[^>]*\/>/, "").replace(/<\/?svg[^>]*>/g, "");
@@ -50,7 +50,7 @@ writeFileSync("public/icon-maskable-512.png", await png(tile(0, 14), 512));
 const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1a9a4c"/><stop offset="1" stop-color="#0c4f25"/>
+      <stop offset="0" stop-color="#2a6a5b"/><stop offset="1" stop-color="#10302a"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
@@ -59,9 +59,9 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
     <rect width="64" height="64" rx="15" fill="#ffffff" opacity="0.12"/>${glyph}
   </g>
   <text x="96" y="420" font-family="Segoe UI Semibold, Segoe UI, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#ffffff" letter-spacing="-2">Catorella</text>
-  <text x="100" y="490" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" fill="#d8f3e2">Catalogs. Reimagined.</text>
+  <text x="100" y="490" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" fill="#cfe8dd">Catalogs. Reimagined.</text>
   <circle cx="1060" cy="520" r="14" fill="#f2a93b"/>
-  <text x="1030" y="532" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#d8f3e2">Shoppable flipbooks from your PDFs</text>
+  <text x="1030" y="532" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#cfe8dd">Shoppable flipbooks from your PDFs</text>
 </svg>`;
 writeFileSync("app/opengraph-image.png", await sharp(Buffer.from(og)).png().toBuffer());
 writeFileSync("app/opengraph-image.alt.txt", "Catorella: Catalogs. Reimagined.");

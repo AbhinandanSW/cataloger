@@ -73,7 +73,8 @@ async function orderablePublication(req: Request, publicationId: string) {
   if (!row || !isPublicStatus(row.pub.status) || !row.pub.publishedSnapshotId || !isUnlocked(req, row.pub)) {
     throw notFound("Publication");
   }
-  if (!hasFeature(row.workspace, "products")) {
+  const settings = { ...row.workspace.settings, ...row.pub.settings };
+  if (!hasFeature(row.workspace, "products") || settings.orders === false) {
     throw new HttpError(403, "orders_off", "This catalog does not take orders online. Contact the shop to order.");
   }
   return row;

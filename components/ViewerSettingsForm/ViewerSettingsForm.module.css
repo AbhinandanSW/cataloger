@@ -50,11 +50,28 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* The form sits in pages of different widths, so it adapts to its own width, not the window's. */
+.layoutBox {
+  container-type: inline-size;
+}
+
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 280px;
   gap: 28px;
   align-items: start;
+}
+
+@container (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    position: static;
+    order: -1;
+    max-width: 420px;
+  }
 }
 
 .fields {
@@ -136,6 +153,9 @@
 .order button {
   width: 26px;
   height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
@@ -307,10 +327,11 @@
 
 .pvBody {
   display: flex;
-  height: 210px;
+  height: 300px;
 }
 
 .pvRail {
+  overflow: hidden;
   width: 58px;
   padding: 8px 4px;
   display: flex;
@@ -446,12 +467,25 @@
 }
 
 @media (max-width: 900px) {
-  .layout,
   .twoCols {
     grid-template-columns: 1fr;
   }
+}
 
-  .preview {
-    position: static;
-  }
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.switchRow > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.switchRow small {
+  color: var(--muted);
+  font-size: 12.5px;
 }

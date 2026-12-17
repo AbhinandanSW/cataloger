@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BookOpenText } from "lucide-react";
 import { Button } from "@/components/Button/Button";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { FormError } from "@/components/FormError/FormError";
@@ -77,9 +78,14 @@ export function PublicationList({ ws, title, crumbs, folderId, canEdit, children
           <h1>{title}</h1>
         </div>
         {canEdit && (
-          <Button variant="primary" onClick={() => setUploadOpen(true)}>
-            <PlusIcon /> Upload PDF
-          </Button>
+          <div className={styles.headActions}>
+            <Link className={styles.secondaryLink} href={`/w/${ws}/catalogs/new${folderId ? `?folder=${folderId}` : ""}`}>
+              <BookOpenText size={16} strokeWidth={1.9} aria-hidden="true" /> Create catalog
+            </Link>
+            <Button variant="primary" onClick={() => setUploadOpen(true)}>
+              <PlusIcon /> Upload PDF
+            </Button>
+          </div>
         )}
       </header>
 
@@ -128,9 +134,14 @@ export function PublicationList({ ws, title, crumbs, folderId, canEdit, children
             title={folderId ? "This folder is empty" : "No publications yet"}
             action={
               canEdit ? (
-                <Button variant="primary" onClick={() => setUploadOpen(true)}>
-                  <PlusIcon /> Upload PDF
-                </Button>
+                <div className={styles.headActions}>
+                  <Button variant="primary" onClick={() => setUploadOpen(true)}>
+                    <PlusIcon /> Upload PDF
+                  </Button>
+                  <Link className={styles.secondaryLink} href={`/w/${ws}/catalogs/new${folderId ? `?folder=${folderId}` : ""}`}>
+                    <BookOpenText size={16} strokeWidth={1.9} aria-hidden="true" /> Create from products
+                  </Link>
+                </div>
               ) : undefined
             }
           >
