@@ -1,7 +1,7 @@
 "use client";
 
 import { FormError } from "@/components/form_error";
-import { usePublishPublication } from "@/hooks/use_publications";
+import { usePublishPublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { isPublicStatus } from "@/types/enums";
 import { Button } from "@/ui";

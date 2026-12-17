@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
 import { formatBytes, timeAgo } from "@/common/format";
-import { useDeleteAsset, useRenameAsset } from "@/hooks/use_assets";
+import { useDeleteAsset, useRenameAsset } from "@/hooks/queries/use_assets";
 import { useCopyToClipboard } from "@/hooks/use_copy_to_clipboard";
 import type { AssetItem } from "@/types/api";
 import { Button, TextField } from "@/ui";

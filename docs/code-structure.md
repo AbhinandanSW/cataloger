@@ -23,8 +23,9 @@ screens/                          One folder per page. index.tsx is the page; ex
                                   in the same folder, built from components/ and ui/.
   publications/index.tsx  publication_settings/  editor/  viewer/  ...
 
-hooks/                            React hooks, one file each (useAuth.ts, useCatalogs.ts, ...),
-                                  including the editor store.
+hooks/                            Small browser hooks: use_debounced_value.ts, use_windowing.ts ...
+  queries/                        React Query hooks with their query keys: use_publications.ts ...
+stores/                           Zustand stores: use_editor_store.ts.
 common/                           Plain functions used in browser and server:
                                   format.ts  slug.ts  geometry.ts  roles.ts  api_client.ts ...
 types/                            Shared types and zod schemas.
@@ -69,9 +70,9 @@ scripts/  tests/  docs/
   constants are UPPER_SNAKE. Hook files are named after the hook (`useDebouncedValue.ts`).
   Database columns stay snake_case.
 - **Styling**: Tailwind. Styles live almost entirely in `ui/`; `components/` and `screens/`
-  mostly arrange `ui/` pieces and only pass layout props or a few utility classes. No CSS modules (one in the editor is still to be removed).
-- **Data**: all server data through React Query hooks in `hooks/`; local UI state in
-  the component or a Zustand store. No fetching inside `ui/`.
+  mostly arrange `ui/` pieces and only pass layout props or a few utility classes. No CSS modules.
+- **Data**: all server data through React Query hooks in `hooks/queries/`; local UI state in
+  the component or a Zustand store in `stores/`. No fetching inside `ui/`.
 - **API handlers**: one request per file. Each file: a short comment saying the method, path,
   who can call it and what it returns; then parse input (zod), check access, do the work,
   return the response.

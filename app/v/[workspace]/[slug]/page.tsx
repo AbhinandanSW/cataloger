@@ -20,16 +20,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** A published catalog: /v/<workspace>/<slug>?page=3 */
-export default async function Page({ params }: Props) {
-  const { workspace, slug } = await params;
+export default function Page({ params }: Props) {
   return (
     <>
       <Suspense fallback={null}>
         <ViewerScreen />
       </Suspense>
       <Suspense fallback={null}>
-        <CatalogText workspace={workspace} slug={slug} />
+        <CatalogTextFor params={params} />
       </Suspense>
     </>
   );
+}
+
+/** Reads the address inside Suspense, so the rest of the page can render without waiting on it. */
+async function CatalogTextFor({ params }: Props) {
+  const { workspace, slug } = await params;
+  return <CatalogText workspace={workspace} slug={slug} />;
 }

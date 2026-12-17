@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/common/api_client";
 import { hotspotIssue } from "@/common/hotspots";
-import { useEditorStore } from "@/hooks/use_editor_store";
-import { saveOverlays } from "@/hooks/use_publications";
+import { useEditorStore } from "@/stores/use_editor_store";
+import { saveOverlays } from "@/hooks/queries/use_publications";
 import { useUnsavedChangesWarning } from "@/hooks/use_unsaved_changes_warning";
 import type { PageOverlays } from "@/types/overlay";
 

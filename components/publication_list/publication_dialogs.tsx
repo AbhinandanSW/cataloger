@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { useFolders } from "@/hooks/use_folders";
-import { useDuplicatePublication } from "@/hooks/use_page_manager";
-import { useDeletePublication, useUpdatePublication } from "@/hooks/use_publications";
+import { useFolders } from "@/hooks/queries/use_folders";
+import { useDuplicatePublication } from "@/hooks/queries/use_page_manager";
+import { useDeletePublication, useUpdatePublication } from "@/hooks/queries/use_publications";
 import { folderOptions } from "@/common/folder_tree";
 import type { PublicationSummary } from "@/types/api";
 import { Button, Select, TextField } from "@/ui";

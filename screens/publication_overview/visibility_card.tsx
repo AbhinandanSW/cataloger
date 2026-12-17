@@ -2,7 +2,7 @@
 
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useChangePublicationStatus } from "@/hooks/use_publications";
+import { useChangePublicationStatus } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { isPublicStatus, type PublicationStatus } from "@/types/enums";
 import { Select } from "@/ui";

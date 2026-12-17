@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { useElementSize } from "@/hooks/use_element_size";
-import { usePublication } from "@/hooks/use_publications";
+import { usePublication } from "@/hooks/queries/use_publications";
 import { DEVICES, DeviceFrame, FRAME_PADDING, type Device } from "./device_frame";
 
 /** Room kept free around the frame inside the stage. */

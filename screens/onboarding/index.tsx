@@ -6,8 +6,8 @@ import { useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError, fieldErrors } from "@/components/form_error";
 import { slugify } from "@/common/slug";
-import { useMe } from "@/hooks/use_me";
-import { useCreateWorkspace } from "@/hooks/use_workspace";
+import { useMe } from "@/hooks/queries/use_me";
+import { useCreateWorkspace } from "@/hooks/queries/use_workspace";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth/auth_form";
 

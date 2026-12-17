@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { cn } from "@/common/cn";
-import { useLogout } from "@/hooks/use_auth";
+import { useLogout } from "@/hooks/queries/use_auth";
 
 /** The signed-in user at the bottom of the sidebar, with sign out. */
 export function AccountRow({ name, email, collapsed }: { name: string; email?: string; collapsed: boolean }) {

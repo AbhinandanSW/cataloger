@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { MediaPicker } from "@/components/media_library";
-import { useAssets } from "@/hooks/use_assets";
+import { useAssets } from "@/hooks/queries/use_assets";
 import type { HotspotAction } from "@/types/overlay";
 import { Button, Select, TextField } from "@/ui";
 import { PanelField, ROW_CLASS, RowButtons, swap } from "../field";

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { FormError } from "@/components/form_error";
 import { clickSelect, moveIds, sameOrder } from "@/common/page_order";
-import { useReorderPages } from "@/hooks/use_page_manager";
+import { useReorderPages } from "@/hooks/queries/use_page_manager";
 import { useUnsavedChangesWarning } from "@/hooks/use_unsaved_changes_warning";
 import { useGridWindow } from "@/hooks/use_windowing";
 import type { EditorPage, PublicationDetail } from "@/types/api";

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/empty_state";
 import { FormError } from "@/components/form_error";
 import { PageHeader } from "@/components/page_header";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
-import { useChangePublicationStatus, usePublications } from "@/hooks/use_publications";
+import { useChangePublicationStatus, usePublications } from "@/hooks/queries/use_publications";
 import type { PublicationStatus } from "@/types/enums";
 import { Button, SearchInput, Skeleton, buttonClass } from "@/ui";
 import { PublicationCard } from "./publication_card";

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
-import { resolveHome, useLogin } from "@/hooks/use_auth";
+import { resolveHome, useLogin } from "@/hooks/queries/use_auth";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 import { TwoStepForm } from "./two_step_form";

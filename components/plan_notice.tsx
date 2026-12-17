@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useHasFeature } from "@/hooks/use_plan";
+import { useHasFeature } from "@/hooks/queries/use_plan";
 import { FEATURE_LABELS, type FeatureKey } from "@/types/plans";
 import { Alert } from "@/ui";
 

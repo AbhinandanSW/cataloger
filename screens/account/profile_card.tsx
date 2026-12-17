@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useUpdateProfile } from "@/hooks/use_account";
+import { useUpdateProfile } from "@/hooks/queries/use_account";
 import type { MeResponse } from "@/types/api";
 import { Button, TextField } from "@/ui";
 

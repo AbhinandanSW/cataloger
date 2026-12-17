@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
 import { SectionCard } from "@/components/section_card";
-import { useDeleteFeed } from "@/hooks/use_feeds";
+import { useDeleteFeed } from "@/hooks/queries/use_feeds";
 import type { FeedSummary } from "@/types/api";
 import { Button } from "@/ui";
 

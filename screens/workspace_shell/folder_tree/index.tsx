@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
-import { useCreateFolder, useUpdateFolder } from "@/hooks/use_folders";
+import { useCreateFolder, useUpdateFolder } from "@/hooks/queries/use_folders";
 import type { FolderNode as Folder } from "@/types/api";
 import { DeleteFolderDialog } from "./delete_folder_dialog";
 import { FolderNode, type Editing } from "./folder_node";

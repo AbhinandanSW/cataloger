@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { toSpreads } from "@/common/geometry";
 import { ACTION_LABELS } from "@/common/hotspots";
-import { useEditorStore } from "@/hooks/use_editor_store";
+import { useEditorStore } from "@/stores/use_editor_store";
 import { useElementSize } from "@/hooks/use_element_size";
 import type { PublicationLayout } from "@/types/enums";
 import { Kbd } from "@/ui";

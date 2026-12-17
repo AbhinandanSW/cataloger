@@ -7,8 +7,8 @@ import { KpiTiles } from "@/components/analytics/kpi_tiles";
 import { FormError } from "@/components/form_error";
 import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
-import { RANGE_OPTIONS, useWorkspaceAnalytics } from "@/hooks/use_analytics_data";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { RANGE_OPTIONS, useWorkspaceAnalytics } from "@/hooks/queries/use_analytics_data";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { Select } from "@/ui";
 import { PublicationsTable } from "./publications_table";
 

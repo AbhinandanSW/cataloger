@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionCard } from "@/components/section_card";
-import { useFeedRuns } from "@/hooks/use_feeds";
+import { useFeedRuns } from "@/hooks/queries/use_feeds";
 import type { FeedSummary } from "@/types/api";
 import { Chip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui";
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { useUnsavedChangesWarning } from "@/hooks/use_unsaved_changes_warning";
-import { usePdfOutline, useSaveToc } from "@/hooks/use_page_manager";
+import { usePdfOutline, useSaveToc } from "@/hooks/queries/use_page_manager";
 import type { EditorPage, PublicationDetail } from "@/types/api";
 import type { TocEntry } from "@/types/overlay";
 import { Box, Button } from "@/ui";

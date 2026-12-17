@@ -2,7 +2,7 @@
 
 import { MousePointer2, type LucideIcon } from "lucide-react";
 import { cn } from "@/common/cn";
-import { useEditorStore, type Tool } from "@/hooks/use_editor_store";
+import { useEditorStore, type Tool } from "@/stores/use_editor_store";
 import { Kbd } from "@/ui";
 import { HOTSPOT_ICONS } from "./hotspot_types";
 

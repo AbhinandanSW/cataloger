@@ -349,7 +349,7 @@ pre.code .s { color: #ffd38a; }
   <table class="tbl">
     <tr><th style="width:18%">Layer</th><th style="width:34%">Choice</th><th>Why</th></tr>
     <tr><td><b>Web and API</b></td><td>Next.js 16 (App Router, Cache Components), React 19, TypeScript</td><td>One codebase and deploy for studio, reader and API; partial prerendering for fast shells</td></tr>
-    <tr><td><b>API layer</b></td><td>One catch-all route → own router (<code>server/routes.ts</code>), Zod v4 schemas</td><td>Explicit table of 72 endpoints with auth level; same schemas validate UI and API</td></tr>
+    <tr><td><b>API layer</b></td><td>One catch-all route → own router (<code>server/api/internal/routes.ts</code>), Zod v4 schemas</td><td>Explicit table of 72 endpoints with auth level; same schemas validate UI and API</td></tr>
     <tr><td><b>Database</b></td><td>Postgres via Drizzle ORM; postgres.js in production, PGlite (WASM) locally</td><td>Standard SQL; local dev needs nothing installed; jsonb for hotspots and snapshots</td></tr>
     <tr><td><b>Files</b></td><td>Storage driver: S3 API (AWS S3, R2), Supabase Storage, local folder</td><td>Switch providers by configuration; browsers upload straight to the bucket</td></tr>
     <tr><td><b>PDF and images</b></td><td>mupdf (WebAssembly), sharp, Node worker_threads</td><td>No native installs; pages convert in parallel</td></tr>
@@ -384,8 +384,8 @@ pre.code .s { color: #ffd38a; }
 <span class="k">cloudflare/</span>     <span class="c"># optional container host (alternative to Cloud Run)</span>
 Dockerfile.worker</pre>
     <div class="col" style="width:470px">
-      <div class="card"><h3>Three runtimes, one codebase</h3><ul><li><b>Vercel:</b> <code>app/</code> + <code>server/</code></li><li><b>Cloud Run:</b> <code>workers/</code> (same <code>server/</code>, <code>db/</code>, <code>utils/</code>)</li><li><b>Worker threads:</b> plain Node TypeScript (type stripping), relative imports only</li></ul></div>
-      <div class="card"><h3>Conventions</h3><ul><li>Handlers receive a typed context; throw <code>HttpError</code>; Zod parses every body</li><li>Server-only modules live under <code>utils/server</code></li><li>The backend is not in <code>api/</code>: Vercel would deploy each file as its own function</li></ul></div>
+      <div class="card"><h3>Three runtimes, one codebase</h3><ul><li><b>Vercel:</b> <code>app/</code> + <code>server/</code></li><li><b>Cloud Run:</b> <code>workers/</code> (same <code>server/</code>, <code>db/</code>, <code>common/</code>)</li><li><b>Worker threads:</b> plain Node TypeScript (type stripping), relative imports only</li></ul></div>
+      <div class="card"><h3>Conventions</h3><ul><li>Handlers receive a typed context; throw <code>HttpError</code>; Zod parses every body</li><li>Server-only modules live under <code>server/services</code></li><li>The backend is not in <code>api/</code>: Vercel would deploy each file as its own function</li></ul></div>
     </div>
   </div>
 </section>
@@ -443,7 +443,7 @@ Dockerfile.worker</pre>
         <li>10 recovery codes, stored hashed, removed with a jsonb <code>-</code> in the same UPDATE that checks them (no double use).</li>
         <li>Reset links: one-time, 1 hour, max 3 per hour; all sessions revoked.</li>
       </ol>
-      <div class="files"><code>server/auth/handler.ts</code><code>utils/server/totp.ts</code><code>utils/server/password.ts</code><code>tests/twostep.test.ts</code></div>
+      <div class="files"><code>server/api/internal/auth/</code><code>server/services/totp.ts</code><code>server/services/password.ts</code><code>tests/twostep.test.ts</code></div>
     </div>
   </div>
 </section>
@@ -474,7 +474,7 @@ Dockerfile.worker</pre>
         <li>State-changing requests must come from the same origin (checked in <code>proxy.ts</code>).</li>
         <li>Next: <b>organizations</b> above workspaces for agencies with many client brands.</li>
       </ol>
-      <div class="files"><code>server/_lib/auth.ts</code><code>server/_lib/router.ts</code><code>server/members/handler.ts</code><code>proxy.ts</code></div>
+      <div class="files"><code>server/auth/session.ts</code><code>server/http/router.ts</code><code>server/api/internal/members/</code><code>proxy.ts</code></div>
     </div>
   </div>
 </section>
@@ -506,7 +506,7 @@ Dockerfile.worker</pre>
         <li>Each finished page is saved with its progress in one transaction, so the studio shows live progress and a crash loses nothing.</li>
         <li>Also: replace PDF, insert pages from another PDF, keep hotspots where pages match.</li>
       </ol>
-      <div class="files"><code>server/uploads/handler.ts</code><code>workers/pdf.ts</code><code>workers/pdfPage.ts</code><code>workers/pdfPageWorker.ts</code></div>
+      <div class="files"><code>server/api/internal/uploads/</code><code>workers/pdf.ts</code><code>workers/pdfPage.ts</code><code>workers/pdfPageWorker.ts</code></div>
     </div>
   </div>
 </section>
@@ -576,7 +576,7 @@ Dockerfile.worker</pre>
         <li>Undo/redo: Zustand store with zundo history; keyboard shortcuts for move, resize, duplicate, delete.</li>
         <li>Saving also refreshes <code>publication_product_refs</code> in the same transaction (which pages use which SKUs).</li>
       </ol>
-      <div class="files"><code>server/pages/handler.ts</code><code>types/overlay.ts</code><code>utils/server/productRefs.ts</code></div>
+      <div class="files"><code>server/api/internal/pages/</code><code>types/overlay.ts</code><code>server/services/product_refs.ts</code></div>
     </div>
   </div>
 </section>
@@ -605,7 +605,7 @@ Dockerfile.worker</pre>
         <li>Contents: entries with levels; can be imported from the PDF's own bookmarks (<code>GET /outline</code> via mupdf).</li>
         <li>Lists use windowing (only visible thumbnails render) so 1,000-page catalogs stay smooth.</li>
       </ol>
-      <div class="files"><code>utils/server/pageOrder.ts</code><code>utils/pageOrder.ts</code><code>hooks/usePageManager.ts</code><code>hooks/useWindowing.ts</code></div>
+      <div class="files"><code>server/services/page_order.ts</code><code>common/page_order.ts</code><code>hooks/queries/use_page_manager.ts</code><code>hooks/use_windowing.ts</code></div>
     </div>
   </div>
 </section>
@@ -635,7 +635,7 @@ Dockerfile.worker</pre>
         <li>The scheduler queues syncs that are due (hourly, daily…) on each <code>/tick</code>.</li>
         <li>The reader never stores prices: <code>POST /v/products/resolve</code> returns current price, sale price, stock and photos for the SKUs on screen.</li>
       </ol>
-      <div class="files"><code>workers/feedSync.ts</code><code>utils/server/feedParser.ts</code><code>server/feeds/handler.ts</code><code>server/products/handler.ts</code></div>
+      <div class="files"><code>workers/feedSync.ts</code><code>server/services/feed_parser.ts</code><code>server/api/internal/feeds/</code><code>server/api/internal/products/</code></div>
     </div>
   </div>
 </section>
@@ -664,7 +664,7 @@ Dockerfile.worker</pre>
         <li>Delete is refused while any draft or <b>published snapshot</b> references the asset (jsonb text search over overlays and snapshot data).</li>
         <li>The reader receives only the assets used by the pages it loads (per chunk).</li>
       </ol>
-      <div class="files"><code>server/assets/handler.ts</code><code>components/MediaLibrary</code><code>hooks/useAssets.ts</code></div>
+      <div class="files"><code>server/api/internal/assets/</code><code>components/media_library</code><code>hooks/queries/use_assets.ts</code></div>
     </div>
   </div>
 </section>
@@ -695,7 +695,7 @@ Dockerfile.worker</pre>
         <li><b>Password:</b> scrypt hash; unlock sets an httpOnly cookie bound to the password (changing it locks everyone out); 10 tries per reader per window.</li>
         <li>Statuses: draft, unlisted, live, archived; only live without password is indexed.</li>
       </ol>
-      <div class="files"><code>server/_lib/publications.ts</code><code>server/_lib/viewerAccess.ts</code><code>workers/schedules.ts</code></div>
+      <div class="files"><code>server/services/publications.ts</code><code>server/auth/viewer_access.ts</code><code>workers/schedules.ts</code></div>
     </div>
   </div>
 </section>
@@ -722,7 +722,7 @@ Dockerfile.worker</pre>
         <li>Brand settings (accent, sidebar, currency) merge workspace → publication; <b>custom code</b> runs in a sandboxed iframe and talks over <code>postMessage</code> (setCartCount, on('cart')…).</li>
         <li>Embed route for any website; public archive page per workspace.</li>
       </ol>
-      <div class="files"><code>components/FlipbookViewer</code><code>server/viewer/handler.ts</code><code>app/v/[workspace]/[slug]</code></div>
+      <div class="files"><code>components/flipbook_viewer</code><code>server/api/internal/viewer/</code><code>app/v/[workspace]/[slug]</code></div>
     </div>
   </div>
 </section>
@@ -753,7 +753,7 @@ Dockerfile.worker</pre>
         <li><b>GA4:</b> when a workspace sets a measurement ID, the reader loads gtag.js and mirrors each event as <code>flipbook_*</code> with page and SKU.</li>
         <li>Next at scale: daily rollup table or a warehouse export (BigQuery) once events pass tens of millions.</li>
       </ol>
-      <div class="files"><code>server/analytics/handler.ts</code><code>components/AnalyticsPanels</code></div>
+      <div class="files"><code>server/api/internal/analytics/</code><code>components/analytics</code></div>
     </div>
   </div>
 </section>
@@ -780,7 +780,7 @@ Dockerfile.worker</pre>
         <li><code>/sitemap.xml</code> lists live catalogs without passwords and each publisher's archive; built per request, never at build time.</li>
         <li><code>robots.txt</code> allows <code>/v/</code>, blocks studio and API; unlisted, protected and embedded copies are <code>noindex</code>.</li>
       </ol>
-      <div class="files"><code>app/v/[workspace]/[slug]/page.tsx</code><code>app/sitemap.ts</code><code>app/robots.ts</code><code>utils/server/seo.ts</code></div>
+      <div class="files"><code>app/v/[workspace]/[slug]/page.tsx</code><code>app/sitemap.ts</code><code>app/robots.ts</code><code>server/services/seo.ts</code></div>
     </div>
   </div>
 </section>
@@ -849,7 +849,7 @@ GET  /health <span class="c"># ready? setup problem in plain words</span></pre>
         <li>Start-up: listen first, run migrations, then work; a missing setting or unreachable database is reported on <code>/health</code> and retried every 30 s instead of crashing.</li>
         <li>Two modes from the same code: HTTP (Cloud Run, scales to zero) or polling (an always-on VM).</li>
       </ol>
-      <div class="files"><code>workers/queue.ts</code><code>workers/runner.ts</code><code>workers/server.ts</code><code>utils/server/jobs.ts</code></div>
+      <div class="files"><code>workers/queue.ts</code><code>workers/runner.ts</code><code>workers/server.ts</code><code>server/services/jobs.ts</code></div>
     </div>
   </div>
 </section>
@@ -881,7 +881,7 @@ assets/&lt;workspace&gt;/&lt;asset&gt;/{original.*,display.webp,thumb.webp}</pre
         <li>Immutable keys → <code>Cache-Control: max-age=31536000, immutable</code>; nothing to invalidate on publish.</li>
         <li>Tested end to end against in-memory fake S3 and Supabase servers (upload, convert, serve, clean up).</li>
       </ol>
-      <div class="files"><code>utils/server/storage.ts</code><code>utils/server/s3.ts</code><code>utils/server/supabaseStorage.ts</code><code>tests/remote-storage.test.ts</code></div>
+      <div class="files"><code>server/services/storage.ts</code><code>server/services/s3.ts</code><code>server/services/supabase_storage.ts</code><code>tests/remote-storage.test.ts</code></div>
     </div>
   </div>
 </section>

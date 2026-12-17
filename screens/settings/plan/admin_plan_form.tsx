@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
-import { useUpdatePlan } from "@/hooks/use_plan";
+import { useUpdatePlan } from "@/hooks/queries/use_plan";
 import { FEATURE_KEYS, FEATURE_LABELS, LIMIT_KEYS, LIMIT_LABELS, PLAN_IDS, PLANS, type FeatureKey, type LimitKey, type PlanId, type PlanOverrides, type PlanResponse } from "@/types/plans";
 import { Box, Button, Eyebrow, Select, TextField } from "@/ui";
 import { formatLimit } from "./format";

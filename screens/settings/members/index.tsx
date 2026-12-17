@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useMe } from "@/hooks/use_me";
-import { useMembers, useUpdateMemberRole } from "@/hooks/use_workspace";
+import { useMe } from "@/hooks/queries/use_me";
+import { useMembers, useUpdateMemberRole } from "@/hooks/queries/use_workspace";
 import type { MemberResponse } from "@/types/api";
 import { InviteForm } from "./invite_form";
 import { MemberRow } from "./member_row";

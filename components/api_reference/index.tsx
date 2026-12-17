@@ -1,7 +1,7 @@
 "use client";
 
 import { groupByTag } from "@/common/openapi";
-import { useApiSpec } from "@/hooks/use_api_spec";
+import { useApiSpec } from "@/hooks/queries/use_api_spec";
 import { Alert, Skeleton } from "@/ui";
 import { OperationCard } from "./operation_card";
 

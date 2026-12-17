@@ -6,8 +6,8 @@ import { spreadLabel, toSpreads } from "@/common/geometry";
 import { DEFAULT_DETECT, DetectOptionsFields } from "@/components/detect_options_fields";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { useEditorStore } from "@/hooks/use_editor_store";
-import { useDetectHotspots } from "@/hooks/use_publications";
+import { useEditorStore } from "@/stores/use_editor_store";
+import { useDetectHotspots } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { Button, RadioCards } from "@/ui";
 

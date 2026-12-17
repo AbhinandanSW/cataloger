@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { normalizeRect, toSpreads } from "@/common/geometry";
-import { useEditorStore, type Tool } from "@/hooks/use_editor_store";
+import { useEditorStore, type Tool } from "@/stores/use_editor_store";
 
 const TOOL_KEYS: Record<string, Tool> = {
   v: "select",

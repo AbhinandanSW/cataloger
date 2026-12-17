@@ -4,8 +4,8 @@ import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
 import { SectionCard } from "@/components/section_card";
-import { useRestoreVersion } from "@/hooks/use_page_manager";
-import { useVersions } from "@/hooks/use_publications";
+import { useRestoreVersion } from "@/hooks/queries/use_page_manager";
+import { useVersions } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { Button, Chip } from "@/ui";
 

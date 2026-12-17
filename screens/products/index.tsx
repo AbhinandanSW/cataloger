@@ -9,8 +9,8 @@ import { ProductsHeader } from "@/components/products_header";
 import { StudioPage } from "@/components/studio_page";
 import { hasAdminRights } from "@/common/roles";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
-import { useFeeds, useProducts } from "@/hooks/use_feeds";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { useFeeds, useProducts } from "@/hooks/queries/use_feeds";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { SearchInput, Select, buttonClass } from "@/ui";
 import { ProductsTable } from "./products_table";
 

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
 import { EXTERNAL_API_BASE } from "@/common/api_client";
 import { useOrigin } from "@/hooks/use_origin";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { AnalyticsSection, FeedsSection } from "./data_sections";
 import { EndpointsSection } from "./endpoints_section";
 import { ComingNextSection, CustomCodeSection, EmbedSection } from "./reader_sections";

@@ -8,8 +8,8 @@ import { RankList } from "@/components/analytics/rank_list";
 import { FormError } from "@/components/form_error";
 import { PublicationHeader } from "@/components/publication_header";
 import { StudioPage } from "@/components/studio_page";
-import { RANGE_OPTIONS, usePublicationAnalytics } from "@/hooks/use_analytics_data";
-import { usePublication } from "@/hooks/use_publications";
+import { RANGE_OPTIONS, usePublicationAnalytics } from "@/hooks/queries/use_analytics_data";
+import { usePublication } from "@/hooks/queries/use_publications";
 import { Select } from "@/ui";
 import { ReportButton } from "./report_button";
 

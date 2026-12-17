@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FeedMappingEditor } from "@/components/feed_mapping_editor";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { usePreviewFeed, useUpdateFeed } from "@/hooks/use_feeds";
+import { usePreviewFeed, useUpdateFeed } from "@/hooks/queries/use_feeds";
 import type { FeedSummary } from "@/types/api";
 import type { FeedFieldMapping } from "@/types/settings";
 import { Button } from "@/ui";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { EndpointTable } from "@/components/api_reference";
 import { DocSection } from "@/components/doc_section";
 import { listOperations } from "@/common/openapi";
-import { useApiSpec } from "@/hooks/use_api_spec";
+import { useApiSpec } from "@/hooks/queries/use_api_spec";
 import { Alert, Skeleton } from "@/ui";
 
 /** Every endpoint an API key can call, read from the live OpenAPI spec. */

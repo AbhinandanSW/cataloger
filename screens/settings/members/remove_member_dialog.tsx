@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { useRemoveMember } from "@/hooks/use_workspace";
+import { useRemoveMember } from "@/hooks/queries/use_workspace";
 import type { MemberResponse } from "@/types/api";
 import { Button } from "@/ui";
 

@@ -7,8 +7,8 @@ import { Suspense, useState } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
 import { apiFetch } from "@/common/api_client";
-import { resolveHome } from "@/hooks/use_auth";
-import { meKey } from "@/hooks/use_me";
+import { resolveHome } from "@/hooks/queries/use_auth";
+import { meKey } from "@/hooks/queries/use_me";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 

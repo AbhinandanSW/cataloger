@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import { clamp01, normalizeRect, rectFromPoints } from "@/common/geometry";
-import { useEditorStore } from "@/hooks/use_editor_store";
+import { useEditorStore } from "@/stores/use_editor_store";
 import type { Hotspot, RectShape } from "@/types/overlay";
 import type { Corner } from "./hotspot_box";
 

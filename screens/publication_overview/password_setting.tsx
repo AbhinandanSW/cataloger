@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { FormError } from "@/components/form_error";
-import { useUpdatePublication } from "@/hooks/use_publications";
+import { useUpdatePublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { Button, Input } from "@/ui";
 import { SettingBlock, SettingNote } from "./setting_block";

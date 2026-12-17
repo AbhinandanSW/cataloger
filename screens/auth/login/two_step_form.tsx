@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
-import { useLoginTwoStep } from "@/hooks/use_auth";
+import { useLoginTwoStep } from "@/hooks/queries/use_auth";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 

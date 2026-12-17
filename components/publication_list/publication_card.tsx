@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/status_pill";
 import { useCopyToClipboard } from "@/hooks/use_copy_to_clipboard";
-import { isConverting } from "@/hooks/use_publications";
+import { isConverting } from "@/hooks/queries/use_publications";
 import { timeAgo } from "@/common/format";
 import type { PublicationSummary } from "@/types/api";
 import { PUBLICATION_STATUSES, isPublicStatus, type PublicationStatus } from "@/types/enums";

@@ -3,7 +3,7 @@
 import { CopyField } from "@/components/copy_field";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { useRevokeApiKey } from "@/hooks/use_plan";
+import { useRevokeApiKey } from "@/hooks/queries/use_plan";
 import type { ApiKeySummary, CreatedApiKey } from "@/types/api";
 import { Button, CodeBlock } from "@/ui";
 

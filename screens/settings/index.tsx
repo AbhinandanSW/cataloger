@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
 import { ViewerSettingsForm } from "@/components/viewer_settings_form";
 import { can, hasAdminRights } from "@/common/roles";
-import { useUpdateWorkspace, useWorkspace } from "@/hooks/use_workspace";
+import { useUpdateWorkspace, useWorkspace } from "@/hooks/queries/use_workspace";
 import { TabLinks } from "@/ui";
 import { ApiKeysTab } from "./api_keys";
 import { CustomCodeTab } from "./custom_code";

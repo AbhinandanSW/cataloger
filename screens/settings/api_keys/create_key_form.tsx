@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { FormError } from "@/components/form_error";
-import { useCreateApiKey } from "@/hooks/use_plan";
+import { useCreateApiKey } from "@/hooks/queries/use_plan";
 import type { ApiKeyAccess, CreatedApiKey } from "@/types/api";
 import { Button, Select, TextField } from "@/ui";
 

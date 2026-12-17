@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/modal";
-import { useAssets } from "@/hooks/use_assets";
+import { useAssets } from "@/hooks/queries/use_assets";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import type { AssetItem } from "@/types/api";
 import { Button, SearchInput } from "@/ui";

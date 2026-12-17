@@ -5,7 +5,7 @@ import { useMemo, type ReactNode } from "react";
 import { cn } from "@/common/cn";
 import { toSpreads } from "@/common/geometry";
 import { ACTION_LABELS, hotspotIssue } from "@/common/hotspots";
-import { useEditorStore } from "@/hooks/use_editor_store";
+import { useEditorStore } from "@/stores/use_editor_store";
 import type { PublicationLayout } from "@/types/enums";
 import type { Hotspot, HotspotAction } from "@/types/overlay";
 import { Button, Kbd, Select, TextField } from "@/ui";

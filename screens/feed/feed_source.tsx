@@ -5,7 +5,7 @@ import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
 import { SCHEDULE_OPTIONS } from "@/common/feeds";
 import { uploadFile } from "@/common/upload";
-import { useUpdateFeed } from "@/hooks/use_feeds";
+import { useUpdateFeed } from "@/hooks/queries/use_feeds";
 import type { FeedSummary } from "@/types/api";
 import { Button, Select, TextField } from "@/ui";
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useChangePassword } from "@/hooks/use_account";
+import { useChangePassword } from "@/hooks/queries/use_account";
 import { Alert, Button, TextField } from "@/ui";
 
 export function PasswordCard() {

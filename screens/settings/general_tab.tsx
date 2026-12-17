@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CopyField } from "@/components/copy_field";
 import { FormError, fieldErrors } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useUpdateWorkspace } from "@/hooks/use_workspace";
+import { useUpdateWorkspace } from "@/hooks/queries/use_workspace";
 import { Button, TextField } from "@/ui";
 
 type GeneralTabProps = { ws: string; id: string; name: string; canEdit: boolean };

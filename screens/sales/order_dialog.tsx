@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
 import { formatPrice, timeAgo } from "@/common/format";
-import { useOrder, useUpdateOrder } from "@/hooks/use_orders";
+import { useOrder, useUpdateOrder } from "@/hooks/queries/use_orders";
 import type { OrderDetail } from "@/types/api";
 import { ORDER_STATUSES } from "@/types/enums";
 import { Select } from "@/ui";

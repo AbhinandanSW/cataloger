@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { FormError } from "@/components/form_error";
 import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
-import { useCatalogPreview, useCreateCatalog, useProductFacets } from "@/hooks/use_catalogs";
+import { useCatalogPreview, useCreateCatalog, useProductFacets } from "@/hooks/queries/use_catalogs";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import type { CatalogRecipe } from "@/types/catalog";
 import { Alert, Button, buttonClass } from "@/ui";

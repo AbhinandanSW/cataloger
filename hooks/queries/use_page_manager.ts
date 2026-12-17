@@ -6,7 +6,7 @@ import type { DetectOptions, EditorPage, PublicationDetail, PublicationSummary }
 import type { TocEntry } from "@/types/overlay";
 import { apiFetch } from "@/common/api_client";
 import { uploadFile } from "@/common/upload";
-import { useEditorStore } from "./use_editor_store";
+import { useEditorStore } from "@/stores/use_editor_store";
 import { foldersKey } from "./use_folders";
 import { publicationKeys } from "./use_publications";
 

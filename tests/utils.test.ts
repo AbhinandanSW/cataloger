@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { slugify, uniqueSlug } from "@/common/slug";
 import { normalizeRect, rectFromPoints, toSpreads } from "@/common/geometry";
 import { buildFolderTree, folderPath, isSelfOrDescendant } from "@/common/folder_tree";
-import { safeNext } from "@/hooks/use_auth";
+import { safeNext } from "@/hooks/queries/use_auth";
 import { pageOverlaysSchema } from "@/types/overlay";
 import { clickSelect, moveIds } from "@/common/page_order";
 

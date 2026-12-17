@@ -5,7 +5,7 @@ import { DEFAULT_DETECT, DetectOptionsFields } from "@/components/detect_options
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
 import { formatBytes } from "@/common/format";
-import { usePdfPages } from "@/hooks/use_page_manager";
+import { usePdfPages } from "@/hooks/queries/use_page_manager";
 import type { PublicationDetail } from "@/types/api";
 import { maxUploadBytes } from "@/types/enums";
 import { Button, ProgressBar, RadioCards, TextField } from "@/ui";

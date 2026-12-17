@@ -6,8 +6,8 @@ import { PublicationNotFound } from "@/components/publication_not_found";
 import { StudioPage } from "@/components/studio_page";
 import { ApiRequestError } from "@/common/api_client";
 import { hasEditRights } from "@/common/roles";
-import { usePages, usePublication } from "@/hooks/use_publications";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { usePages, usePublication } from "@/hooks/queries/use_publications";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { TocEditor } from "./toc_editor";
 
 /** The table of contents readers open from the reader's sidebar. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormError } from "@/components/form_error";
-import { usePlan } from "@/hooks/use_plan";
+import { usePlan } from "@/hooks/queries/use_plan";
 import { Skeleton } from "@/ui";
 import { AdminPlanForm } from "./admin_plan_form";
 import { ComparePlans } from "./compare_plans";

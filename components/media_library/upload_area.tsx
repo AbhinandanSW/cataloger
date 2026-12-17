@@ -2,7 +2,7 @@
 
 import { useId, useState, type DragEvent, type ReactNode } from "react";
 import { FormError } from "@/components/form_error";
-import { IMAGE_ACCEPT, VIDEO_ACCEPT, useUploadAssets } from "@/hooks/use_assets";
+import { IMAGE_ACCEPT, VIDEO_ACCEPT, useUploadAssets } from "@/hooks/queries/use_assets";
 import type { AssetItem } from "@/types/api";
 import { cn } from "@/common/cn";
 import { ProgressBar } from "@/ui";

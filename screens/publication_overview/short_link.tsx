@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { cn } from "@/common/cn";
 import { CopyField } from "@/components/copy_field";
 import { FormError } from "@/components/form_error";
-import { useUpdatePublication } from "@/hooks/use_publications";
+import { useUpdatePublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { Button, Input } from "@/ui";
 

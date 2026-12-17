@@ -2,7 +2,7 @@
 
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { useDeleteFolder } from "@/hooks/use_folders";
+import { useDeleteFolder } from "@/hooks/queries/use_folders";
 import type { FolderNode } from "@/types/api";
 import { Button } from "@/ui";
 

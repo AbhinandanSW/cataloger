@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/common/cn";
 import { toSpreads } from "@/common/geometry";
-import { useEditorStore } from "@/hooks/use_editor_store";
+import { useEditorStore } from "@/stores/use_editor_store";
 import { useHorizontalWindow } from "@/hooks/use_windowing";
 import type { PublicationLayout } from "@/types/enums";
 import { Button } from "@/ui";

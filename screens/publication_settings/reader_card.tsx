@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FORM_DEFAULTS, ViewerSettingsForm } from "@/components/viewer_settings_form";
-import { useUpdatePublication } from "@/hooks/use_publications";
+import { useUpdatePublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { resolveSidebar, type ViewerSettings } from "@/types/settings";
 import { Button } from "@/ui";

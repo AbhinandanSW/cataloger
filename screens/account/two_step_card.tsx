@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useDisableTwoStep, useEnableTwoStep, useStartTwoStep, useTwoStepStatus } from "@/hooks/use_account";
+import { useDisableTwoStep, useEnableTwoStep, useStartTwoStep, useTwoStepStatus } from "@/hooks/queries/use_account";
 import type { TwoStepSetup } from "@/types/api";
 import { Alert, Button, TextField } from "@/ui";
 

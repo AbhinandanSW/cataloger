@@ -7,7 +7,7 @@ import { apiFetch } from "@/common/api_client";
 import { cn } from "@/common/cn";
 import { formatPrice } from "@/common/format";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
-import { useProducts } from "@/hooks/use_feeds";
+import { useProducts } from "@/hooks/queries/use_feeds";
 import type { ProductCard } from "@/types/api";
 import { Button, Input } from "@/ui";
 import { PanelField, ROW_CLASS, RowButtons, swap } from "./properties/field";

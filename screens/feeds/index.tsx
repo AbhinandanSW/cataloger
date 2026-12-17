@@ -7,8 +7,8 @@ import { FormError } from "@/components/form_error";
 import { ProductsHeader } from "@/components/products_header";
 import { StudioPage } from "@/components/studio_page";
 import { hasAdminRights } from "@/common/roles";
-import { useFeeds } from "@/hooks/use_feeds";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { useFeeds } from "@/hooks/queries/use_feeds";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { buttonClass } from "@/ui";
 import { FeedRow } from "./feed_row";
 

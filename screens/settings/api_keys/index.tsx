@@ -7,7 +7,7 @@ import { PlanNotice } from "@/components/plan_notice";
 import { SectionCard } from "@/components/section_card";
 import { EXTERNAL_API_BASE } from "@/common/api_client";
 import { useOrigin } from "@/hooks/use_origin";
-import { useApiKeys } from "@/hooks/use_plan";
+import { useApiKeys } from "@/hooks/queries/use_plan";
 import type { ApiKeySummary, CreatedApiKey } from "@/types/api";
 import { CreateKeyForm } from "./create_key_form";
 import { NewKeyDialog, RevokeKeyDialog } from "./key_dialogs";

@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { useDuplicatePublication, useImportHotspots } from "@/hooks/use_page_manager";
-import { usePublications } from "@/hooks/use_publications";
+import { useDuplicatePublication, useImportHotspots } from "@/hooks/queries/use_page_manager";
+import { usePublications } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
 import { Button, Select } from "@/ui";
 

@@ -31,7 +31,8 @@ screens/      One folder per page screen (index.tsx plus its parts).
 components/   Shared components built from ui/, used by several screens.
 ui/           The component library: small Tailwind components, no data fetching.
 common/       Plain functions shared by browser and server (format, slug, geometry, roles).
-hooks/        React hooks: React Query data hooks and editor state.
+hooks/        Small browser hooks. hooks/queries/ holds the React Query data hooks.
+stores/       Zustand stores (the editor state).
 types/        Shared types and zod schemas.
 server/       The API: api/internal, api/external, auth, http, services, db.
 worker/       Background job runner: PDF conversion, feed sync, hotspots, scheduled publishing.

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { FormError, fieldErrors } from "@/components/form_error";
-import { useInviteMember } from "@/hooks/use_workspace";
+import { useInviteMember } from "@/hooks/queries/use_workspace";
 import { Button, Select, TextField } from "@/ui";
 import { ROLE_OPTIONS, type AssignableRole } from "./roles";
 

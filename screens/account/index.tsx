@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useLogout } from "@/hooks/use_auth";
-import { useMe } from "@/hooks/use_me";
+import { useLogout } from "@/hooks/queries/use_auth";
+import { useMe } from "@/hooks/queries/use_me";
 import { Button } from "@/ui";
 import { PasswordCard } from "./password_card";
 import { ProfileCard } from "./profile_card";

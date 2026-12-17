@@ -6,8 +6,8 @@ import { EmptyState } from "@/components/empty_state";
 import { PublicationList } from "@/components/publication_list";
 import { folderPath } from "@/common/folder_tree";
 import { hasEditRights } from "@/common/roles";
-import { useFolders } from "@/hooks/use_folders";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { useFolders } from "@/hooks/queries/use_folders";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { Subfolders } from "./subfolders";
 
 /** One folder: its subfolders and its publications. */

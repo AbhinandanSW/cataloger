@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import { apiDownload } from "@/common/api_client";
-import { lastDays } from "@/hooks/use_analytics_data";
+import { lastDays } from "@/hooks/queries/use_analytics_data";
 import { Button } from "@/ui";
 
 /** Downloads the Excel report for the chosen period. Errors go to onError. */

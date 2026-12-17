@@ -5,7 +5,7 @@ import { FormError } from "@/components/form_error";
 import { PlanNotice } from "@/components/plan_notice";
 import { SectionCard } from "@/components/section_card";
 import { SCRIPT_EXAMPLES } from "@/common/viewer_script";
-import { useUpdateWorkspace } from "@/hooks/use_workspace";
+import { useUpdateWorkspace } from "@/hooks/queries/use_workspace";
 import { Button, Select } from "@/ui";
 import { CodeEditor } from "./code_editor";
 import { ScriptReference } from "./script_reference";

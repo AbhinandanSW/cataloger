@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { PublicationList } from "@/components/publication_list";
 import { hasEditRights } from "@/common/roles";
-import { useWorkspace } from "@/hooks/use_workspace";
+import { useWorkspace } from "@/hooks/queries/use_workspace";
 
 /** The workspace home: every publication. */
 export function PublicationsScreen() {
