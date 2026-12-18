@@ -54,18 +54,44 @@ export const PAGE_NUMBER_LABELS: Record<PageNumberStyle, { label: string; help: 
   hidden: { label: "Hidden", help: "No page numbers and no bar" },
 };
 
-const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #15803d");
+/** Where the reader's toolbar (the sidebar items) sits. */
+export const TOOLBAR_POSITIONS = ["left", "right", "top", "bottom"] as const;
+export type ToolbarPosition = (typeof TOOLBAR_POSITIONS)[number];
+export const TOOLBAR_POSITION_LABELS: Record<ToolbarPosition, string> = { left: "Left", right: "Right", top: "Top", bottom: "Bottom" };
 
-export const viewerSettingsSchema = z
+/** Docked: a bar along the edge that takes room from the pages. Floating: a rounded bar over the pages. */
+export const TOOLBAR_STYLES = ["docked", "floating"] as const;
+export type ToolbarStyle = (typeof TOOLBAR_STYLES)[number];
+export const TOOLBAR_STYLE_LABELS: Record<ToolbarStyle, { label: string; help: string }> = {
+  docked: { label: "Docked", help: "A bar along the edge of the reader" },
+  floating: { label: "Floating", help: "A rounded bar over the pages" },
+};
+
+/** Whether readers see the toolbar and can hide it. */
+export const TOOLBAR_VISIBILITY = ["always", "hidable", "startHidden", "hidden"] as const;
+export type ToolbarVisibility = (typeof TOOLBAR_VISIBILITY)[number];
+export const TOOLBAR_VISIBILITY_LABELS: Record<ToolbarVisibility, { label: string; help: string }> = {
+  always: { label: "Always shown", help: "Readers can't hide it" },
+  hidable: { label: "Shown, readers can hide it", help: "A small button hides and shows it" },
+  startHidden: { label: "Hidden until opened", help: "Readers open it with a small menu button" },
+  hidden: { label: "Off", help: "No toolbar at all: just the pages" },
+};
+
+export type ToolbarSettings = { position: ToolbarPosition; style: ToolbarStyle; visibility: ToolbarVisibility; labels: boolean };
+export const DEFAULT_TOOLBAR: ToolbarSettings = { position: "left", style: "docked", visibility: "hidable", labels: true };
+
+const hex_color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #15803d");
+
+export const viewer_settings_schema = z
   .object({
     language: z.string().max(10),
     currency: z.string().length(3),
     productFeedId: z.string(),
     theme: z
       .object({
-        accentColor: hexColor,
+        accentColor: hex_color,
         logoAssetId: z.string(),
-        background: hexColor,
+        background: hex_color,
       })
       .partial(),
     /** Ordered rail items; items left out are hidden. */
@@ -73,6 +99,15 @@ export const viewerSettingsSchema = z
       .array(z.object({ key: z.enum(SIDEBAR_ITEMS), enabled: z.boolean() }))
       .max(SIDEBAR_ITEMS.length)
       .refine((items) => new Set(items.map((i) => i.key)).size === items.length, "Each sidebar item may appear once"),
+    /** The toolbar's place, look and visibility (each key optional; defaults: DEFAULT_TOOLBAR). */
+    toolbar: z
+      .object({
+        position: z.enum(TOOLBAR_POSITIONS),
+        style: z.enum(TOOLBAR_STYLES),
+        visibility: z.enum(TOOLBAR_VISIBILITY),
+        labels: z.boolean(),
+      })
+      .partial(),
     defaultView: z.enum(["single", "double"]),
     navigation: z.enum(["flip", "scroll"]),
     /** Page change animation (default: slide). */
@@ -93,13 +128,13 @@ export const viewerSettingsSchema = z
   .partial()
   .strict();
 
-export type ViewerSettings = z.infer<typeof viewerSettingsSchema>;
+export type ViewerSettings = z.infer<typeof viewer_settings_schema>;
 export type WorkspaceSettings = ViewerSettings;
 export type FolderSettings = ViewerSettings;
 export type PublicationSettings = ViewerSettings;
 
 /** Rail items to show, in order (unknown / missing settings fall back to the default). */
-export function resolveSidebar(settings: ViewerSettings): SidebarItemKey[] {
+export function resolve_sidebar(settings: ViewerSettings): SidebarItemKey[] {
   const items = settings.sidebar ?? DEFAULT_SIDEBAR;
   const keys = items.filter((i) => i.enabled).map((i) => i.key);
   // Items added later appear in sidebars saved before they existed: contents first,
@@ -111,6 +146,11 @@ export function resolveSidebar(settings: ViewerSettings): SidebarItemKey[] {
     keys.splice(at >= 0 ? at + 1 : keys.length, 0, key);
   }
   return keys;
+}
+
+/** The toolbar settings with defaults filled in. */
+export function resolve_toolbar(settings: ViewerSettings): ToolbarSettings {
+  return { ...DEFAULT_TOOLBAR, ...settings.toolbar };
 }
 
 /** Paths in object storage for each rendered page size. */

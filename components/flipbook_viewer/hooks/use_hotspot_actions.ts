@@ -2,12 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { videoEmbedUrl } from "@/common/hotspots";
+import { video_embed_url } from "@/common/hotspots";
 import type { ProductCard } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { uploadedVideo } from "../hotspot";
+import { uploaded_video } from "../hotspot";
 import type { Assets, Overlay } from "../types";
-import { fetchViewerProducts } from "./use_viewer_products";
+import { fetch_viewer_products } from "./use_viewer_products";
 import type { useReaderAnalytics } from "./use_reader_analytics";
 import type { useCart } from "./use_saved_and_cart";
 
@@ -34,16 +34,16 @@ export function useHotspotActions({ publicationId, assets, page, track, emit, pr
   // Which slide each slideshow shows now, so a click opens the lightbox on that image.
   const slide_index = useRef(new Map<string, number>());
 
-  const addToCart = (product: ProductCard) => {
+  const add_to_cart = (product: ProductCard) => {
     cart?.add(product);
     track({ type: "cta", sku: product.sku, page });
     toast(`${product.title} added to cart`);
   };
 
   /** "Open in shop": the tab opens during the click (browsers block it later), then loads the product page. */
-  const openInShop = (hotspot: Hotspot, skus: string[], page_number: number) => {
+  const open_in_shop = (hotspot: Hotspot, skus: string[], page_number: number) => {
     const tab = window.open("", "_blank");
-    fetchViewerProducts(query_client, publicationId, skus)
+    fetch_viewer_products(query_client, publicationId, skus)
       .then((found) => {
         const url = found.find((product) => product.url)?.url;
         track({ type: "product", sku: skus[0], hotspotId: hotspot.id, page: page_number });
@@ -60,7 +60,7 @@ export function useHotspotActions({ publicationId, assets, page, track, emit, pr
       .catch(() => tab?.close());
   };
 
-  const runAction = (hotspot: Hotspot, page_number: number) => {
+  const run_action = (hotspot: Hotspot, page_number: number) => {
     const { action } = hotspot;
     track({ type: "hotspot", page: page_number, hotspotId: hotspot.id });
     emit("hotspot", { hotspotId: hotspot.id, type: action.type, page: page_number, label: hotspot.label ?? null });
@@ -77,11 +77,11 @@ export function useHotspotActions({ publicationId, assets, page, track, emit, pr
       case "product":
         emit("product", { skus: action.skus, page: page_number, hotspotId: hotspot.id });
         if (productOverride) return;
-        if (action.open === "shop") return openInShop(hotspot, action.skus, page_number);
+        if (action.open === "shop") return open_in_shop(hotspot, action.skus, page_number);
         return openOverlay({ kind: "products", skus: action.skus, hotspot });
 
       case "video": {
-        const src = action.source === "upload" ? uploadedVideo(assets, action.assetId) : videoEmbedUrl(action.url ?? "", action.autoplay);
+        const src = action.source === "upload" ? uploaded_video(assets, action.assetId) : video_embed_url(action.url ?? "", action.autoplay);
         if (src) openOverlay({ kind: "video", src });
         return;
       }
@@ -113,22 +113,22 @@ export function useHotspotActions({ publicationId, assets, page, track, emit, pr
   };
 
   /** "+ Add to cart" on a product hotspot: adds its first product at its live price. */
-  const quickAdd = async (hotspot: Hotspot, page_number: number) => {
+  const quick_add = async (hotspot: Hotspot, page_number: number) => {
     if (hotspot.action.type !== "product") return;
     // The workspace's own cart code decides what adding means.
-    if (!cart) return runAction(hotspot, page_number);
+    if (!cart) return run_action(hotspot, page_number);
 
     try {
-      const [product] = await fetchViewerProducts(query_client, publicationId, [hotspot.action.skus[0]]);
+      const [product] = await fetch_viewer_products(query_client, publicationId, [hotspot.action.skus[0]]);
       if (!product) return toast("This product is not available right now");
       if (/out/i.test(product.availability ?? "")) return toast(`${product.title} is out of stock`);
-      addToCart(product);
+      add_to_cart(product);
     } catch {
       toast("Could not add to cart. Check your connection.");
     }
   };
 
-  const rememberSlide = (hotspot_id: string, index: number) => slide_index.current.set(hotspot_id, index);
+  const remember_slide = (hotspot_id: string, index: number) => slide_index.current.set(hotspot_id, index);
 
-  return { runAction, quickAdd, addToCart, rememberSlide };
+  return { runAction: run_action, quickAdd: quick_add, addToCart: add_to_cart, rememberSlide: remember_slide };
 }

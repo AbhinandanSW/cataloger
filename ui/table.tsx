@@ -4,7 +4,7 @@ import { cn } from "@/common/cn";
 /** A data table inside a rounded panel. Wide tables scroll sideways instead of squashing. */
 export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-sm [scrollbar-width:thin]">
       <table className={cn("w-full border-collapse text-sm", className)} {...rest} />
     </div>
   );

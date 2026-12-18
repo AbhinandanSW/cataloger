@@ -5,7 +5,7 @@ import { useState } from "react";
 import { UploadArea } from "@/components/media_library";
 import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
-import { hasEditRights } from "@/common/roles";
+import { has_edit_rights } from "@/common/roles";
 import { useAssets } from "@/hooks/queries/use_assets";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
@@ -25,7 +25,7 @@ const FILTERS: { value: Kind; label: string }[] = [
 export function MediaScreen() {
   const { workspace: ws } = useParams<{ workspace: string }>();
   const workspace = useWorkspace(ws);
-  const can_edit = hasEditRights(workspace.data?.role);
+  const can_edit = has_edit_rights(workspace.data?.role);
   const [kind, set_kind] = useState<Kind>(undefined);
   const [search, set_search] = useState("");
   const term = useDebouncedValue(search.trim(), 200);

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { CreatedApiKey, PresignResponse, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import type { PlanResponse } from "@/types/plans";
-import { drainJobs } from "@/worker/jobs";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 type ErrorBody = { error: { code: string; message: string } };
 
@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 /** A signed-up owner with a new workspace on the given plan. */
-async function workspaceOn(plan: string, name = "Plan Co") {
+async function workspace_on(plan: string, name = "Plan Co") {
   const c = new TestClient();
   const email = await c.signup(`${plan} owner`);
   const before = process.env.DEFAULT_PLAN;
@@ -22,24 +22,24 @@ async function workspaceOn(plan: string, name = "Plan Co") {
   return { c, email, ws };
 }
 
-async function readyPublication(c: TestClient, ws: string, name: string) {
-  const bytes = makeTestPdf();
+async function ready_publication(c: TestClient, ws: string, name: string) {
+  const bytes = make_test_pdf();
   const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "a.pdf", contentType: "application/pdf", size: bytes.byteLength });
   await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
   const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name, uploadKey: pre.body.uploadKey })).body;
-  await drainJobs();
+  await drain_jobs();
   return pub;
 }
 
 describe("plans and limits", () => {
   it("Free: one live publication, features refused with the plan's reason", async () => {
-    const { c, ws } = await workspaceOn("free");
+    const { c, ws } = await workspace_on("free");
     const plan = (await c.get<PlanResponse>(`/workspaces/${ws}/plan`)).body;
     expect(plan.plan.id).toBe("free");
     expect(plan.canChangePlan).toBe(false);
 
-    const a = await readyPublication(c, ws, "First");
-    const b = await readyPublication(c, ws, "Second");
+    const a = await ready_publication(c, ws, "First");
+    const b = await ready_publication(c, ws, "Second");
     expect((await c.post(`/publications/${a.id}/status`, { status: "live" })).status).toBe(200);
     const second = await c.post<ErrorBody>(`/publications/${b.id}/status`, { status: "unlisted" });
     expect(second.status).toBe(403);
@@ -72,8 +72,26 @@ describe("plans and limits", () => {
     );
   });
 
+  it("limits nothing with PLAN_LIMITS=off (the local product)", async () => {
+    const { c, ws } = await workspace_on("free");
+    process.env.PLAN_LIMITS = "off";
+    try {
+      const plan = (await c.get<PlanResponse>(`/workspaces/${ws}/plan`)).body.plan;
+      expect(plan).toMatchObject({ name: "Unlimited", enforced: false, limits: { livePublications: null } });
+      expect(Object.values(plan.features).every(Boolean)).toBe(true);
+      const a = await ready_publication(c, ws, "First");
+      const b = await ready_publication(c, ws, "Second");
+      expect((await c.post(`/publications/${a.id}/status`, { status: "live" })).status).toBe(200);
+      expect((await c.post(`/publications/${b.id}/status`, { status: "live" })).status).toBe(200);
+      expect((await c.patch(`/publications/${a.id}`, { password: "dealers-2026" })).status).toBe(200);
+      expect((await c.post(`/workspaces/${ws}/api-keys`, { name: "CMS" })).status).toBe(201);
+    } finally {
+      delete process.env.PLAN_LIMITS;
+    }
+  });
+
   it("limits members", async () => {
-    const { c, ws } = await workspaceOn("free");
+    const { c, ws } = await workspace_on("free");
     const add = async () => {
       const other = new TestClient();
       const email = await other.signup("Member");
@@ -86,7 +104,7 @@ describe("plans and limits", () => {
   });
 
   it("only platform admins change plans; overrides set custom limits", async () => {
-    const { c, email, ws } = await workspaceOn("free");
+    const { c, email, ws } = await workspace_on("free");
     expect((await c.put(`/workspaces/${ws}/plan`, { plan: "commerce" })).status).toBe(404);
 
     process.env.PLATFORM_ADMIN_EMAILS = `someone@else.example, ${email.toUpperCase()}`;
@@ -101,8 +119,8 @@ describe("plans and limits", () => {
 
 describe("API keys", () => {
   it("read and write keys act inside their own workspace, on allowed endpoints only", async () => {
-    const { c, ws } = await workspaceOn("standard", "Api Co");
-    const pub = await readyPublication(c, ws, "Spring");
+    const { c, ws } = await workspace_on("standard", "Api Co");
+    const pub = await ready_publication(c, ws, "Spring");
 
     const read = (await c.post<CreatedApiKey>(`/workspaces/${ws}/api-keys`, { name: "Dashboards" })).body;
     const write = (await c.post<CreatedApiKey>(`/workspaces/${ws}/api-keys`, { name: "CMS", access: "write" })).body;
@@ -125,9 +143,9 @@ describe("API keys", () => {
     expect((await as(write.key, "POST", `/publications/${pub.id}/publish`)).status).toBe(200);
 
     // Another workspace's data is invisible.
-    const other = await workspaceOn("standard", "Other Co");
-    const otherPub = await readyPublication(other.c, other.ws, "Theirs");
-    expect((await as(write.key, "GET", `/publications/${otherPub.id}`)).status).toBe(404);
+    const other = await workspace_on("standard", "Other Co");
+    const other_pub = await ready_publication(other.c, other.ws, "Theirs");
+    expect((await as(write.key, "GET", `/publications/${other_pub.id}`)).status).toBe(404);
     expect((await as(write.key, "GET", `/workspaces/${other.ws}/publications`)).status).toBe(404);
 
     // Keys are listed with last use; revoked keys stop working at once.

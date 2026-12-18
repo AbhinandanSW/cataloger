@@ -1,11 +1,12 @@
 import { db, schema } from "@/server/db/client";
-import { fileUrl } from "@/server/services/storage";
-import { readerSettings, snapshotMeta, snapshotToc, viewerSource } from "@/server/services/viewer";
+import { file_url } from "@/server/services/storage";
+import { reader_settings, snapshot_meta, snapshot_toc, viewer_source } from "@/server/services/viewer";
 import {
     type ViewerManifest,
     type ViewerPageMeta,
 } from "@/types/api";
 import { and, asc, eq, gt } from "drizzle-orm";
+import { CACHE_PRIVATE, CACHE_PUBLISHED } from "@/server/http/cache_headers";
 import { json } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 
@@ -15,25 +16,25 @@ import type { HandlerContext } from "@/server/http/router";
  * `?preview=1` (team members) shows the current draft.
  */
 export async function get_manifest({ req, params, query, user }: HandlerContext): Promise<Response> {
-  const { pub, workspace, member, source } = await viewerSource(req, params, query.get("preview") === "1", user?.id);
+  const { pub, workspace, member, source } = await viewer_source(req, params, query.get("preview") === "1", user?.id);
 
   let pages: ViewerPageMeta[];
   let toc = pub.toc;
   if (source.kind === "snapshot") {
-    pages = (await snapshotMeta(source.snapshotId)).map((p) => ({ ...p, thumb: p.thumb ?? "" }));
-    toc = await snapshotToc(source.snapshotId);
+    pages = (await snapshot_meta(source.snapshotId)).map((p) => ({ ...p, thumb: p.thumb ?? "" }));
+    toc = await snapshot_toc(source.snapshotId);
   } else {
     const rows = await db
       .select({
-        pageNumber: schema.publicationPages.pageNumber,
-        width: schema.publicationPages.width,
-        height: schema.publicationPages.height,
-        imageKeys: schema.publicationPages.imageKeys,
+        pageNumber: schema.publication_pages.pageNumber,
+        width: schema.publication_pages.width,
+        height: schema.publication_pages.height,
+        imageKeys: schema.publication_pages.imageKeys,
       })
-      .from(schema.publicationPages)
-      .where(and(eq(schema.publicationPages.publicationId, pub.id), gt(schema.publicationPages.pageNumber, 0)))
-      .orderBy(asc(schema.publicationPages.pageNumber));
-    pages = rows.flatMap((r) => (r.imageKeys ? [{ pageNumber: r.pageNumber, width: r.width, height: r.height, thumb: fileUrl(r.imageKeys.thumb) }] : []));
+      .from(schema.publication_pages)
+      .where(and(eq(schema.publication_pages.publicationId, pub.id), gt(schema.publication_pages.pageNumber, 0)))
+      .orderBy(asc(schema.publication_pages.pageNumber));
+    pages = rows.flatMap((r) => (r.imageKeys ? [{ pageNumber: r.pageNumber, width: r.width, height: r.height, thumb: file_url(r.imageKeys.thumb) }] : []));
   }
 
   const version = source.kind === "snapshot" ? source.version : null;
@@ -43,9 +44,9 @@ export async function get_manifest({ req, params, query, user }: HandlerContext)
     version,
     pages,
     toc,
-    settings: readerSettings(workspace, { ...workspace.settings, ...pub.settings }),
+    settings: reader_settings(workspace, { ...workspace.settings, ...pub.settings }),
   };
   return json(body, {
-    headers: { "Cache-Control": version != null && !member && !pub.passwordHash ? "public, max-age=60" : "private, no-store" },
+    headers: { "Cache-Control": version != null && !member && !pub.passwordHash ? CACHE_PUBLISHED : CACHE_PRIVATE },
   });
 }

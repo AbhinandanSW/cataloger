@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export const p = schema.products;
 
-export const searchQuery = z.object({
+export const search_query = z.object({
   q: z.string().trim().max(200).optional(),
   feed: z.string().optional(),
   active: z.enum(["all", "active", "inactive"]).default("active"),
@@ -22,10 +22,10 @@ export const select = {
   url: p.url,
   availability: p.availability,
   active: p.active,
-  currency: schema.productFeeds.currency,
-  feedName: schema.productFeeds.name,
+  currency: schema.product_feeds.currency,
+  feedName: schema.product_feeds.name,
 };
 
 export type Row = { images: string[] } & Omit<ProductListItem, "image">;
 
-export const toItem = ({ images, ...r }: Row): ProductListItem => ({ ...r, image: images[0] ?? null });
+export const to_item = ({ images, ...r }: Row): ProductListItem => ({ ...r, image: images[0] ?? null });

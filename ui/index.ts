@@ -3,7 +3,7 @@
  * Common components (components/) and screens (screens/) are built from these.
  */
 export { Box, Divider } from "./box";
-export { Button, IconButton, buttonClass, type ButtonProps } from "./button";
+export { Button, IconButton, button_class, type ButtonProps } from "./button";
 export { Checkbox } from "./checkbox";
 export { Chip, type ChipTone } from "./chip";
 export { CodeBlock } from "./code_block";

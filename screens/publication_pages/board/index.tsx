@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { FormError } from "@/components/form_error";
-import { clickSelect, moveIds, sameOrder } from "@/common/page_order";
+import { click_select, move_ids, same_order } from "@/common/page_order";
 import { useReorderPages } from "@/hooks/queries/use_page_manager";
 import { useUnsavedChangesWarning } from "@/hooks/use_unsaved_changes_warning";
 import { useGridWindow } from "@/hooks/use_windowing";
@@ -35,7 +35,7 @@ export function Board({ ws, publication, pages, editable }: BoardProps) {
   const reorder = useReorderPages(ws, publication.id);
 
   const deleted = server_order.filter((id) => !order.includes(id));
-  const dirty = !sameOrder(order, server_order);
+  const dirty = !same_order(order, server_order);
   const can_insert = editable && !dirty;
   useUnsavedChangesWarning(dirty);
 
@@ -50,14 +50,14 @@ export function Board({ ws, publication, pages, editable }: BoardProps) {
       set_selected(ids);
       set_anchor(pressed);
     },
-    onDrop: (ids, gap) => set_order(moveIds(order, ids, gap)),
+    onDrop: (ids, gap) => set_order(move_ids(order, ids, gap)),
   });
 
   const clear = () => set_selected(new Set());
 
   function click_card(event: MouseEvent, id: string) {
     if (drag.consumeDropClick()) return;
-    const next = clickSelect(order, selected, anchor, id, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey });
+    const next = click_select(order, selected, anchor, id, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey });
     set_selected(next.selected);
     set_anchor(next.anchor);
   }
@@ -70,7 +70,7 @@ export function Board({ ws, publication, pages, editable }: BoardProps) {
   }
 
   const move_selected_to = (gap: number) => {
-    if (selected.size) set_order(moveIds(order, selected, gap));
+    if (selected.size) set_order(move_ids(order, selected, gap));
   };
 
   function handle_key_down(event: KeyboardEvent) {

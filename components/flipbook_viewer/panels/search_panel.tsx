@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { apiFetch } from "@/common/api_client";
+import { api_fetch } from "@/common/api_client";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 
 type SearchPanelProps = { ws: string; slug: string; onPick: (page: number) => void };
@@ -13,7 +13,7 @@ export function SearchPanel({ ws, slug, onPick }: SearchPanelProps) {
   const term = useDebouncedValue(search.trim(), 300);
   const results = useQuery({
     queryKey: ["viewer-search", ws, slug, term],
-    queryFn: () => apiFetch<{ pageNumber: number; snippet: string }[]>(`/v/${ws}/${slug}/search?q=${encodeURIComponent(term)}`),
+    queryFn: () => api_fetch<{ pageNumber: number; snippet: string }[]>(`/v/${ws}/${slug}/search?q=${encodeURIComponent(term)}`),
     enabled: term.length >= 2,
   });
 

@@ -1,34 +1,34 @@
 import { db, schema } from "@/server/db/client";
-import { hashPassword, hashToken, verifyPassword } from "@/server/services/password";
-import { matchTotp, normalizeRecoveryCode } from "@/server/services/totp";
+import { hash_password, hash_token, verify_password } from "@/server/services/password";
+import { match_totp, normalize_recovery_code } from "@/server/services/totp";
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { HttpError } from "@/server/http/responses";
 
-export const toPublicUser = (u: { id: string; email: string; name: string }) => ({ id: u.id, email: u.email, name: u.name });
+export const to_public_user = (u: { id: string; email: string; name: string }) => ({ id: u.id, email: u.email, name: u.name });
 
 let dummy_hash: Promise<string> | null = null;
 
 /** Spends the same time on an unknown email as on a wrong password, so emails can't be probed. */
-export async function checkAgainstDummyPassword(password: string) {
-  dummy_hash ??= hashPassword("not-a-real-password");
-  await verifyPassword(password, await dummy_hash);
+export async function check_against_dummy_password(password: string) {
+  dummy_hash ??= hash_password("not-a-real-password");
+  await verify_password(password, await dummy_hash);
 }
 
 export const CHALLENGE_TTL_MS = 10 * 60_000;
 
 export const CHALLENGE_ATTEMPTS = 5;
 
-export const wrongCode = () =>
+export const wrong_code = () =>
   new HttpError(400, "wrong_code", "That code is not right. Check that your phone's clock is correct, or use a recovery code.", { field: "code" });
 
 /**
  * Checks a code for the user: a 6-digit app code (each one works once) or one of the recovery
  * codes (removed when used). Returns false if neither matches.
  */
-export async function checkSecondFactor(user: typeof schema.users.$inferSelect, code: string): Promise<boolean> {
+export async function check_second_factor(user: typeof schema.users.$inferSelect, code: string): Promise<boolean> {
   if (!user.totpSecret) return false;
   const u = schema.users;
-  const step = matchTotp(user.totpSecret, code);
+  const step = match_totp(user.totpSecret, code);
   if (step != null) {
     const [ok] = await db
       .update(u)
@@ -37,7 +37,7 @@ export async function checkSecondFactor(user: typeof schema.users.$inferSelect, 
       .returning({ id: u.id });
     return !!ok;
   }
-  const hash = hashToken(normalizeRecoveryCode(code));
+  const hash = hash_token(normalize_recovery_code(code));
   if (!(user.recoveryCodes ?? []).includes(hash)) return false;
   // Removed in SQL, so two requests cannot both use the same code.
   const [ok] = await db

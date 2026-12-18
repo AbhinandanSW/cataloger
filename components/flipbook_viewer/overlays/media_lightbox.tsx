@@ -12,7 +12,7 @@ export function MediaLightbox({ overlay, onClose }: { overlay: MediaOverlay; onC
       role="dialog"
       aria-modal="true"
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="fixed inset-0 z-20 grid place-items-center bg-[rgba(15,36,26,0.6)] p-6 backdrop-blur-[3px]"
+      className="fixed inset-0 z-20 grid place-items-center bg-[rgba(0,0,0,0.6)] p-6 backdrop-blur-[3px]"
     >
       <div className="relative aspect-video w-full overflow-hidden rounded-md bg-black" style={{ maxWidth: external?.maxWidth ?? 960, maxHeight: external?.maxHeight }}>
         <button

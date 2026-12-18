@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
-import { apiDownload } from "@/common/api_client";
-import { lastDays } from "@/hooks/queries/use_analytics_data";
+import { api_download } from "@/common/api_client";
+import { last_days } from "@/hooks/queries/use_analytics_data";
 import { Button } from "@/ui";
 
 /** Downloads the Excel report for the chosen period. Errors go to onError. */
@@ -11,11 +11,11 @@ export function ReportButton({ id, days, onError }: { id: string; days: number; 
   const [busy, set_busy] = useState(false);
 
   async function download() {
-    const { from, to } = lastDays(days);
+    const { from, to } = last_days(days);
     set_busy(true);
     onError(null);
     try {
-      await apiDownload(`/publications/${id}/report?from=${from}&to=${to}`, "report.xlsx");
+      await api_download(`/publications/${id}/report?from=${from}&to=${to}`, "report.xlsx");
     } catch (error) {
       onError(error);
     } finally {

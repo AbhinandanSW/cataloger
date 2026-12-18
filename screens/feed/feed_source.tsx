@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
 import { SCHEDULE_OPTIONS } from "@/common/feeds";
-import { uploadFile } from "@/common/upload";
+import { upload_file } from "@/common/upload";
 import { useUpdateFeed } from "@/hooks/queries/use_feeds";
 import type { FeedSummary } from "@/types/api";
 import { Button, Select, TextField } from "@/ui";
@@ -23,7 +23,7 @@ export function FeedSource({ ws, feed }: { ws: string; feed: FeedSummary }) {
     set_uploading(true);
     set_upload_error(null);
     try {
-      await update.mutateAsync({ uploadKey: await uploadFile(file, "text/feed") });
+      await update.mutateAsync({ uploadKey: await upload_file(file, "text/feed") });
     } catch (error) {
       set_upload_error(error as Error);
     } finally {

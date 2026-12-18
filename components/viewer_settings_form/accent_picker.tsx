@@ -1,14 +1,14 @@
 import { cn } from "@/common/cn";
 
-const SWATCHES = ["#15803d", "#0f766e", "#1d4ed8", "#7c3aed", "#be123c", "#c2410c", "#811459", "#111827"];
+const SWATCHES = ["#f26b1d", "#0b0b0b", "#15803d", "#0f766e", "#1d4ed8", "#7c3aed", "#be123c", "#811459"];
 
-export const isHexColour = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
+export const is_hex_colour = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 
 type AccentPickerProps = { value: string; disabled: boolean; onChange: (value: string) => void };
 
 /** Brand colour: a row of suggested swatches and a hex input. */
 export function AccentPicker({ value, disabled, onChange }: AccentPickerProps) {
-  const valid = isHexColour(value);
+  const valid = is_hex_colour(value);
 
   return (
     <div className="flex flex-col gap-2">

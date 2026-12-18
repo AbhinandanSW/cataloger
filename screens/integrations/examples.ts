@@ -2,7 +2,7 @@
 
 export type ExampleLanguage = "curl" | "js";
 
-export function listExample(language: ExampleLanguage, base: string, ws: string) {
+export function list_example(language: ExampleLanguage, base: string, ws: string) {
   if (language === "curl") {
     return `curl "${base}/workspaces/${ws}/publications?status=live" \\
   -H "Authorization: Bearer $FLIPBOOK_API_KEY"`;
@@ -14,7 +14,7 @@ if (!res.ok) throw new Error((await res.json()).error.message);
 const publications = await res.json();`;
 }
 
-export function publishExample(language: ExampleLanguage, base: string) {
+export function publish_example(language: ExampleLanguage, base: string) {
   if (language === "curl") {
     return `curl -X POST "${base}/publications/PUBLICATION_ID/status" \\
   -H "Authorization: Bearer $FLIPBOOK_WRITE_KEY" \\
@@ -48,7 +48,7 @@ export const CART_SCRIPT_EXAMPLE = `window.viewerReady = (api) => {
 export const CSV_FEED_EXAMPLE = `id,title,price,sale_price,availability,image_link,link
 KT-2041,Pour-over kettle,4999 INR,4499 INR,in stock,https://shop.example/kt.jpg,https://shop.example/kt`;
 
-export function embedExample(origin: string, ws: string, name: string) {
+export function embed_example(origin: string, ws: string, name: string) {
   return `<iframe src="${origin}/v/${ws}/your-publication/embed"
   style="width:100%;aspect-ratio:4/3;border:0"
   allow="fullscreen; clipboard-write" loading="lazy"

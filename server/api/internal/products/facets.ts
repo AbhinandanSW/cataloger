@@ -2,13 +2,13 @@ import { db } from "@/server/db/client";
 import { p } from "@/server/services/products";
 import type { ProductFacets } from "@/types/api";
 import { and, count, desc, eq, isNotNull } from "drizzle-orm";
-import { requireWorkspaceRole } from "@/server/auth/session";
+import { require_workspace_role } from "@/server/auth/session";
 import { json } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
 
 /** GET /workspaces/:ws/products/facets — Categories and brands of the active products, with counts (for Create catalog). */
 export async function get_product_facets({ user, params }: AuthedContext): Promise<Response> {
-  const { workspace } = await requireWorkspaceRole(user.id, params.ws, "viewer");
+  const { workspace } = await require_workspace_role(user.id, params.ws, "viewer");
   const active = and(eq(p.workspaceId, workspace.id), eq(p.active, true));
   const [categories, brands, [total]] = await Promise.all([
     db.select({ name: p.category, count: count() }).from(p).where(and(active, isNotNull(p.category))).groupBy(p.category).orderBy(desc(count())).limit(200),

@@ -54,7 +54,7 @@ export function PageGrid({ title, pages, spreads, current, onPick, onClose }: Pa
                 on ? "border-reader-accent bg-reader-accent-soft font-semibold text-reader-accent" : "border-transparent bg-transparent text-reader-muted hover:bg-reader-panel",
               )}
             >
-              <span className="flex max-w-full shadow-[0_1px_3px_rgba(15,36,26,0.12),0_8px_24px_rgba(15,36,26,0.14)]">
+              <span className="flex max-w-full shadow-[0_1px_3px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.14)]">
                 {spread.map((page_number) => {
                   const page = pages[page_number - 1];
                   const width = Math.round((THUMB_HEIGHT * page.width) / page.height);

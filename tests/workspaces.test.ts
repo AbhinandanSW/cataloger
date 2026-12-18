@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FolderNode, MemberResponse, WorkspaceResponse } from "@/types/api";
 import { TestClient } from "./apiClient";
 
-async function ownerWithWorkspace(name = "Northwind Home") {
+async function owner_with_workspace(name = "Northwind Home") {
   const owner = new TestClient();
   await owner.signup("Owner");
   const res = await owner.post<WorkspaceResponse>("/workspaces", { name });
@@ -31,7 +31,7 @@ describe("workspaces", () => {
   });
 
   it("hides workspaces from non-members (404)", async () => {
-    const { ws } = await ownerWithWorkspace();
+    const { ws } = await owner_with_workspace();
     const stranger = new TestClient();
     await stranger.signup("Stranger");
     expect((await stranger.get(`/workspaces/${ws}`)).status).toBe(404);
@@ -39,7 +39,7 @@ describe("workspaces", () => {
   });
 
   it("merges settings on update", async () => {
-    const { owner, ws } = await ownerWithWorkspace();
+    const { owner, ws } = await owner_with_workspace();
     await owner.patch(`/workspaces/${ws}`, { settings: { currency: "EUR" } });
     const res = await owner.patch<WorkspaceResponse>(`/workspaces/${ws}`, { name: "Renamed", settings: { language: "nl" } });
     expect(res.body.workspace.name).toBe("Renamed");
@@ -49,19 +49,19 @@ describe("workspaces", () => {
 
 describe("members & roles", () => {
   it("lets admins add members; enforces roles", async () => {
-    const { owner, ws } = await ownerWithWorkspace();
+    const { owner, ws } = await owner_with_workspace();
     const editor = new TestClient();
-    const editorEmail = await editor.signup("Editor");
+    const editor_email = await editor.signup("Editor");
     const viewer = new TestClient();
-    const viewerEmail = await viewer.signup("Viewer");
+    const viewer_email = await viewer.signup("Viewer");
 
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: editorEmail, role: "editor" })).status).toBe(201);
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: viewerEmail, role: "viewer" })).status).toBe(201);
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: viewerEmail, role: "viewer" })).status).toBe(409);
+    expect((await owner.post(`/workspaces/${ws}/members`, { email: editor_email, role: "editor" })).status).toBe(201);
+    expect((await owner.post(`/workspaces/${ws}/members`, { email: viewer_email, role: "viewer" })).status).toBe(201);
+    expect((await owner.post(`/workspaces/${ws}/members`, { email: viewer_email, role: "viewer" })).status).toBe(409);
     expect((await owner.post(`/workspaces/${ws}/members`, { email: "nobody@example.com", role: "viewer" })).status).toBe(404);
 
     // editor cannot manage members, viewer cannot create folders
-    expect((await editor.post(`/workspaces/${ws}/members`, { email: viewerEmail, role: "admin" })).status).toBe(403);
+    expect((await editor.post(`/workspaces/${ws}/members`, { email: viewer_email, role: "admin" })).status).toBe(403);
     expect((await viewer.post(`/workspaces/${ws}/folders`, { name: "Nope" })).status).toBe(403);
     expect((await editor.post(`/workspaces/${ws}/folders`, { name: "Yes" })).status).toBe(201);
 
@@ -69,20 +69,20 @@ describe("members & roles", () => {
     expect(members.body.map((m) => m.role).sort()).toEqual(["editor", "owner", "viewer"]);
 
     // owner cannot be removed or demoted
-    const ownerId = members.body.find((m) => m.role === "owner")!.userId;
-    expect((await owner.del(`/workspaces/${ws}/members/${ownerId}`)).status).toBe(403);
-    expect((await owner.patch(`/workspaces/${ws}/members/${ownerId}`, { role: "viewer" })).status).toBe(403);
+    const owner_id = members.body.find((m) => m.role === "owner")!.userId;
+    expect((await owner.del(`/workspaces/${ws}/members/${owner_id}`)).status).toBe(403);
+    expect((await owner.patch(`/workspaces/${ws}/members/${owner_id}`, { role: "viewer" })).status).toBe(403);
 
     // a viewer can leave on their own
-    const viewerId = members.body.find((m) => m.role === "viewer")!.userId;
-    expect((await viewer.del(`/workspaces/${ws}/members/${viewerId}`)).status).toBe(204);
+    const viewer_id = members.body.find((m) => m.role === "viewer")!.userId;
+    expect((await viewer.del(`/workspaces/${ws}/members/${viewer_id}`)).status).toBe(204);
     expect((await viewer.get(`/workspaces/${ws}`)).status).toBe(404);
   });
 });
 
 describe("folders", () => {
   it("builds a tree, prevents cycles and non-empty deletes", async () => {
-    const { owner, ws } = await ownerWithWorkspace();
+    const { owner, ws } = await owner_with_workspace();
     const root = await owner.post<{ id: string }>(`/workspaces/${ws}/folders`, { name: "Catalogs 2026" });
     const autumn = await owner.post<{ id: string; position: number }>(`/workspaces/${ws}/folders`, {
       name: "Autumn",
@@ -106,8 +106,8 @@ describe("folders", () => {
   });
 
   it("rejects a parent from another workspace", async () => {
-    const a = await ownerWithWorkspace("A");
-    const b = await ownerWithWorkspace("B");
+    const a = await owner_with_workspace("A");
+    const b = await owner_with_workspace("B");
     const foreign = await b.owner.post<{ id: string }>(`/workspaces/${b.ws}/folders`, { name: "B folder" });
     const res = await a.owner.post(`/workspaces/${a.ws}/folders`, { name: "x", parentId: foreign.body.id });
     expect(res.status).toBe(400);

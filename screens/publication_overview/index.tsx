@@ -8,13 +8,13 @@ import { PublicationNotFound } from "@/components/publication_not_found";
 import { SectionCard } from "@/components/section_card";
 import { StudioPage } from "@/components/studio_page";
 import { ApiRequestError } from "@/common/api_client";
-import { hasEditRights } from "@/common/roles";
+import { has_edit_rights } from "@/common/roles";
 import { usePublicationAnalytics } from "@/hooks/queries/use_analytics_data";
 import { useOrigin } from "@/hooks/use_origin";
 import { usePublication } from "@/hooks/queries/use_publications";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
-import { isPublicStatus } from "@/types/enums";
-import { buttonClass } from "@/ui";
+import { is_public_status } from "@/types/enums";
+import { button_class } from "@/ui";
 import { CoverCard } from "./cover_card";
 import { ShareCard } from "./share_card";
 import { ToolsCard } from "./tools_card";
@@ -28,7 +28,7 @@ export function PublicationOverviewScreen() {
   const publication = usePublication(id);
   const stats = usePublicationAnalytics(id, 30);
   const origin = useOrigin();
-  const can_edit = hasEditRights(workspace.data?.role);
+  const can_edit = has_edit_rights(workspace.data?.role);
   const base = `/w/${ws}/p/${id}`;
 
   if (publication.error instanceof ApiRequestError && publication.error.status === 404) {
@@ -38,7 +38,7 @@ export function PublicationOverviewScreen() {
 
   const current = publication.data;
   const ready = current.processingStatus === "ready";
-  const shareable = isPublicStatus(current.status);
+  const shareable = is_public_status(current.status);
 
   return (
     <StudioPage className="max-w-[1200px] gap-[18px]">
@@ -50,11 +50,11 @@ export function PublicationOverviewScreen() {
         tab="overview"
         actions={
           <>
-            <a href={`${current.viewerUrl}${shareable ? "" : "?preview=1"}`} target="_blank" rel="noreferrer" className={buttonClass()}>
+            <a href={`${current.viewerUrl}${shareable ? "" : "?preview=1"}`} target="_blank" rel="noreferrer" className={button_class()}>
               {shareable ? "View ↗" : "Preview ↗"}
             </a>
             {can_edit && ready && (
-              <Link href={`${base}/edit`} className={buttonClass({ variant: "primary" })}>
+              <Link href={`${base}/edit`} className={button_class({ variant: "primary" })}>
                 Edit hotspots
               </Link>
             )}

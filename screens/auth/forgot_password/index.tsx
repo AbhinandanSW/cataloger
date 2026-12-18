@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
-import { apiFetch } from "@/common/api_client";
+import { api_fetch } from "@/common/api_client";
 import { Alert, Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 
 export function ForgotPasswordScreen() {
   const [email, set_email] = useState("");
-  const send = useMutation({ mutationFn: () => apiFetch<void>("/auth/forgot", { method: "POST", body: { email } }) });
+  const send = useMutation({ mutationFn: () => api_fetch<void>("/auth/forgot", { method: "POST", body: { email } }) });
 
   return (
     <AuthCard

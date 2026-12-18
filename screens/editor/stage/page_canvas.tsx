@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useRef } from "react";
 import { cn } from "@/common/cn";
-import { ACTION_LABELS, hotspotIssue } from "@/common/hotspots";
+import { ACTION_LABELS, hotspot_issue } from "@/common/hotspots";
 import { useAssets } from "@/hooks/queries/use_assets";
 import { useEditorStore } from "@/stores/use_editor_store";
 import type { Hotspot } from "@/types/overlay";
@@ -15,7 +15,7 @@ import { useHotspotGestures } from "./use_hotspot_gestures";
 const XL_FROM = 900;
 
 /** The asset shown inside an image (when on the page) or slideshow hotspot. */
-function pictureOf(hotspot: Hotspot) {
+function picture_of(hotspot: Hotspot) {
   const { action } = hotspot;
   if (action.type === "image" && action.display !== "click") return action.assetId;
   if (action.type === "slideshow") return action.assetIds[0];
@@ -41,7 +41,7 @@ export function PageCanvas({ pageNumber, width, height }: PageCanvasProps) {
   if (!page) return null;
 
   const thumb_of = (hotspot: Hotspot) => {
-    const asset_id = pictureOf(hotspot);
+    const asset_id = picture_of(hotspot);
     return (asset_id && images.data?.find((asset) => asset.id === asset_id)?.thumbUrl) || null;
   };
 
@@ -50,7 +50,7 @@ export function PageCanvas({ pageNumber, width, height }: PageCanvasProps) {
       ref={element}
       style={{ width, height }}
       {...handlers}
-      className={cn("relative touch-none bg-white not-first:shadow-[inset_10px_0_14px_-12px_rgba(16,48,42,0.35)]", tool !== "select" && "cursor-crosshair")}
+      className={cn("relative touch-none bg-white not-first:shadow-[inset_10px_0_14px_-12px_rgba(0,0,0,0.35)]", tool !== "select" && "cursor-crosshair")}
     >
       {page.images && (
         // eslint-disable-next-line @next/next/no-img-element -- page images come from our own API
@@ -63,7 +63,7 @@ export function PageCanvas({ pageNumber, width, height }: PageCanvasProps) {
         .map((hotspot) => {
           const shape = preview?.id === hotspot.id ? preview.shape : hotspot.shape;
           if (shape.kind !== "rect") return null;
-          const issue = hotspotIssue(hotspot, page_count);
+          const issue = hotspot_issue(hotspot, page_count);
           const name = hotspot.label || ACTION_LABELS[hotspot.action.type];
           return (
             <HotspotBox

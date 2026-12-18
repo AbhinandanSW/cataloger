@@ -1,12 +1,12 @@
 import { db, schema } from "@/server/db/client";
 import { count, eq } from "drizzle-orm";
-import { conflict, noContent } from "@/server/http/responses";
+import { conflict, no_content } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { requireFolder } from "@/server/services/folders";
+import { require_folder } from "@/server/services/folders";
 
 /** DELETE /folders/:id — Delete a folder (editor+). Must have no subfolders or publications. */
 export async function delete_folder({ user, params }: AuthedContext): Promise<Response> {
-  const { folder } = await requireFolder(user.id, params.id, "editor");
+  const { folder } = await require_folder(user.id, params.id, "editor");
 
   const [[{ children }], [{ pubs }]] = await Promise.all([
     db.select({ children: count() }).from(schema.folders).where(eq(schema.folders.parentId, folder.id)),
@@ -17,5 +17,5 @@ export async function delete_folder({ user, params }: AuthedContext): Promise<Re
   }
 
   await db.delete(schema.folders).where(eq(schema.folders.id, folder.id));
-  return noContent();
+  return no_content();
 }

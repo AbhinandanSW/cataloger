@@ -1,32 +1,41 @@
 import { db, schema } from "@/server/db/client";
-import { CHALLENGE_ATTEMPTS, checkSecondFactor, toPublicUser, wrongCode } from "@/server/services/auth";
-import { hashToken } from "@/server/services/password";
+import { CHALLENGE_ATTEMPTS, check_second_factor, to_public_user, wrong_code } from "@/server/services/auth";
+import { hash_token } from "@/server/services/password";
 import {
-    loginTwoStepBody,
+    login_two_step_body,
 } from "@/types/api";
 import { and, eq, gt, sql } from "drizzle-orm";
-import { HttpError, json, parseBody } from "@/server/http/responses";
+import { HttpError, json, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
-import { createSession } from "@/server/auth/session";
+import { create_session } from "@/server/auth/session";
+import { assert_under_limit, count_hit } from "@/server/http/rate_limit";
 
-/** POST /auth/login/two-step — The code after the password. Five tries per sign-in. */
+/** Wrong codes per account in 15 minutes, across sign-ins (each sign-in also allows only five). */
+const MAX_WRONG_CODES = 15;
+
+/** POST /auth/login/two-step — The code after the password. Five tries per sign-in, 15 per account per 15 minutes. */
 export async function log_in_two_step({ req }: HandlerContext): Promise<Response> {
-  const body = await parseBody(req, loginTwoStepBody);
-  const c = schema.loginChallenges;
+  const body = await parse_body(req, login_two_step_body);
+  const c = schema.login_challenges;
   const [challenge] = await db
     .update(c)
     .set({ attempts: sql`${c.attempts} + 1` })
-    .where(and(eq(c.tokenHash, hashToken(body.challenge)), gt(c.expiresAt, new Date())))
+    .where(and(eq(c.tokenHash, hash_token(body.challenge)), gt(c.expiresAt, new Date())))
     .returning();
   if (!challenge) throw new HttpError(400, "expired", "This sign-in has expired. Enter your email and password again.");
   if (challenge.attempts > CHALLENGE_ATTEMPTS) {
     await db.delete(c).where(eq(c.id, challenge.id));
     throw new HttpError(429, "too_many_attempts", "Too many wrong codes. Enter your email and password again.");
   }
+  const limit_key = `two-step:${challenge.userId}`;
+  await assert_under_limit(limit_key, MAX_WRONG_CODES, "Too many wrong codes. Wait 15 minutes, or use a recovery code later.");
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, challenge.userId));
-  if (!user?.totpEnabledAt || !(await checkSecondFactor(user, body.code))) throw wrongCode();
+  if (!user?.totpEnabledAt || !(await check_second_factor(user, body.code))) {
+    await count_hit(limit_key, 15 * 60_000);
+    throw wrong_code();
+  }
 
   await db.delete(c).where(eq(c.id, challenge.id));
-  const cookie = await createSession(user.id);
-  return json({ user: toPublicUser(user) }, { headers: { "Set-Cookie": cookie } });
+  const cookie = await create_session(user.id);
+  return json({ user: to_public_user(user) }, { headers: { "Set-Cookie": cookie } });
 }

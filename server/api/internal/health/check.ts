@@ -1,5 +1,5 @@
 import { DATABASE_URL, db, schema } from "@/server/db/client";
-import { describeDbError } from "@/server/db/diagnose";
+import { describe_db_error } from "@/server/db/diagnose";
 import { STORAGE_LABEL } from "@/server/services/storage";
 import { count, eq } from "drizzle-orm";
 import { json } from "@/server/http/responses";
@@ -29,6 +29,6 @@ export async function check_health(): Promise<Response> {
     );
   } catch (err) {
     console.error("[health]", err);
-    return json({ ok: false, problem: describeDbError(err), ...setup, time: new Date().toISOString() }, { status: 503 });
+    return json({ ok: false, problem: describe_db_error(err), ...setup, time: new Date().toISOString() }, { status: 503 });
   }
 }

@@ -15,54 +15,54 @@ export class HttpError extends Error {
   }
 }
 
-export const badRequest = (message: string, details?: unknown) =>
+export const bad_request = (message: string, details?: unknown) =>
   new HttpError(400, "bad_request", message, details);
 export const unauthorized = (message = "Sign in required") => new HttpError(401, "unauthorized", message);
 export const forbidden = (message = "You do not have access to this") => new HttpError(403, "forbidden", message);
-export const notFound = (what = "Resource") => new HttpError(404, "not_found", `${what} not found`);
+export const not_found = (what = "Resource") => new HttpError(404, "not_found", `${what} not found`);
 export const conflict = (message: string, details?: unknown) => new HttpError(409, "conflict", message, details);
 
 export const json = (data: unknown, init: ResponseInit = {}) => Response.json(data, init);
 export const created = (data: unknown) => Response.json(data, { status: 201 });
-export const noContent = () => new Response(null, { status: 204 });
+export const no_content = () => new Response(null, { status: 204 });
 
-export function errorResponse(status: number, code: string, message: string, details?: unknown) {
+export function error_response(status: number, code: string, message: string, details?: unknown) {
   const body: ApiError = { error: { code, message, ...(details !== undefined ? { details } : {}) } };
   return Response.json(body, { status });
 }
 
 /** Parses and validates a JSON body; throws 400 with field errors if invalid. */
-export async function parseBody<S extends ZodType>(req: Request, schema: S): Promise<z.infer<S>> {
+export async function parse_body<S extends ZodType>(req: Request, schema: S): Promise<z.infer<S>> {
   let raw: unknown;
   try {
     raw = await req.json();
   } catch {
-    throw badRequest("Request body must be valid JSON");
+    throw bad_request("Request body must be valid JSON");
   }
   try {
     return schema.parse(raw);
   } catch (err) {
-    if (err instanceof ZodError) throw badRequest("Invalid request body", z.flattenError(err).fieldErrors);
+    if (err instanceof ZodError) throw bad_request("Invalid request body", z.flattenError(err).fieldErrors);
     throw err;
   }
 }
 
 /** Validates path or query params (strings) with a schema; throws 400 if invalid. */
-export function parseParams<S extends ZodType>(params: unknown, schema: S): z.infer<S> {
+export function parse_params<S extends ZodType>(params: unknown, schema: S): z.infer<S> {
   const r = schema.safeParse(params);
-  if (!r.success) throw badRequest("Invalid parameters", z.flattenError(r.error).fieldErrors);
+  if (!r.success) throw bad_request("Invalid parameters", z.flattenError(r.error).fieldErrors);
   return r.data;
 }
 
 /** `column LIKE %term%` (case-insensitive in SQLite) with the user's own % and _ taken literally. */
 /** Case-insensitive "contains" with %, _ and \ in the term matched literally. */
-export const containsText = (column: PgColumn, term: string) =>
+export const contains_text = (column: PgColumn, term: string) =>
   sql`${column} ILIKE ${`%${term.replace(/[%_\\]/g, "\\$&")}%`} ESCAPE '\\'`;
 
 /** Converts anything thrown inside a handler into a response. */
-export function toErrorResponse(err: unknown): Response {
-  if (err instanceof HttpError) return errorResponse(err.status, err.code, err.message, err.details);
-  if (err instanceof ZodError) return errorResponse(400, "bad_request", "Invalid input", z.flattenError(err));
+export function to_error_response(err: unknown): Response {
+  if (err instanceof HttpError) return error_response(err.status, err.code, err.message, err.details);
+  if (err instanceof ZodError) return error_response(400, "bad_request", "Invalid input", z.flattenError(err));
   console.error("[api] unhandled error", err);
-  return errorResponse(500, "internal_error", "Something went wrong");
+  return error_response(500, "internal_error", "Something went wrong");
 }

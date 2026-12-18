@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/page_header";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import { useChangePublicationStatus, usePublications } from "@/hooks/queries/use_publications";
 import type { PublicationStatus } from "@/types/enums";
-import { Button, SearchInput, Skeleton, buttonClass } from "@/ui";
+import { Button, SearchInput, Skeleton, button_class } from "@/ui";
 import { PublicationCard } from "./publication_card";
 import { PublicationDialogs, type OpenDialog } from "./publication_dialogs";
 import { StatusFilter } from "./status_filter";
@@ -48,7 +48,7 @@ export function PublicationList({ ws, title, crumbs, folderId, canEdit, children
     </Button>
   );
   const catalog_link = (label: string) => (
-    <Link href={new_catalog_href} className={buttonClass()}>
+    <Link href={new_catalog_href} className={button_class()}>
       <BookOpenText size={16} strokeWidth={1.9} aria-hidden="true" /> {label}
     </Link>
   );

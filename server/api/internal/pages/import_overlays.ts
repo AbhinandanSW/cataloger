@@ -1,11 +1,11 @@
 import { db, schema } from "@/server/db/client";
-import { replacePageRefs } from "@/server/services/product_refs";
-import { importOverlaysBody } from "@/types/api";
+import { replace_page_refs } from "@/server/services/product_refs";
+import { import_overlays_body } from "@/types/api";
 import type { PageOverlays } from "@/types/overlay";
 import { eq, sql } from "drizzle-orm";
-import { badRequest, json, notFound, parseBody } from "@/server/http/responses";
+import { bad_request, json, not_found, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { loadDraftPages, requirePublication } from "@/server/services/publications";
+import { load_draft_pages, require_publication } from "@/server/services/publications";
 
 /**
  * POST /publications/:id/overlays/import — Copy hotspots from another publication in the same
@@ -13,18 +13,18 @@ import { loadDraftPages, requirePublication } from "@/server/services/publicatio
  * "replace" swaps them.
  */
 export async function import_overlays({ req, user, params }: AuthedContext): Promise<Response> {
-  const { pub } = await requirePublication(user.id, params.id, "editor");
-  const body = await parseBody(req, importOverlaysBody);
-  const { pub: from } = await requirePublication(user.id, body.fromPublicationId, "viewer");
-  if (from.workspaceId !== pub.workspaceId) throw notFound("Publication");
-  if (from.id === pub.id) throw badRequest("Pick another publication");
+  const { pub } = await require_publication(user.id, params.id, "editor");
+  const body = await parse_body(req, import_overlays_body);
+  const { pub: from } = await require_publication(user.id, body.fromPublicationId, "viewer");
+  if (from.workspaceId !== pub.workspaceId) throw not_found("Publication");
+  if (from.id === pub.id) throw bad_request("Pick another publication");
 
-  const [target, source] = await Promise.all([loadDraftPages(pub.id), loadDraftPages(from.id)]);
-  const sourceByNumber = new Map(source.map((r) => [r.pageNumber, r.overlays]));
+  const [target, source] = await Promise.all([load_draft_pages(pub.id), load_draft_pages(from.id)]);
+  const source_by_number = new Map(source.map((r) => [r.pageNumber, r.overlays]));
   const changes: { id: string; pageNumber: number; version: number; overlays: PageOverlays }[] = [];
   let copied = 0;
   for (const page of target) {
-    const incoming = sourceByNumber.get(page.pageNumber);
+    const incoming = source_by_number.get(page.pageNumber);
     if (!incoming?.items.length) continue;
     const base = body.mode === "replace" ? [] : page.overlays.items;
     const ids = new Set(base.map((h) => h.id));
@@ -42,10 +42,10 @@ export async function import_overlays({ req, user, params }: AuthedContext): Pro
     await db.transaction(async (tx) => {
       for (const c of changes) {
         await tx
-          .update(schema.publicationPages)
+          .update(schema.publication_pages)
           .set({ overlays: c.overlays, overlaysVersion: c.version, updatedBy: user.id })
-          .where(eq(schema.publicationPages.id, c.id));
-        await replacePageRefs(tx, pub.id, c.pageNumber, c.overlays);
+          .where(eq(schema.publication_pages.id, c.id));
+        await replace_page_refs(tx, pub.id, c.pageNumber, c.overlays);
       }
       await tx
         .update(schema.publications)

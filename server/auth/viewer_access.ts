@@ -1,8 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Publication } from "@/types/models";
-import { readCookie } from "./session";
+import { read_cookie } from "./session";
 import { HttpError } from "../http/responses";
-import { clientIp, rateLimit } from "../http/rate_limit";
+import { client_ip, rate_limit } from "../http/rate_limit";
 
 /**
  * Password-protected publications.
@@ -12,32 +12,32 @@ import { clientIp, rateLimit } from "../http/rate_limit";
  */
 
 const UNLOCK_DAYS = 30;
-export const unlockCookieName = (publicationId: string) => `fb_unlock_${publicationId}`;
-const unlockToken = (pub: Pick<Publication, "id" | "passwordHash">) =>
+export const unlock_cookie_name = (publication_id: string) => `fb_unlock_${publication_id}`;
+const unlock_token = (pub: Pick<Publication, "id" | "passwordHash">) =>
   createHash("sha256").update(`${pub.id}:${pub.passwordHash}`).digest("hex");
 
-export function unlockCookie(pub: Pick<Publication, "id" | "passwordHash">): string {
+export function unlock_cookie(pub: Pick<Publication, "id" | "passwordHash">): string {
   // In production SameSite=None so the unlock also works inside embeds on customer sites
   // (browsers only allow that over HTTPS); locally Lax is enough.
   const site = process.env.NODE_ENV === "production" ? "SameSite=None; Secure" : "SameSite=Lax";
-  return `${unlockCookieName(pub.id)}=${unlockToken(pub)}; Path=/; HttpOnly; ${site}; Max-Age=${UNLOCK_DAYS * 86400}`;
+  return `${unlock_cookie_name(pub.id)}=${unlock_token(pub)}; Path=/; HttpOnly; ${site}; Max-Age=${UNLOCK_DAYS * 86400}`;
 }
 
 /** True when the publication has no password, or this request carries a valid unlock cookie. */
-export function isUnlocked(req: Request, pub: Pick<Publication, "id" | "passwordHash">): boolean {
+export function is_unlocked(req: Request, pub: Pick<Publication, "id" | "passwordHash">): boolean {
   if (!pub.passwordHash) return true;
-  const got = readCookie(req, unlockCookieName(pub.id));
+  const got = read_cookie(req, unlock_cookie_name(pub.id));
   if (!got) return false;
-  const want = unlockToken(pub);
+  const want = unlock_token(pub);
   return got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
 
 /** 401 that the viewer turns into a password form. */
-export const passwordRequired = (pub: Pick<Publication, "name">, workspaceName: string) =>
-  new HttpError(401, "password_required", "This publication is protected with a password", { name: pub.name, workspace: workspaceName });
+export const password_required = (pub: Pick<Publication, "name">, workspace_name: string) =>
+  new HttpError(401, "password_required", "This publication is protected with a password", { name: pub.name, workspace: workspace_name });
 
-// ---- brute-force brake: 10 wrong tries per reader and publication per 10 minutes ----
+// ---- brute-force brake: 10 tries per reader and publication per 10 minutes (shared table) ----
 
-export function checkUnlockRate(req: Request, publicationId: string) {
-  rateLimit(`unlock:${clientIp(req)}:${publicationId}`, 10, 10 * 60_000);
+export async function check_unlock_rate(req: Request, publication_id: string) {
+  await rate_limit(`unlock:${client_ip(req)}:${publication_id}`, 10, 10 * 60_000);
 }

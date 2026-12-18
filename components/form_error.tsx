@@ -10,7 +10,7 @@ export function FormError({ error }: { error: unknown }) {
 }
 
 /** Messages per field from a 400 response ({ field: [messages] }): the first one of each. */
-export function fieldErrors(error: unknown): Record<string, string | undefined> {
+export function field_errors(error: unknown): Record<string, string | undefined> {
   if (!(error instanceof ApiRequestError) || !error.details || typeof error.details !== "object") return {};
 
   const details = error.details as Record<string, string[] | undefined>;

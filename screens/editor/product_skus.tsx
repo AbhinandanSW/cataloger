@@ -3,9 +3,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { apiFetch } from "@/common/api_client";
+import { api_fetch } from "@/common/api_client";
 import { cn } from "@/common/cn";
-import { formatPrice } from "@/common/format";
+import { format_price } from "@/common/format";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import { useProducts } from "@/hooks/queries/use_feeds";
 import type { ProductCard } from "@/types/api";
@@ -23,7 +23,7 @@ export function ProductSkus({ skus, on_change }: { skus: string[]; on_change: (s
   // Names and photos for the rows (one request for all SKUs on the hotspot).
   const cards = useQuery({
     queryKey: ["editor-products", id, skus],
-    queryFn: () => apiFetch<ProductCard[]>("/v/products/resolve", { method: "POST", body: { publicationId: id, skus } }),
+    queryFn: () => api_fetch<ProductCard[]>("/v/products/resolve", { method: "POST", body: { publicationId: id, skus } }),
     enabled: skus.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
@@ -141,7 +141,7 @@ export function ProductSkus({ skus, on_change }: { skus: string[]; on_change: (s
                 <span className="flex min-w-0 flex-col">
                   <b className="truncate text-[12.5px] font-semibold">{product.title}</b>
                   <small className="text-2xs text-muted">
-                    {product.sku} · {formatPrice(product.salePrice ?? product.price, product.currency)}
+                    {product.sku} · {format_price(product.salePrice ?? product.price, product.currency)}
                   </small>
                 </span>
               </li>

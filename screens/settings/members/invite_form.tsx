@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { FormError, fieldErrors } from "@/components/form_error";
+import { FormError, field_errors } from "@/components/form_error";
 import { useInviteMember } from "@/hooks/queries/use_workspace";
 import { Button, Select, TextField } from "@/ui";
 import { ROLE_OPTIONS, type AssignableRole } from "./roles";
@@ -11,7 +11,7 @@ export function InviteForm({ ws }: { ws: string }) {
   const invite = useInviteMember(ws);
   const [email, set_email] = useState("");
   const [role, set_role] = useState<AssignableRole>("editor");
-  const email_error = fieldErrors(invite.error).email;
+  const email_error = field_errors(invite.error).email;
 
   async function submit(event: FormEvent) {
     event.preventDefault();

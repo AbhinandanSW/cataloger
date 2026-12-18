@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { LoginTwoStepRequired, TwoStepSetup, TwoStepStatus } from "@/types/api";
-import { base32Decode, base32Encode, currentStep, matchTotp, totpAt } from "@/server/services/totp";
+import { base32_decode, base32_encode, current_step, match_totp, totp_at } from "@/server/services/totp";
 import { TestClient } from "./apiClient";
 
 describe("TOTP", () => {
   it("matches the RFC 6238 test vector", () => {
     // RFC 6238 appendix B, SHA-1 secret "12345678901234567890", T = 59 s -> 94287082 (8 digits).
-    const secret = base32Encode(Buffer.from("12345678901234567890"));
-    expect(base32Decode(secret).toString()).toBe("12345678901234567890");
-    expect(totpAt(secret, 1)).toBe("287082"); // the last 6 digits
-    expect(matchTotp(secret, "287082", 59_000)).toBe(1);
-    expect(matchTotp(secret, "000000", 59_000)).toBeNull();
+    const secret = base32_encode(Buffer.from("12345678901234567890"));
+    expect(base32_decode(secret).toString()).toBe("12345678901234567890");
+    expect(totp_at(secret, 1)).toBe("287082"); // the last 6 digits
+    expect(match_totp(secret, "287082", 59_000)).toBe(1);
+    expect(match_totp(secret, "000000", 59_000)).toBeNull();
   });
 });
 
@@ -26,8 +26,8 @@ describe("two-step login", () => {
     expect((await c.post("/me/two-step/enable", { code: "123456" })).status).toBe(400);
 
     // The app's current code turns it on; recovery codes are shown once.
-    const step = currentStep();
-    const on = await c.post<{ recoveryCodes: string[] }>("/me/two-step/enable", { code: totpAt(setup.secret, step) });
+    const step = current_step();
+    const on = await c.post<{ recoveryCodes: string[] }>("/me/two-step/enable", { code: totp_at(setup.secret, step) });
     expect(on.status).toBe(200);
     expect(on.body.recoveryCodes).toHaveLength(10);
 
@@ -39,8 +39,8 @@ describe("two-step login", () => {
     expect((await fresh.get("/me")).status).toBe(401);
 
     // The code already used to turn it on does not work again; the next one does.
-    expect((await fresh.post("/auth/login/two-step", { challenge: first.body.challenge, code: totpAt(setup.secret, step) })).status).toBe(400);
-    const ok = await fresh.post("/auth/login/two-step", { challenge: first.body.challenge, code: totpAt(setup.secret, step + 1) });
+    expect((await fresh.post("/auth/login/two-step", { challenge: first.body.challenge, code: totp_at(setup.secret, step) })).status).toBe(400);
+    const ok = await fresh.post("/auth/login/two-step", { challenge: first.body.challenge, code: totp_at(setup.secret, step + 1) });
     expect(ok.status).toBe(200);
     expect((await fresh.get("/me")).status).toBe(200);
     // A finished sign-in cannot be reused.
@@ -58,7 +58,7 @@ describe("two-step login", () => {
 
     // Five wrong codes (the reused recovery code was the first) end the sign-in attempt.
     for (let i = 0; i < 4; i++) expect((await fourth.post("/auth/login/two-step", { challenge: r2.challenge, code: "000000" })).status).toBe(400);
-    expect((await fourth.post("/auth/login/two-step", { challenge: r2.challenge, code: totpAt(setup.secret, step + 2) })).status).toBe(429);
+    expect((await fourth.post("/auth/login/two-step", { challenge: r2.challenge, code: totp_at(setup.secret, step + 2) })).status).toBe(429);
 
     // Turning it off needs the password.
     expect((await c.post("/me/two-step/disable", { password: "nope" })).status).toBe(400);

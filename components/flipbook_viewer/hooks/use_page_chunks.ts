@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
-import { apiFetch } from "@/common/api_client";
+import { api_fetch } from "@/common/api_client";
 import { VIEWER_CHUNK_SIZE, type ViewerManifest, type ViewerPage, type ViewerPagesChunk } from "@/types/api";
 import type { Assets } from "../types";
 
@@ -21,7 +21,7 @@ export function usePageChunks(manifest: ViewerManifest, wanted: number[]) {
     queries: chunks.map((chunk) => ({
       queryKey: ["viewer-chunk", workspace.slug, publication.slug, version ?? "draft", chunk],
       queryFn: () =>
-        apiFetch<ViewerPagesChunk>(
+        api_fetch<ViewerPagesChunk>(
           `/v/${workspace.slug}/${publication.slug}/pages?from=${chunk * VIEWER_CHUNK_SIZE + 1}&count=${VIEWER_CHUNK_SIZE}${draft ? "&preview=1" : `&v=${version}`}`,
         ),
       // A published version never changes; a draft may be edited meanwhile.

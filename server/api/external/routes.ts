@@ -1,4 +1,4 @@
-import { toRoute, type Endpoint } from "./endpoint";
+import { to_route, type Endpoint } from "./endpoint";
 import { get_workspace_endpoint } from "./workspaces/get";
 import { list_publications_endpoint } from "./publications/list";
 import { get_publication_endpoint } from "./publications/get";
@@ -69,4 +69,4 @@ export const external_endpoints: Endpoint[] = [
   update_order_endpoint,
 ];
 
-export const external_routes = external_endpoints.map(toRoute);
+export const external_routes = external_endpoints.map(to_route);

@@ -1,6 +1,6 @@
 "use client";
 
-import { groupByTag } from "@/common/openapi";
+import { group_by_tag } from "@/common/openapi";
 import { useApiSpec } from "@/hooks/queries/use_api_spec";
 import { Alert, Skeleton } from "@/ui";
 import { OperationCard } from "./operation_card";
@@ -16,7 +16,7 @@ export function ApiReference() {
 
   return (
     <div className="flex flex-col gap-8">
-      {groupByTag(spec.data).map((group) => (
+      {group_by_tag(spec.data).map((group) => (
         <section key={group.tag} id={group.tag.toLowerCase()} aria-label={group.tag} className="flex scroll-mt-4 flex-col gap-3">
           <h2 className="text-lg">{group.tag}</h2>
           {group.operations.map((operation) => (

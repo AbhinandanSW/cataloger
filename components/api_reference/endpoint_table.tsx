@@ -1,8 +1,8 @@
-import { operationAnchor, type ApiOperation } from "@/common/openapi";
+import { operation_anchor, type ApiOperation } from "@/common/openapi";
 import { MethodBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui";
 
-/** A compact list of endpoints; each one links to its entry in the full reference. */
-export function EndpointTable({ operations, ws }: { operations: ApiOperation[]; ws?: string }) {
+/** A compact list of endpoints; each one links to its entry in the full reference (or `linkFor`). */
+export function EndpointTable({ operations, ws, linkFor }: { operations: ApiOperation[]; ws?: string; linkFor?: (operation: ApiOperation) => string }) {
   return (
     <Table className="text-sm">
       <TableHead>
@@ -20,7 +20,7 @@ export function EndpointTable({ operations, ws }: { operations: ApiOperation[]; 
               <MethodBadge method={operation.method} />
             </TableCell>
             <TableCell>
-              <a href={`/docs/api#${operationAnchor(operation)}`} className="no-underline hover:underline">
+              <a href={linkFor ? linkFor(operation) : `/docs/api#${operation_anchor(operation)}`} className="no-underline hover:underline">
                 <code>{ws ? operation.path.replace("{ws}", ws) : operation.path}</code>
               </a>
             </TableCell>

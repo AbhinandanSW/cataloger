@@ -94,16 +94,16 @@ const esc = (s: string) =>
     .replace(/"/g, "&quot;");
 
 /** Column letters: 0 → A, 25 → Z, 26 → AA. */
-export function colName(i: number): string {
+export function col_name(i: number): string {
   let s = "";
   for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
   return s;
 }
 
 /** Excel stores dates as days since 1899-12-30. */
-const excelDate = (d: Date) => d.getTime() / 86_400_000 + 25569;
+const excel_date = (d: Date) => d.getTime() / 86_400_000 + 25569;
 
-function styleIndex(value: CellValue, format: CellFormat | undefined, style: CellStyle | undefined, link: boolean): number {
+function style_index(value: CellValue, format: CellFormat | undefined, style: CellStyle | undefined, link: boolean): number {
   if (link) return XF.link;
   if (style === "bold" && typeof value === "number") return format === "money" ? XF.boldMoney : XF.boldInt;
   if (style) return XF[style];
@@ -112,7 +112,7 @@ function styleIndex(value: CellValue, format: CellFormat | undefined, style: Cel
   return XF.default;
 }
 
-function cellXml(ref: string, cell: Cell, format: CellFormat | undefined, links: { ref: string; url: string }[]): string {
+function cell_xml(ref: string, cell: Cell, format: CellFormat | undefined, links: { ref: string; url: string }[]): string {
   const o = cell !== null && typeof cell === "object" && !(cell instanceof Date) ? cell : { v: cell as CellValue };
   const v = o.v;
   const url = "link" in o && o.link && /^(https?:|mailto:)/i.test(o.link) ? o.link : undefined;
@@ -121,16 +121,16 @@ function cellXml(ref: string, cell: Cell, format: CellFormat | undefined, links:
     const s = "style" in o && o.style ? XF[o.style] : 0;
     return s ? `<c r="${ref}" s="${s}"/>` : "";
   }
-  const s = styleIndex(v, ("format" in o && o.format) || format, "style" in o ? o.style : undefined, Boolean(url));
-  const sAttr = s ? ` s="${s}"` : "";
-  if (typeof v === "number") return Number.isFinite(v) ? `<c r="${ref}"${sAttr}><v>${v}</v></c>` : "";
-  if (typeof v === "boolean") return `<c r="${ref}"${sAttr} t="b"><v>${v ? 1 : 0}</v></c>`;
-  if (v instanceof Date) return `<c r="${ref}"${sAttr}><v>${excelDate(v)}</v></c>`;
+  const s = style_index(v, ("format" in o && o.format) || format, "style" in o ? o.style : undefined, Boolean(url));
+  const s_attr = s ? ` s="${s}"` : "";
+  if (typeof v === "number") return Number.isFinite(v) ? `<c r="${ref}"${s_attr}><v>${v}</v></c>` : "";
+  if (typeof v === "boolean") return `<c r="${ref}"${s_attr} t="b"><v>${v ? 1 : 0}</v></c>`;
+  if (v instanceof Date) return `<c r="${ref}"${s_attr}><v>${excel_date(v)}</v></c>`;
   // Excel allows 32,767 characters in a cell.
-  return `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${esc(String(v).slice(0, 32_000))}</t></is></c>`;
+  return `<c r="${ref}"${s_attr} t="inlineStr"><is><t xml:space="preserve">${esc(String(v).slice(0, 32_000))}</t></is></c>`;
 }
 
-function sheetXml(sheet: Sheet): { xml: string; links: { ref: string; url: string }[] } {
+function sheet_xml(sheet: Sheet): { xml: string; links: { ref: string; url: string }[] } {
   const links: { ref: string; url: string }[] = [];
   const cols = sheet.columns;
   const rows: Cell[][] = cols ? [cols.map((c) => ({ v: c.header })), ...sheet.rows] : sheet.rows;
@@ -138,26 +138,26 @@ function sheetXml(sheet: Sheet): { xml: string; links: { ref: string; url: strin
 
   const body = rows
     .map((row, r) => {
-      const isHeader = cols && r === 0;
+      const is_header = cols && r === 0;
       const cells = row
         .map((cell, c) => {
-          const ref = `${colName(c)}${r + 1}`;
-          if (isHeader) return `<c r="${ref}" s="${XF.header}" t="inlineStr"><is><t>${esc(String((cell as { v: string }).v))}</t></is></c>`;
-          return cellXml(ref, cell, cols?.[c]?.format, links);
+          const ref = `${col_name(c)}${r + 1}`;
+          if (is_header) return `<c r="${ref}" s="${XF.header}" t="inlineStr"><is><t>${esc(String((cell as { v: string }).v))}</t></is></c>`;
+          return cell_xml(ref, cell, cols?.[c]?.format, links);
         })
         .join("");
-      return `<row r="${r + 1}"${isHeader ? ' ht="22" customHeight="1"' : ""}>${cells}</row>`;
+      return `<row r="${r + 1}"${is_header ? ' ht="22" customHeight="1"' : ""}>${cells}</row>`;
     })
     .join("");
 
   const widths = cols ? cols.map((c) => c.width ?? 14) : (sheet.widths ?? []);
-  const colsXml = widths.length
+  const cols_xml = widths.length
     ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
     : "";
   const view = cols
     ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
     : `<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>`;
-  const last = `${colName(width - 1)}${Math.max(1, rows.length)}`;
+  const last = `${col_name(width - 1)}${Math.max(1, rows.length)}`;
   const filter = cols && sheet.rows.length ? `<autoFilter ref="A1:${last}"/>` : "";
   const hyperlinks = links.length
     ? `<hyperlinks>${links.map((l, i) => `<hyperlink ref="${l.ref}" r:id="rId${i + 1}"/>`).join("")}</hyperlinks>`
@@ -166,13 +166,13 @@ function sheetXml(sheet: Sheet): { xml: string; links: { ref: string; url: strin
   const xml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-    `<dimension ref="A1:${last}"/>${view}<sheetFormatPr defaultRowHeight="15"/>${colsXml}<sheetData>${body}</sheetData>${filter}${hyperlinks}` +
+    `<dimension ref="A1:${last}"/>${view}<sheetFormatPr defaultRowHeight="15"/>${cols_xml}<sheetData>${body}</sheetData>${filter}${hyperlinks}` +
     `<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
   return { xml, links };
 }
 
 /** Sheet names: at most 31 characters, none of []:*?/\ and unique. */
-function sheetNames(sheets: Sheet[]): string[] {
+function sheet_names(sheets: Sheet[]): string[] {
   const used = new Set<string>();
   return sheets.map((s, i) => {
     const base = s.name.replace(/[[\]:*?/\\]/g, " ").trim().slice(0, 31) || `Sheet${i + 1}`;
@@ -184,8 +184,8 @@ function sheetNames(sheets: Sheet[]): string[] {
 }
 
 /** Builds the .xlsx file. */
-export function buildXlsx(sheets: Sheet[], meta: { title?: string; creator?: string } = {}): Buffer {
-  const names = sheetNames(sheets);
+export function build_xlsx(sheets: Sheet[], meta: { title?: string; creator?: string } = {}): Buffer {
+  const names = sheet_names(sheets);
   const files: { name: string; data: string }[] = [];
   const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
 
@@ -226,7 +226,7 @@ export function buildXlsx(sheets: Sheet[], meta: { title?: string; creator?: str
 
   const filters: string[] = [];
   sheets.forEach((sheet, i) => {
-    const { xml, links } = sheetXml(sheet);
+    const { xml, links } = sheet_xml(sheet);
     files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: xml });
     if (links.length) {
       files.push({
@@ -243,7 +243,7 @@ export function buildXlsx(sheets: Sheet[], meta: { title?: string; creator?: str
       });
     }
     if (sheet.columns && sheet.rows.length) {
-      const last = `$${colName(sheet.columns.length - 1)}$${sheet.rows.length + 1}`;
+      const last = `$${col_name(sheet.columns.length - 1)}$${sheet.rows.length + 1}`;
       filters.push(
         `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${esc(names[i].replace(/'/g, "''"))}'!$A$1:${last}</definedName>`,
       );

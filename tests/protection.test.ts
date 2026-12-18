@@ -3,20 +3,20 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ArchiveResponse, PresignResponse, PublicationDetail, PublicationSummary, ViewerManifest, WorkspaceResponse } from "@/types/api";
 import { STORAGE_DIR } from "@/server/services/storage";
-import { drainJobs } from "@/worker/jobs";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 describe("password-protected publications", () => {
   it("asks readers for the password, unlocks with a cookie, and forgets it when the password changes", async () => {
     const c = new TestClient();
     await c.signup("Owner");
     const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Secret Co" })).body.workspace.slug;
-    const bytes = makeTestPdf();
+    const bytes = make_test_pdf();
     const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "a.pdf", contentType: "application/pdf", size: bytes.byteLength });
     await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
     const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Price list", uploadKey: pre.body.uploadKey })).body;
-    await drainJobs();
+    await drain_jobs();
     await c.post(`/publications/${pub.id}/status`, { status: "live" });
 
     expect((await c.patch(`/publications/${pub.id}`, { password: "abc" })).status).toBe(400); // too short
@@ -50,11 +50,11 @@ describe("password-protected publications", () => {
     const c = new TestClient();
     await c.signup("Owner2");
     const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Brake Co" })).body.workspace.slug;
-    const bytes = makeTestPdf();
+    const bytes = make_test_pdf();
     const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "a.pdf", contentType: "application/pdf", size: bytes.byteLength });
     await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
     const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Guarded", uploadKey: pre.body.uploadKey })).body;
-    await drainJobs();
+    await drain_jobs();
     await c.post(`/publications/${pub.id}/status`, { status: "live" });
     await c.patch(`/publications/${pub.id}`, { password: "right-one" });
 
@@ -66,7 +66,7 @@ describe("password-protected publications", () => {
   });
 });
 
-async function latestMailTo(email: string) {
+async function latest_mail_to(email: string) {
   const dir = path.join(STORAGE_DIR, "outbox");
   const files = (await readdir(dir)).sort();
   for (const f of files.reverse()) {
@@ -86,7 +86,7 @@ describe("forgot password", () => {
 
     const anon = new TestClient();
     expect((await anon.post("/auth/forgot", { email: email.toUpperCase() })).status).toBe(204);
-    const mail = await latestMailTo(email);
+    const mail = await latest_mail_to(email);
     expect(mail).toContain("/reset-password?token=");
     const token = mail!.match(/token=([\w-]+)/)![1];
 

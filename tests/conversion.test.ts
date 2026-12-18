@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { EditorPage, PresignResponse, PublicationDetail, PublicationSummary, WorkspaceResponse } from "@/types/api";
-import { pdfWorkerCount } from "@/worker/jobs/pdf/process_pdf";
-import { drainJobs } from "@/worker/jobs";
+import { pdf_worker_count } from "@/worker/jobs/pdf/pdf_run";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf, type TestPage } from "./fixtures/pdf";
+import { make_test_pdf, type TestPage } from "./fixtures/pdf";
 
 // 12 pages: a link on page 3, a printed web address on page 7, and a spread at page 10.
 const PAGES: TestPage[] = Array.from({ length: 12 }, (_, i) =>
@@ -24,7 +24,7 @@ async function convert(workers: string) {
     const c = new TestClient();
     await c.signup("Big");
     const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: `Big ${workers}` })).body.workspace.slug;
-    const bytes = makeTestPdf(PAGES);
+    const bytes = make_test_pdf(PAGES);
     const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "big.pdf", contentType: "application/pdf", size: bytes.byteLength });
     await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
     const pub = (
@@ -34,7 +34,7 @@ async function convert(workers: string) {
         autoHotspots: { links: true, urls: true, products: false },
       })
     ).body;
-    await drainJobs();
+    await drain_jobs();
     const detail = (await c.get<PublicationDetail>(`/publications/${pub.id}`)).body;
     const pages = (await c.get<EditorPage[]>(`/publications/${pub.id}/pages`)).body;
     return { detail, pages };
@@ -50,12 +50,12 @@ const summary = (pages: EditorPage[]) =>
 describe("parallel PDF conversion", () => {
   it("picks a worker count from the page count and PDF_WORKERS", () => {
     process.env.PDF_WORKERS = "3";
-    expect(pdfWorkerCount(4)).toBe(0); // small PDFs stay in the job's thread
-    expect(pdfWorkerCount(12)).toBe(3);
+    expect(pdf_worker_count(4)).toBe(0); // small PDFs stay in the job's thread
+    expect(pdf_worker_count(12)).toBe(3);
     process.env.PDF_WORKERS = "0";
-    expect(pdfWorkerCount(500)).toBe(0);
+    expect(pdf_worker_count(500)).toBe(0);
     delete process.env.PDF_WORKERS;
-    expect(pdfWorkerCount(500)).toBeGreaterThanOrEqual(1);
+    expect(pdf_worker_count(500)).toBeGreaterThanOrEqual(1);
   });
 
   it("gives the same pages and hotspots with worker threads as without", async () => {

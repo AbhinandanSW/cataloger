@@ -109,25 +109,33 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
 };
 
 /** Overrides stored on a workspace; anything left out comes from the plan. */
-export const planOverridesSchema = z
+export const plan_overrides_schema = z
   .object({
     limits: z.object(Object.fromEntries(LIMIT_KEYS.map((k) => [k, z.number().int().min(0).max(1_000_000).nullable()]))).partial(),
     features: z.object(Object.fromEntries(FEATURE_KEYS.map((k) => [k, z.boolean()]))).partial(),
   })
   .partial()
   .strict();
-export type PlanOverrides = z.infer<typeof planOverridesSchema>;
+export type PlanOverrides = z.infer<typeof plan_overrides_schema>;
 
-export type EffectivePlan = { id: PlanId; name: string; limits: PlanLimits; features: PlanFeatures; overridden: boolean };
+/** `enforced` is false when plan limits are off (PLAN_LIMITS=off, the local product): nothing is limited. */
+export type EffectivePlan = { id: PlanId; name: string; limits: PlanLimits; features: PlanFeatures; overridden: boolean; enforced: boolean };
+
+/** Every feature, no limits: what each workspace gets when plan limits are off. */
+export function unlimited_plan(plan_id: string | null | undefined): EffectivePlan {
+  const id = (PLAN_IDS as readonly string[]).includes(plan_id ?? "") ? (plan_id as PlanId) : "free";
+  const limits = Object.fromEntries(LIMIT_KEYS.map((k) => [k, null])) as PlanLimits;
+  return { id, name: "Unlimited", limits, features: { ...all }, overridden: false, enforced: false };
+}
 
 /** The plan as it applies to one workspace: plan defaults with its overrides on top. */
-export function effectivePlan(planId: string | null | undefined, overrides: PlanOverrides | null | undefined): EffectivePlan {
-  const plan = PLANS[(PLAN_IDS as readonly string[]).includes(planId ?? "") ? (planId as PlanId) : "free"];
+export function effective_plan(plan_id: string | null | undefined, overrides: PlanOverrides | null | undefined): EffectivePlan {
+  const plan = PLANS[(PLAN_IDS as readonly string[]).includes(plan_id ?? "") ? (plan_id as PlanId) : "free"];
   const o = overrides ?? {};
   const limits = { ...plan.limits, ...(o.limits as Partial<PlanLimits> | undefined) };
   const features = { ...plan.features, ...(o.features as Partial<PlanFeatures> | undefined) };
   const overridden = Object.keys(o.limits ?? {}).length + Object.keys(o.features ?? {}).length > 0;
-  return { id: plan.id, name: plan.name, limits, features, overridden };
+  return { id: plan.id, name: plan.name, limits, features, overridden, enforced: true };
 }
 
 export type PlanUsage = Record<Exclude<LimitKey, "pagesPerPdf">, number>;
@@ -139,7 +147,7 @@ export type PlanResponse = {
   canChangePlan: boolean;
 };
 
-export const updatePlanBody = z.object({
+export const update_plan_body = z.object({
   plan: z.enum(PLAN_IDS),
-  overrides: planOverridesSchema.optional(),
+  overrides: plan_overrides_schema.optional(),
 });

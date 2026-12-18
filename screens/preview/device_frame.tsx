@@ -26,7 +26,7 @@ export function DeviceFrame({ device, width, height, scale, children }: DeviceFr
     <div
       style={{ width: width + FRAME_PADDING * 2, height: height + FRAME_PADDING * 2, transform: `translate(-50%, -50%) scale(${scale})` }}
       className={cn(
-        "absolute top-1/2 left-1/2 origin-center bg-[#222b26] p-3 shadow-[0_0_0_1px_#34433a,0_30px_80px_rgba(0,0,0,0.5)] [&_iframe]:block [&_iframe]:border-0 [&_iframe]:bg-white",
+        "absolute top-1/2 left-1/2 origin-center bg-[#1b1b1b] p-3 shadow-[0_0_0_1px_#333333,0_30px_80px_rgba(0,0,0,0.5)] [&_iframe]:block [&_iframe]:border-0 [&_iframe]:bg-white",
         FRAME_ROUNDING[device],
       )}
     >

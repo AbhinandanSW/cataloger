@@ -1,17 +1,16 @@
 "use client";
 
-import { ArrowLeft, Eye, Redo2, Undo2 } from "lucide-react";
-import Link from "next/link";
+import { ArrowLeft, Eye } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { return_path } from "@/common/return_path";
 import { useState } from "react";
-import { useStore } from "zustand";
 import { cn } from "@/common/cn";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
 import { StatusPill } from "@/components/status_pill";
-import { useEditorStore } from "@/stores/use_editor_store";
 import { useChangePublicationStatus, usePublishPublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
-import { Button, RadioCards, buttonClass } from "@/ui";
+import { Button, RadioCards, button_class } from "@/ui";
 import { useHasUnsavedPages, type SaveState } from "../use_autosave";
 import { AutoHotspots } from "./auto_hotspots";
 
@@ -24,15 +23,12 @@ const SAVE_LABEL: Record<SaveState, string> = {
   conflict: "A page was changed elsewhere and was reloaded",
 };
 
-const HISTORY_BUTTON =
-  "grid h-[30px] w-[34px] cursor-pointer place-items-center rounded-[9px] border-0 bg-transparent text-ink enabled:hover:bg-surface enabled:hover:shadow-sm disabled:cursor-default disabled:text-faint";
-
 /**
- * The bar across the top of the editor: back link, publication name, save state, undo and redo,
- * auto hotspots, preview and publish.
+ * The bar across the top of the editor: back link, publication name, save state, auto hotspots,
+ * preview and publish. Undo and redo are in the action bar under the pages.
  */
 export function TopBar({ ws, pub, save_state }: { ws: string; pub: PublicationDetail; save_state: SaveState }) {
-  const { undo, redo, pastStates, futureStates } = useStore(useEditorStore.temporal);
+  const router = useRouter();
   const publish = usePublishPublication(ws);
   const change_status = useChangePublicationStatus(ws);
   const [publish_open, set_publish_open] = useState(false);
@@ -52,16 +48,17 @@ export function TopBar({ ws, pub, save_state }: { ws: string; pub: PublicationDe
   };
 
   return (
-    <header className="relative z-4 grid h-[60px] flex-none grid-cols-[1fr_auto] items-center gap-3 border-b border-line bg-surface px-3.5 min-[901px]:grid-cols-[1fr_auto_1fr]">
+    <header className="relative z-4 grid h-[60px] flex-none grid-cols-[1fr_auto] items-center gap-3 border-b border-line bg-surface px-3.5">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Link
-          href={`/w/${ws}/p/${pub.id}`}
-          aria-label="Back to the publication"
-          title="Back to the publication"
-          className="grid size-9 flex-none place-items-center rounded-[10px] border border-line text-ink no-underline hover:border-line-strong hover:bg-surface-2"
+        <button
+          type="button"
+          onClick={() => router.push(return_path(ws))}
+          aria-label="Back"
+          title="Back to where you opened the editor"
+          className="grid size-9 flex-none cursor-pointer place-items-center rounded-[10px] border border-line bg-transparent text-ink hover:border-line-strong hover:bg-surface-2"
         >
           <ArrowLeft size={18} strokeWidth={1.9} />
-        </Link>
+        </button>
         <div className="flex min-w-0 flex-col leading-tight">
           <span className="flex min-w-0 items-center gap-2">
             <b className="max-w-[300px] truncate text-[14.5px] font-semibold">{pub.name}</b>
@@ -74,20 +71,9 @@ export function TopBar({ ws, pub, save_state }: { ws: string; pub: PublicationDe
         </div>
       </div>
 
-      <div className="hidden min-w-0 items-center gap-2.5 min-[901px]:flex">
-        <div role="group" aria-label="History" className="flex gap-0.5 rounded-xl border border-line bg-surface-2 p-[3px]">
-          <button type="button" className={HISTORY_BUTTON} onClick={() => undo()} disabled={pastStates.length === 0} title="Undo (Ctrl+Z)" aria-label="Undo">
-            <Undo2 size={17} strokeWidth={1.9} />
-          </button>
-          <button type="button" className={HISTORY_BUTTON} onClick={() => redo()} disabled={futureStates.length === 0} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
-            <Redo2 size={17} strokeWidth={1.9} />
-          </button>
-        </div>
-      </div>
-
       <div className="flex min-w-0 items-center justify-end gap-2.5">
         <AutoHotspots pub={pub} dirty={dirty || save_state === "saving"} />
-        <a className={buttonClass({ size: "sm" })} href={`/w/${ws}/p/${pub.id}/preview`} target="_blank" rel="noreferrer">
+        <a className={button_class({ size: "sm" })} href={`/w/${ws}/p/${pub.id}/preview`} target="_blank" rel="noreferrer">
           <Eye size={16} strokeWidth={1.9} aria-hidden="true" /> Preview
         </a>
         {published != null && (

@@ -13,7 +13,7 @@ export type FeedTable = { columns: string[]; rows: Record<string, string>[] };
 const MAX_BYTES = 100 * 1024 * 1024;
 
 /** Downloads a feed (http/https only) with a timeout and size cap. */
-export async function fetchFeedText(url: string): Promise<string> {
+export async function fetch_feed_text(url: string): Promise<string> {
   if (!/^https?:\/\//i.test(url)) throw new Error("Feed URL must start with http:// or https://");
   const res = await fetch(url, { signal: AbortSignal.timeout(60_000), redirect: "follow" });
   if (!res.ok) throw new Error(`Feed URL returned ${res.status} ${res.statusText}`);
@@ -25,26 +25,26 @@ export async function fetchFeedText(url: string): Promise<string> {
 }
 
 /** Reads a feed from its URL or its uploaded file in storage. */
-export async function readFeedSource(source: { sourceUrl: string | null; fileKey: string | null }): Promise<string> {
+export async function read_feed_source(source: { sourceUrl: string | null; fileKey: string | null }): Promise<string> {
   if (source.fileKey) {
-    const { getFile } = await import("./storage");
-    return (await getFile(source.fileKey)).toString("utf8");
+    const { get_file } = await import("./storage");
+    return (await get_file(source.fileKey)).toString("utf8");
   }
-  if (source.sourceUrl) return fetchFeedText(source.sourceUrl);
+  if (source.sourceUrl) return fetch_feed_text(source.sourceUrl);
   throw new Error("This feed has no URL or file");
 }
 
 /** Guesses the format from the content when the type is unknown or wrong. */
-export function detectType(text: string, hint?: FeedSourceType): "tsv" | "csv" | "xml" {
+export function detect_type(text: string, hint?: FeedSourceType): "tsv" | "csv" | "xml" {
   const head = text.trimStart().slice(0, 500);
   if (head.startsWith("<")) return "xml";
   if (hint === "tsv" || hint === "csv") return hint;
-  const firstLine = head.split(/\r?\n/)[0] ?? "";
-  return firstLine.split("\t").length > firstLine.split(",").length ? "tsv" : "csv";
+  const first_line = head.split(/\r?\n/)[0] ?? "";
+  return first_line.split("\t").length > first_line.split(",").length ? "tsv" : "csv";
 }
 
-export function parseFeed(text: string, type: "tsv" | "csv" | "xml"): FeedTable {
-  if (type === "xml") return parseXml(text);
+export function parse_feed(text: string, type: "tsv" | "csv" | "xml"): FeedTable {
+  if (type === "xml") return parse_xml(text);
   const result = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), {
     header: true,
     skipEmptyLines: "greedy",
@@ -60,13 +60,13 @@ function flatten(node: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(node)) {
     if (k.startsWith("@_")) continue;
-    if (Array.isArray(v)) out[k] = v.map(textOf).filter(Boolean).join("|");
-    else out[k] = textOf(v);
+    if (Array.isArray(v)) out[k] = v.map(text_of).filter(Boolean).join("|");
+    else out[k] = text_of(v);
   }
   return out;
 }
 
-function textOf(v: unknown): string {
+function text_of(v: unknown): string {
   if (v == null) return "";
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
@@ -77,7 +77,7 @@ function textOf(v: unknown): string {
 }
 
 /** Finds the repeating product element: rss.channel.item, feed.entry, or the largest array of objects. */
-function findItems(doc: unknown): Record<string, unknown>[] {
+function find_items(doc: unknown): Record<string, unknown>[] {
   const d = doc as Record<string, Record<string, Record<string, unknown>>>;
   const direct = d?.rss?.channel?.item ?? (d as Record<string, Record<string, unknown>>)?.feed?.entry;
   if (direct) return (Array.isArray(direct) ? direct : [direct]) as Record<string, unknown>[];
@@ -96,9 +96,9 @@ function findItems(doc: unknown): Record<string, unknown>[] {
   return best;
 }
 
-function parseXml(text: string): FeedTable {
+function parse_xml(text: string): FeedTable {
   const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false, trimValues: true });
-  const items = findItems(parser.parse(text)).map(flatten);
+  const items = find_items(parser.parse(text)).map(flatten);
   const columns = [...new Set(items.slice(0, 200).flatMap((r) => Object.keys(r)))];
   return { columns, rows: items };
 }
@@ -122,12 +122,12 @@ const SYNONYMS: Record<FeedField, string[]> = {
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 /** Picks the most likely feed column for each product field. */
-export function suggestMapping(columns: string[]): FeedFieldMapping {
-  const byNorm = new Map(columns.map((c) => [norm(c), c]));
+export function suggest_mapping(columns: string[]): FeedFieldMapping {
+  const by_norm = new Map(columns.map((c) => [norm(c), c]));
   const mapping: FeedFieldMapping = {};
   const used = new Set<string>();
   for (const [field, names] of Object.entries(SYNONYMS) as [FeedField, string[]][]) {
-    const hit = names.map((n) => byNorm.get(n)).find((c) => c && !used.has(c));
+    const hit = names.map((n) => by_norm.get(n)).find((c) => c && !used.has(c));
     if (hit) {
       mapping[field] = hit;
       used.add(hit);
@@ -153,21 +153,21 @@ export type MappedProduct = {
 };
 
 /** "1.299,00 EUR" / "1,299.00 USD" / "89.95" -> number (or null). */
-export function parsePrice(raw: string | undefined): number | null {
+export function parse_price(raw: string | undefined): number | null {
   if (!raw) return null;
   const m = raw.replace(/\s/g, "").match(/-?[\d.,]+/);
   if (!m) return null;
   let s = m[0];
-  const lastComma = s.lastIndexOf(",");
-  const lastDot = s.lastIndexOf(".");
-  if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", "."); // 1.299,00
+  const last_comma = s.lastIndexOf(",");
+  const last_dot = s.lastIndexOf(".");
+  if (last_comma > last_dot) s = s.replace(/\./g, "").replace(",", "."); // 1.299,00
   else s = s.replace(/,/g, ""); // 1,299.00
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
 
 /** Applies a mapping to one row; returns an error message for rows that cannot be imported. */
-export function mapRow(row: Record<string, string>, mapping: FeedFieldMapping): MappedProduct | { error: string } {
+export function map_row(row: Record<string, string>, mapping: FeedFieldMapping): MappedProduct | { error: string } {
   const get = (f: FeedField) => {
     const col = mapping[f];
     const v = col ? row[col] : undefined;
@@ -184,8 +184,8 @@ export function mapRow(row: Record<string, string>, mapping: FeedFieldMapping): 
     description: get("description")?.slice(0, 5000) ?? null,
     brand: get("brand"),
     category: get("category"),
-    price: parsePrice(get("price") ?? undefined),
-    salePrice: parsePrice(get("salePrice") ?? undefined),
+    price: parse_price(get("price") ?? undefined),
+    salePrice: parse_price(get("salePrice") ?? undefined),
     url: url && /^https?:\/\//i.test(url) ? url : null,
     images: (get("images") ?? "")
       .split(/[|,\s]+/)

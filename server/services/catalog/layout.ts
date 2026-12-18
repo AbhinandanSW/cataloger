@@ -89,7 +89,7 @@ export function mix(a: string, b: string, t: number): string {
  * A price for print. The built-in PDF font covers Latin letters, € $ £ ¥ and similar; for
  * currencies whose sign it lacks (₹, ₽, ₩…) the code is used instead ("INR 6,200.00").
  */
-export function formatPrice(value: number, currency: string): string {
+export function format_price(value: number, currency: string): string {
   const fmt = (display: "narrowSymbol" | "code") =>
     new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: display }).format(value).replace(/[   ]/g, " ");
   try {
@@ -104,11 +104,11 @@ export function formatPrice(value: number, currency: string): string {
  * Splits text into lines no wider than `maxWidth`; at most `maxLines`, the last one shortened
  * with "…" when the text does not fit. Words longer than a line are cut.
  */
-export function wrap(measure: Measure, text: string, font: FontName, size: number, maxWidth: number, maxLines = Infinity): string[] {
+export function wrap(measure: Measure, text: string, font: FontName, size: number, max_width: number, max_lines = Infinity): string[] {
   const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const lines: string[] = [];
   let line = "";
-  const fits = (s: string) => measure(s, font, size) <= maxWidth;
+  const fits = (s: string) => measure(s, font, size) <= max_width;
   for (let i = 0; i < words.length; i++) {
     let word = words[i];
     // A word wider than the line: cut it.
@@ -128,11 +128,11 @@ export function wrap(measure: Measure, text: string, font: FontName, size: numbe
     }
   }
   if (line) lines.push(line);
-  if (lines.length <= maxLines) return lines;
-  const kept = lines.slice(0, maxLines);
-  let last = kept[maxLines - 1];
+  if (lines.length <= max_lines) return lines;
+  const kept = lines.slice(0, max_lines);
+  let last = kept[max_lines - 1];
   while (last && !fits(`${last}…`)) last = last.slice(0, -1).trimEnd();
-  kept[maxLines - 1] = `${last}…`;
+  kept[max_lines - 1] = `${last}…`;
   return kept;
 }
 
@@ -141,7 +141,7 @@ export function wrap(measure: Measure, text: string, font: FontName, size: numbe
 type Ctx = LayoutInput & { W: number; H: number; M: number; accent: string };
 
 /** Text lines from the top of a box: returns the items and the y below the last line. */
-function textBlock(
+function text_block(
   ctx: Ctx,
   lines: string[],
   x: number,
@@ -157,13 +157,13 @@ function textBlock(
 }
 
 /** Price line: the sale price in the accent colour with the old price struck through. */
-function priceItems(ctx: Ctx, p: CatalogProduct, x: number, baseline: number, size: number): Item[] {
+function price_items(ctx: Ctx, p: CatalogProduct, x: number, baseline: number, size: number): Item[] {
   if (!ctx.recipe.show.price || p.price === null) return [];
-  const onSale = p.salePrice !== null && p.salePrice < p.price;
-  const main = formatPrice(onSale ? p.salePrice! : p.price, p.currency);
-  const items: Item[] = [{ kind: "text", text: main, x, y: baseline, font: "bold", size, color: onSale ? ctx.accent : INK }];
-  if (onSale) {
-    const was = formatPrice(p.price, p.currency);
+  const on_sale = p.salePrice !== null && p.salePrice < p.price;
+  const main = format_price(on_sale ? p.salePrice! : p.price, p.currency);
+  const items: Item[] = [{ kind: "text", text: main, x, y: baseline, font: "bold", size, color: on_sale ? ctx.accent : INK }];
+  if (on_sale) {
+    const was = format_price(p.price, p.currency);
     const wx = x + ctx.measure(main, "bold", size) + 8;
     const ww = ctx.measure(was, "regular", size * 0.8);
     items.push(
@@ -174,11 +174,11 @@ function priceItems(ctx: Ctx, p: CatalogProduct, x: number, baseline: number, si
   return items;
 }
 
-function metaLine(ctx: Ctx, p: CatalogProduct): string {
+function meta_line(ctx: Ctx, p: CatalogProduct): string {
   return [ctx.recipe.show.brand ? p.brand : null, ctx.recipe.show.sku ? p.sku : null].filter(Boolean).join(" · ");
 }
 
-function productHotspot(ctx: Ctx, p: CatalogProduct, x: number, y: number, w: number, h: number): PageHotspot {
+function product_hotspot(ctx: Ctx, p: CatalogProduct, x: number, y: number, w: number, h: number): PageHotspot {
   return { x, y, w, h, action: { type: "product", skus: [p.sku], label: p.title.slice(0, 200), quickAdd: ctx.recipe.quickAdd } };
 }
 
@@ -192,83 +192,83 @@ function placeholder(ctx: Ctx, p: CatalogProduct, x: number, y: number, w: numbe
 /** A product card: picture on top, then name, brand/SKU, optional description and price. */
 function card(ctx: Ctx, p: CatalogProduct, x: number, y: number, w: number, h: number, size: "lg" | "md" | "sm"): { items: Item[]; hotspot: PageHotspot } {
   const t = { lg: { title: 12, meta: 8.5, price: 13, desc: 8.5, descLines: 3 }, md: { title: 10.5, meta: 8, price: 11.5, desc: 8, descLines: 2 }, sm: { title: 9, meta: 7.2, price: 10, desc: 0, descLines: 0 } }[size];
-  const showDesc = ctx.recipe.show.description && t.descLines > 0 && Boolean(p.description);
-  const titleLines = wrap(ctx.measure, p.title, "bold", t.title, w, 2);
-  const meta = metaLine(ctx, p);
-  const descLines = showDesc ? wrap(ctx.measure, p.description!, "regular", t.desc, w, t.descLines) : [];
-  const textH =
+  const show_desc = ctx.recipe.show.description && t.descLines > 0 && Boolean(p.description);
+  const title_lines = wrap(ctx.measure, p.title, "bold", t.title, w, 2);
+  const meta = meta_line(ctx, p);
+  const desc_lines = show_desc ? wrap(ctx.measure, p.description!, "regular", t.desc, w, t.descLines) : [];
+  const text_h =
     10 +
-    titleLines.length * t.title * 1.22 +
+    title_lines.length * t.title * 1.22 +
     (meta ? t.meta * 1.6 : 0) +
-    (descLines.length ? descLines.length * t.desc * 1.3 + 3 : 0) +
+    (desc_lines.length ? desc_lines.length * t.desc * 1.3 + 3 : 0) +
     (ctx.recipe.show.price && p.price !== null ? t.price * 1.5 : 0);
-  const imgH = Math.max(40, h - textH);
-  const items: Item[] = [{ kind: "rect", x, y, w, h: imgH, color: CARD }];
-  if (p.image) items.push({ kind: "image", src: { kind: "url", url: p.image }, x, y, w, h: imgH, fit: "contain", pad: Math.min(14, w * 0.06) });
-  else items.push(...placeholder(ctx, p, x, y, w, imgH));
-  let top = y + imgH + 8;
-  const title = textBlock(ctx, titleLines, x, top, "bold", t.title, INK, t.title * 1.22);
+  const img_h = Math.max(40, h - text_h);
+  const items: Item[] = [{ kind: "rect", x, y, w, h: img_h, color: CARD }];
+  if (p.image) items.push({ kind: "image", src: { kind: "url", url: p.image }, x, y, w, h: img_h, fit: "contain", pad: Math.min(14, w * 0.06) });
+  else items.push(...placeholder(ctx, p, x, y, w, img_h));
+  let top = y + img_h + 8;
+  const title = text_block(ctx, title_lines, x, top, "bold", t.title, INK, t.title * 1.22);
   items.push(...title.items);
   top = title.bottom;
   if (meta) {
     items.push({ kind: "text", text: wrap(ctx.measure, meta, "regular", t.meta, w, 1)[0] ?? "", x, y: top + t.meta * 1.3, font: "regular", size: t.meta, color: MUTED });
     top += t.meta * 1.6;
   }
-  if (descLines.length) {
-    const d = textBlock(ctx, descLines, x, top + 2, "regular", t.desc, MUTED, t.desc * 1.3);
+  if (desc_lines.length) {
+    const d = text_block(ctx, desc_lines, x, top + 2, "regular", t.desc, MUTED, t.desc * 1.3);
     items.push(...d.items);
     top = d.bottom + 3;
   }
-  items.push(...priceItems(ctx, p, x, top + t.price * 1.15, t.price));
+  items.push(...price_items(ctx, p, x, top + t.price * 1.15, t.price));
   // The hotspot covers the picture, so its marker and "Add to cart" do not hide the name or price.
-  return { items, hotspot: productHotspot(ctx, p, x, y, w, imgH) };
+  return { items, hotspot: product_hotspot(ctx, p, x, y, w, img_h) };
 }
 
 /** The wide spotlight card: picture left, details right. */
-function wideCard(ctx: Ctx, p: CatalogProduct, x: number, y: number, w: number, h: number, imageShare: number, titleSize: number): { items: Item[]; hotspot: PageHotspot } {
-  const imgW = Math.round(w * imageShare);
-  const tx = x + imgW + 22;
-  const tw = w - imgW - 22;
-  const items: Item[] = [{ kind: "rect", x, y, w: imgW, h, color: CARD }];
-  if (p.image) items.push({ kind: "image", src: { kind: "url", url: p.image }, x, y, w: imgW, h, fit: "contain", pad: 12 });
-  else items.push(...placeholder(ctx, p, x, y, imgW, h));
+function wide_card(ctx: Ctx, p: CatalogProduct, x: number, y: number, w: number, h: number, image_share: number, title_size: number): { items: Item[]; hotspot: PageHotspot } {
+  const img_w = Math.round(w * image_share);
+  const tx = x + img_w + 22;
+  const tw = w - img_w - 22;
+  const items: Item[] = [{ kind: "rect", x, y, w: img_w, h, color: CARD }];
+  if (p.image) items.push({ kind: "image", src: { kind: "url", url: p.image }, x, y, w: img_w, h, fit: "contain", pad: 12 });
+  else items.push(...placeholder(ctx, p, x, y, img_w, h));
   let top = y + 4;
-  const meta = metaLine(ctx, p);
+  const meta = meta_line(ctx, p);
   if (meta) {
-    items.push({ kind: "text", text: wrap(ctx.measure, meta.toUpperCase(), "bold", titleSize * 0.5, tw, 1)[0] ?? "", x: tx, y: top + titleSize * 0.5, font: "bold", size: titleSize * 0.5, color: ctx.accent });
-    top += titleSize * 0.95;
+    items.push({ kind: "text", text: wrap(ctx.measure, meta.toUpperCase(), "bold", title_size * 0.5, tw, 1)[0] ?? "", x: tx, y: top + title_size * 0.5, font: "bold", size: title_size * 0.5, color: ctx.accent });
+    top += title_size * 0.95;
   }
-  const title = textBlock(ctx, wrap(ctx.measure, p.title, "bold", titleSize, tw, 3), tx, top, "bold", titleSize, INK, titleSize * 1.18);
+  const title = text_block(ctx, wrap(ctx.measure, p.title, "bold", title_size, tw, 3), tx, top, "bold", title_size, INK, title_size * 1.18);
   items.push(...title.items);
   top = title.bottom + 6;
-  const priceH = ctx.recipe.show.price && p.price !== null ? titleSize * 1.6 : 0;
+  const price_h = ctx.recipe.show.price && p.price !== null ? title_size * 1.6 : 0;
   if (ctx.recipe.show.description && p.description) {
-    const size = Math.max(8, titleSize * 0.55);
-    const room = Math.floor((y + h - priceH - top) / (size * 1.35));
+    const size = Math.max(8, title_size * 0.55);
+    const room = Math.floor((y + h - price_h - top) / (size * 1.35));
     if (room > 0) {
-      const d = textBlock(ctx, wrap(ctx.measure, p.description, "regular", size, tw, Math.min(room, 10)), tx, top, "regular", size, MUTED, size * 1.35);
+      const d = text_block(ctx, wrap(ctx.measure, p.description, "regular", size, tw, Math.min(room, 10)), tx, top, "regular", size, MUTED, size * 1.35);
       items.push(...d.items);
       top = d.bottom + 4;
     }
   }
-  items.push(...priceItems(ctx, p, tx, Math.min(y + h - 4, top + titleSize * 1.1), titleSize * 0.95));
-  return { items, hotspot: productHotspot(ctx, p, x, y, imgW, h) };
+  items.push(...price_items(ctx, p, tx, Math.min(y + h - 4, top + title_size * 1.1), title_size * 0.95));
+  return { items, hotspot: product_hotspot(ctx, p, x, y, img_w, h) };
 }
 
 /** Header (section name, catalog title) and footer (page number) of a products page. */
-function chrome(ctx: Ctx, sectionTitle: string, pageNumber: number): Item[] {
+function chrome(ctx: Ctx, section_title: string, page_number: number): Item[] {
   const { W, H, M } = ctx;
   return [
-    { kind: "text", text: wrap(ctx.measure, sectionTitle.toUpperCase(), "bold", 8.5, (W - 2 * M) * 0.55, 1)[0] ?? "", x: M, y: M + 6, font: "bold", size: 8.5, color: ctx.accent },
+    { kind: "text", text: wrap(ctx.measure, section_title.toUpperCase(), "bold", 8.5, (W - 2 * M) * 0.55, 1)[0] ?? "", x: M, y: M + 6, font: "bold", size: 8.5, color: ctx.accent },
     { kind: "text", text: wrap(ctx.measure, ctx.recipe.cover.title, "regular", 8.5, (W - 2 * M) * 0.4, 1)[0] ?? "", x: W - M, y: M + 6, font: "regular", size: 8.5, color: MUTED, align: "right" },
     { kind: "line", x1: M, y1: M + 14, x2: W - M, y2: M + 14, color: LINE, width: 0.8 },
-    { kind: "text", text: String(pageNumber), x: W - M, y: H - M / 2 - 2, font: "bold", size: 8.5, color: INK, align: "right" },
+    { kind: "text", text: String(page_number), x: W - M, y: H - M / 2 - 2, font: "bold", size: 8.5, color: INK, align: "right" },
     { kind: "text", text: wrap(ctx.measure, ctx.workspaceName, "regular", 8, W / 2, 1)[0] ?? "", x: M, y: H - M / 2 - 2, font: "regular", size: 8, color: FAINT },
   ];
 }
 
 /** Products pages of one section in its layout. */
-function productPages(ctx: Ctx, section: CatalogSection, products: CatalogProduct[], firstPage: number): LaidPage[] {
+function product_pages(ctx: Ctx, section: CatalogSection, products: CatalogProduct[], first_page: number): LaidPage[] {
   const { W, H, M } = ctx;
   const top = M + 30;
   const bottom = H - M - 6;
@@ -279,16 +279,16 @@ function productPages(ctx: Ctx, section: CatalogSection, products: CatalogProduc
   for (let i = 0; i < products.length; i += per[section.layout]) chunks.push(products.slice(i, i + per[section.layout]));
 
   return chunks.map((chunk, n) => {
-    const items: Item[] = chrome(ctx, section.title, firstPage + n);
+    const items: Item[] = chrome(ctx, section.title, first_page + n);
     const hotspots: PageHotspot[] = [];
     const add = (c: { items: Item[]; hotspot: PageHotspot }) => {
       items.push(...c.items);
       hotspots.push(c.hotspot);
     };
     const grid = (list: CatalogProduct[], cols: number, rows: number, x0: number, y0: number, w: number, h: number, gap: number, size: "lg" | "md" | "sm") => {
-      const cellW = (w - gap * (cols - 1)) / cols;
-      const cellH = (h - gap * (rows - 1)) / rows;
-      list.forEach((p, i) => add(card(ctx, p, x0 + (i % cols) * (cellW + gap), y0 + Math.floor(i / cols) * (cellH + gap), cellW, cellH, size)));
+      const cell_w = (w - gap * (cols - 1)) / cols;
+      const cell_h = (h - gap * (rows - 1)) / rows;
+      list.forEach((p, i) => add(card(ctx, p, x0 + (i % cols) * (cell_w + gap), y0 + Math.floor(i / cols) * (cell_h + gap), cell_w, cell_h, size)));
     };
 
     switch (section.layout) {
@@ -299,19 +299,19 @@ function productPages(ctx: Ctx, section: CatalogSection, products: CatalogProduc
         grid(chunk, 3, 3, M, top, cw, ch, 16, "sm");
         break;
       case "hero": {
-        const heroH = Math.round(ch * 0.4);
-        add(wideCard(ctx, chunk[0], M, top, cw, heroH, 0.52, 20));
-        items.push({ kind: "line", x1: M, y1: top + heroH + 14, x2: W - M, y2: top + heroH + 14, color: LINE, width: 0.8 });
-        grid(chunk.slice(1), 2, 2, M, top + heroH + 30, cw, ch - heroH - 30, 16, "sm");
+        const hero_h = Math.round(ch * 0.4);
+        add(wide_card(ctx, chunk[0], M, top, cw, hero_h, 0.52, 20));
+        items.push({ kind: "line", x1: M, y1: top + hero_h + 14, x2: W - M, y2: top + hero_h + 14, color: LINE, width: 0.8 });
+        grid(chunk.slice(1), 2, 2, M, top + hero_h + 30, cw, ch - hero_h - 30, 16, "sm");
         break;
       }
       case "list": {
         const gap = 18;
-        const rowH = (ch - gap * 3) / 4;
+        const row_h = (ch - gap * 3) / 4;
         chunk.forEach((p, i) => {
-          const y = top + i * (rowH + gap);
-          add(wideCard(ctx, p, M, y, cw, rowH, 0.34, 13));
-          if (i < chunk.length - 1) items.push({ kind: "line", x1: M, y1: y + rowH + gap / 2, x2: W - M, y2: y + rowH + gap / 2, color: LINE, width: 0.6 });
+          const y = top + i * (row_h + gap);
+          add(wide_card(ctx, p, M, y, cw, row_h, 0.34, 13));
+          if (i < chunk.length - 1) items.push({ kind: "line", x1: M, y1: y + row_h + gap / 2, x2: W - M, y2: y + row_h + gap / 2, color: LINE, width: 0.6 });
         });
         break;
       }
@@ -320,40 +320,40 @@ function productPages(ctx: Ctx, section: CatalogSection, products: CatalogProduc
   });
 }
 
-function coverPage(ctx: Ctx, products: CatalogProduct[]): LaidPage {
+function cover_page(ctx: Ctx, products: CatalogProduct[]): LaidPage {
   const { W, H, M } = ctx;
-  const imgH = Math.round(H * 0.6);
+  const img_h = Math.round(H * 0.6);
   const items: Item[] = [{ kind: "rect", x: 0, y: 0, w: W, h: H, color: ctx.accent }];
   if (ctx.coverImage) {
-    items.push({ kind: "image", src: ctx.coverImage, x: 0, y: 0, w: W, h: imgH, fit: "cover" });
+    items.push({ kind: "image", src: ctx.coverImage, x: 0, y: 0, w: W, h: img_h, fit: "cover" });
   } else {
     // A mosaic of the first products on a light background.
-    items.push({ kind: "rect", x: 0, y: 0, w: W, h: imgH, color: CARD });
+    items.push({ kind: "rect", x: 0, y: 0, w: W, h: img_h, color: CARD });
     const pics = products.filter((p) => p.image).slice(0, 4);
     if (!pics.length) {
       // No pictures at all: a large monogram of the title.
       const words = ctx.recipe.cover.title.split(/\s+/).filter(Boolean);
       const mono = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "C").slice(0, 2)).toUpperCase();
-      items.push({ kind: "rect", x: 0, y: 0, w: W, h: imgH, color: mix(ctx.accent, WHITE, 0.9) });
-      items.push({ kind: "text", text: mono, x: W / 2, y: imgH / 2 + imgH * 0.16, font: "bold", size: imgH * 0.46, color: mix(ctx.accent, WHITE, 0.72), align: "center" });
+      items.push({ kind: "rect", x: 0, y: 0, w: W, h: img_h, color: mix(ctx.accent, WHITE, 0.9) });
+      items.push({ kind: "text", text: mono, x: W / 2, y: img_h / 2 + img_h * 0.16, font: "bold", size: img_h * 0.46, color: mix(ctx.accent, WHITE, 0.72), align: "center" });
     }
     const gap = 10;
     const cols = pics.length > 1 ? 2 : 1;
     const rows = pics.length > 2 ? 2 : 1;
     const cw = (W - 2 * M - gap * (cols - 1)) / cols;
-    const chh = (imgH - 2 * M - gap * (rows - 1)) / rows;
+    const chh = (img_h - 2 * M - gap * (rows - 1)) / rows;
     pics.forEach((p, i) => {
       const x = M + (i % cols) * (cw + gap);
       const y = M + Math.floor(i / cols) * (chh + gap);
       items.push({ kind: "rect", x, y, w: cw, h: chh, color: WHITE }, { kind: "image", src: { kind: "url", url: p.image! }, x, y, w: cw, h: chh, fit: "contain", pad: 14 });
     });
   }
-  let top = imgH + M * 0.9;
-  const title = textBlock(ctx, wrap(ctx.measure, ctx.recipe.cover.title, "bold", 32, W - 2 * M, 3), M, top, "bold", 32, WHITE, 36);
+  let top = img_h + M * 0.9;
+  const title = text_block(ctx, wrap(ctx.measure, ctx.recipe.cover.title, "bold", 32, W - 2 * M, 3), M, top, "bold", 32, WHITE, 36);
   items.push(...title.items);
   top = title.bottom + 8;
   if (ctx.recipe.cover.subtitle) {
-    const sub = textBlock(ctx, wrap(ctx.measure, ctx.recipe.cover.subtitle, "regular", 13, W - 2 * M, 3), M, top, "regular", 13, mix(ctx.accent, WHITE, 0.78), 18);
+    const sub = text_block(ctx, wrap(ctx.measure, ctx.recipe.cover.subtitle, "regular", 13, W - 2 * M, 3), M, top, "regular", 13, mix(ctx.accent, WHITE, 0.78), 18);
     items.push(...sub.items);
   }
   items.push(
@@ -363,43 +363,43 @@ function coverPage(ctx: Ctx, products: CatalogProduct[]): LaidPage {
   return { kind: "cover", label: "Cover", items, hotspots: [] };
 }
 
-function contentsPage(ctx: Ctx, entries: { title: string; page: number; products: number }[]): LaidPage {
+function contents_page(ctx: Ctx, entries: { title: string; page: number; products: number }[]): LaidPage {
   const { W, M } = ctx;
   const items: Item[] = [
     { kind: "text", text: "Contents", x: M, y: M + 40, font: "bold", size: 30, color: INK },
     { kind: "line", x1: M, y1: M + 58, x2: M + 36, y2: M + 58, color: ctx.accent, width: 2 },
   ];
   const hotspots: PageHotspot[] = [];
-  const rowH = Math.min(46, (ctx.H - M * 2 - 120) / Math.max(1, entries.length));
+  const row_h = Math.min(46, (ctx.H - M * 2 - 120) / Math.max(1, entries.length));
   entries.forEach((e, i) => {
-    const y = M + 96 + i * rowH;
+    const y = M + 96 + i * row_h;
     const num = String(i + 1).padStart(2, "0");
-    const titleW = W - 2 * M - 110;
-    const size = rowH < 30 ? 11 : 14;
+    const title_w = W - 2 * M - 110;
+    const size = row_h < 30 ? 11 : 14;
     items.push(
       { kind: "text", text: num, x: M, y, font: "bold", size, color: ctx.accent },
-      { kind: "text", text: wrap(ctx.measure, e.title, "bold", size, titleW, 1)[0] ?? "", x: M + 36, y, font: "bold", size, color: INK },
+      { kind: "text", text: wrap(ctx.measure, e.title, "bold", size, title_w, 1)[0] ?? "", x: M + 36, y, font: "bold", size, color: INK },
       { kind: "text", text: String(e.page), x: W - M, y, font: "bold", size, color: INK, align: "right" },
-      { kind: "line", x1: M, y1: y + rowH * 0.42, x2: W - M, y2: y + rowH * 0.42, color: LINE, width: 0.6 },
+      { kind: "line", x1: M, y1: y + row_h * 0.42, x2: W - M, y2: y + row_h * 0.42, color: LINE, width: 0.6 },
     );
-    if (rowH >= 30) items.push({ kind: "text", text: `${e.products} product${e.products === 1 ? "" : "s"}`, x: M + 36, y: y + 14, font: "regular", size: 8.5, color: MUTED });
-    hotspots.push({ x: M, y: y - size - 4, w: W - 2 * M, h: rowH * 0.42 + size + 2, action: { type: "page", page: e.page, label: e.title } });
+    if (row_h >= 30) items.push({ kind: "text", text: `${e.products} product${e.products === 1 ? "" : "s"}`, x: M + 36, y: y + 14, font: "regular", size: 8.5, color: MUTED });
+    hotspots.push({ x: M, y: y - size - 4, w: W - 2 * M, h: row_h * 0.42 + size + 2, action: { type: "page", page: e.page, label: e.title } });
   });
   return { kind: "contents", label: "Contents", items, hotspots };
 }
 
-function dividerPage(ctx: Ctx, section: CatalogSection, index: number, products: CatalogProduct[]): LaidPage {
+function divider_page(ctx: Ctx, section: CatalogSection, index: number, products: CatalogProduct[]): LaidPage {
   const { W, H, M } = ctx;
   const items: Item[] = [
     { kind: "rect", x: 0, y: 0, w: W, h: H, color: ctx.accent },
     { kind: "text", text: String(index + 1).padStart(2, "0"), x: M, y: M + 70, font: "bold", size: 64, color: mix(ctx.accent, WHITE, 0.3) },
   ];
   let top = M + 110;
-  const title = textBlock(ctx, wrap(ctx.measure, section.title, "bold", 34, W - 2 * M, 3), M, top, "bold", 34, WHITE, 38);
+  const title = text_block(ctx, wrap(ctx.measure, section.title, "bold", 34, W - 2 * M, 3), M, top, "bold", 34, WHITE, 38);
   items.push(...title.items);
   top = title.bottom + 14;
   if (section.intro) {
-    const intro = textBlock(ctx, wrap(ctx.measure, section.intro, "regular", 12.5, Math.min(W - 2 * M, 420), 9), M, top, "regular", 12.5, mix(ctx.accent, WHITE, 0.82), 18);
+    const intro = text_block(ctx, wrap(ctx.measure, section.intro, "regular", 12.5, Math.min(W - 2 * M, 420), 9), M, top, "regular", 12.5, mix(ctx.accent, WHITE, 0.82), 18);
     items.push(...intro.items);
   }
   // A strip of the section's first pictures.
@@ -412,19 +412,19 @@ function dividerPage(ctx: Ctx, section: CatalogSection, index: number, products:
     pics.forEach((p, i) => {
       const x = M + i * (size + gap);
       items.push({ kind: "rect", x, y, w: size, h: size, color: WHITE }, { kind: "image", src: { kind: "url", url: p.image! }, x, y, w: size, h: size, fit: "contain", pad: 10 });
-      hotspots.push(productHotspot(ctx, p, x, y, size, size));
+      hotspots.push(product_hotspot(ctx, p, x, y, size, size));
     });
   }
   return { kind: "divider", label: section.title, items, hotspots };
 }
 
-function backPage(ctx: Ctx): LaidPage {
+function back_page(ctx: Ctx): LaidPage {
   const { W, H, M } = ctx;
   const back = ctx.recipe.backPage;
   const items: Item[] = [{ kind: "rect", x: 0, y: 0, w: W, h: H, color: ctx.accent }];
   const hotspots: PageHotspot[] = [];
   const text = back?.text || "Thank you for browsing.";
-  const block = textBlock(ctx, wrap(ctx.measure, text, "bold", 24, W - 2 * M, 5), W / 2, H * 0.38, "bold", 24, WHITE, 30, "center");
+  const block = text_block(ctx, wrap(ctx.measure, text, "bold", 24, W - 2 * M, 5), W / 2, H * 0.38, "bold", 24, WHITE, 30, "center");
   items.push(...block.items);
   let top = block.bottom + 20;
   if (back?.url) {
@@ -443,7 +443,7 @@ function backPage(ctx: Ctx): LaidPage {
 }
 
 /** Lays out the whole catalog. */
-export function layoutCatalog(input: LayoutInput): CatalogLayoutResult {
+export function layout_catalog(input: LayoutInput): CatalogLayoutResult {
   const size = PAGE_SIZE_POINTS[input.recipe.pageSize];
   const ctx: Ctx = { ...input, W: size.w, H: size.h, M: size.w < 650 ? 40 : 48, accent: input.recipe.accentColor };
   const warnings: string[] = [];
@@ -452,24 +452,24 @@ export function layoutCatalog(input: LayoutInput): CatalogLayoutResult {
     return s.products.length > 0;
   });
 
-  const pages: LaidPage[] = [coverPage(ctx, filled.flatMap((s) => s.products))];
-  const withContents = input.recipe.contentsPage && filled.length >= 2;
-  if (withContents) pages.push({ kind: "contents", label: "Contents", items: [], hotspots: [] }); // filled in below
+  const pages: LaidPage[] = [cover_page(ctx, filled.flatMap((s) => s.products))];
+  const with_contents = input.recipe.contentsPage && filled.length >= 2;
+  if (with_contents) pages.push({ kind: "contents", label: "Contents", items: [], hotspots: [] }); // filled in below
 
   const toc: TocEntry[] = [];
   const entries: { title: string; page: number; products: number }[] = [];
   filled.forEach(({ section, products }, i) => {
     const start = pages.length + 1;
-    if (input.recipe.dividers) pages.push(dividerPage(ctx, section, i, products));
-    pages.push(...productPages(ctx, section, products, pages.length + 1));
+    if (input.recipe.dividers) pages.push(divider_page(ctx, section, i, products));
+    pages.push(...product_pages(ctx, section, products, pages.length + 1));
     toc.push({ id: section.id.slice(0, 64), title: section.title, page: start, level: 0 });
     entries.push({ title: section.title, page: start, products: products.length });
   });
-  if (withContents) {
-    pages[1] = contentsPage(ctx, entries);
+  if (with_contents) {
+    pages[1] = contents_page(ctx, entries);
     toc.unshift({ id: "contents", title: "Contents", page: 2, level: 0 });
   }
-  pages.push(backPage(ctx));
+  pages.push(back_page(ctx));
 
   return {
     width: size.w,

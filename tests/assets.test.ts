@@ -1,13 +1,13 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import type { AssetItem, EditorPage, PresignResponse, PublicationSummary, ViewerPagesChunk, WorkspaceResponse } from "@/types/api";
-import { getFile } from "@/server/services/storage";
-import { drainJobs } from "@/worker/jobs";
+import { get_file } from "@/server/services/storage";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
-async function uploadBytes(c: TestClient, bytes: Uint8Array, fileName: string, contentType: string) {
-  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName, contentType, size: bytes.byteLength });
+async function upload_bytes(c: TestClient, bytes: Uint8Array, file_name: string, contentType: string) {
+  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: file_name, contentType, size: bytes.byteLength });
   expect(pre.status).toBe(201);
   expect((await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes)).status).toBe(200);
   return pre.body.uploadKey;
@@ -22,21 +22,21 @@ describe("media library", () => {
     await c.signup("Media");
     const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Media Co" })).body.workspace.slug;
 
-    const image = await c.post<AssetItem>(`/workspaces/${ws}/assets`, { uploadKey: await uploadBytes(c, await png(3000, 1500), "sofa.png", "image/png") });
+    const image = await c.post<AssetItem>(`/workspaces/${ws}/assets`, { uploadKey: await upload_bytes(c, await png(3000, 1500), "sofa.png", "image/png") });
     expect(image.status).toBe(201);
     expect(image.body).toMatchObject({ kind: "image", fileName: "sofa.png", width: 3000, height: 1500 });
     // Readers get a WebP of at most 2000 px, never the original.
     const display = await c.request("GET", image.body.url);
     expect(display.status).toBe(200);
-    const meta = await sharp(await getFile(image.body.url.replace("/api/internal/files/", ""))).metadata();
+    const meta = await sharp(await get_file(image.body.url.replace("/api/internal/files/", ""))).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(["webp", 2000, 1000]);
 
     // Not an image at all -> 400, nothing left behind.
-    const junk = await c.post(`/workspaces/${ws}/assets`, { uploadKey: await uploadBytes(c, new Uint8Array([1, 2, 3, 4]), "x.png", "image/png") });
+    const junk = await c.post(`/workspaces/${ws}/assets`, { uploadKey: await upload_bytes(c, new Uint8Array([1, 2, 3, 4]), "x.png", "image/png") });
     expect(junk.status).toBe(400);
 
     const video = await c.post<AssetItem>(`/workspaces/${ws}/assets`, {
-      uploadKey: await uploadBytes(c, new Uint8Array(Buffer.from("fake mp4 bytes for the test")), "clip.mp4", "video/mp4"),
+      uploadKey: await upload_bytes(c, new Uint8Array(Buffer.from("fake mp4 bytes for the test")), "clip.mp4", "video/mp4"),
     });
     expect(video.body).toMatchObject({ kind: "video", thumbUrl: null });
     const ranged = await c.request("GET", video.body.url, undefined, { range: "bytes=5-7" });
@@ -47,10 +47,10 @@ describe("media library", () => {
     expect((await c.patch<AssetItem>(`/assets/${image.body.id}`, { fileName: "Living room" })).body.fileName).toBe("Living room");
 
     // Use the image in a slideshow hotspot; the viewer manifest resolves it.
-    const bytes = makeTestPdf();
-    const pdfKey = await uploadBytes(c, bytes, "c.pdf", "application/pdf");
-    const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Media", uploadKey: pdfKey })).body;
-    await drainJobs();
+    const bytes = make_test_pdf();
+    const pdf_key = await upload_bytes(c, bytes, "c.pdf", "application/pdf");
+    const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Media", uploadKey: pdf_key })).body;
+    await drain_jobs();
     const pages = (await c.get<EditorPage[]>(`/publications/${pub.id}/pages`)).body;
     const save = await c.put(`/publications/${pub.id}/pages/2/overlays`, {
       version: pages[1].overlaysVersion,

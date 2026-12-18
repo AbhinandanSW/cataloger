@@ -1,5 +1,5 @@
 import { cn } from "@/common/cn";
-import { formatPrice } from "@/common/format";
+import { format_price } from "@/common/format";
 import type { ProductListItem } from "@/types/api";
 import { Chip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui";
 
@@ -67,11 +67,11 @@ function ProductName({ product }: { product: ProductListItem }) {
 
 function ProductPrice({ product }: { product: ProductListItem }) {
   const on_sale = product.salePrice != null && product.price != null && product.salePrice < product.price;
-  if (!on_sale) return <>{formatPrice(product.price, product.currency)}</>;
+  if (!on_sale) return <>{format_price(product.price, product.currency)}</>;
 
   return (
     <>
-      <b className="text-bad">{formatPrice(product.salePrice, product.currency)}</b> <s className="text-xs text-faint">{formatPrice(product.price, product.currency)}</s>
+      <b className="text-bad">{format_price(product.salePrice, product.currency)}</b> <s className="text-xs text-faint">{format_price(product.price, product.currency)}</s>
     </>
   );
 }

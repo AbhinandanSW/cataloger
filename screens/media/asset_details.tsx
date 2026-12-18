@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { formatBytes, timeAgo } from "@/common/format";
+import { format_bytes, time_ago } from "@/common/format";
 import { useDeleteAsset, useRenameAsset } from "@/hooks/queries/use_assets";
 import { useCopyToClipboard } from "@/hooks/use_copy_to_clipboard";
 import type { AssetItem } from "@/types/api";
@@ -45,8 +45,8 @@ export function AssetDetails({ ws, item, canEdit, onClose }: AssetDetailsProps) 
   const facts = [
     { label: "Type", value: item.kind === "image" ? "Image" : "Video" },
     ...(item.width ? [{ label: "Size", value: `${item.width} × ${item.height}` }] : []),
-    { label: "File", value: formatBytes(item.size) },
-    { label: "Added", value: timeAgo(new Date(item.createdAt)) },
+    { label: "File", value: format_bytes(item.size) },
+    { label: "Added", value: time_ago(new Date(item.createdAt)) },
   ];
 
   return (

@@ -3,15 +3,15 @@ import {
     type OrderDetail,
     type OrderSummary,
 } from "@/types/api";
-import { ORDER_STATUSES, isPublicStatus } from "@/types/enums";
+import { ORDER_STATUSES, is_public_status } from "@/types/enums";
 import type { Order } from "@/types/models";
 import { eq } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
-import { requireWorkspaceRoleById } from "@/server/auth/session";
-import { isUnlocked } from "@/server/auth/viewer_access";
-import { HttpError, notFound } from "@/server/http/responses";
-import { hasFeature } from "./plan";
+import { require_workspace_role_by_id } from "@/server/auth/session";
+import { is_unlocked } from "@/server/auth/viewer_access";
+import { HttpError, not_found } from "@/server/http/responses";
+import { has_feature } from "./plan";
 
 /**
  * Orders from the reader's built-in cart, and the studio's Sales section.
@@ -36,7 +36,7 @@ export const CODE_MINUTES = 10;
  * 123456 when running locally with nothing to send email (embedded database, no SMTP_HOST or
  * RESEND_API_KEY). Never on Vercel. The email is still written as usual.
  */
-export function checkoutTestCode(): string | null {
+export function checkout_test_code(): string | null {
   if (process.env.VERCEL) return null;
   const set = process.env.CHECKOUT_TEST_CODE?.trim();
   if (set) return /^\d{6}$/.test(set) ? set : null;
@@ -50,20 +50,20 @@ export const TOKEN_HOURS = 2;
 
 export const o = schema.orders;
 
-export const codes = schema.checkoutCodes;
+export const codes = schema.checkout_codes;
 
 /** A published publication that takes orders, with its workspace. */
-export async function orderablePublication(req: Request, publicationId: string) {
+export async function orderable_publication(req: Request, publication_id: string) {
   const [row] = await db
     .select({ pub: schema.publications, workspace: schema.workspaces })
     .from(schema.publications)
     .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.publications.workspaceId))
-    .where(eq(schema.publications.id, publicationId));
-  if (!row || !isPublicStatus(row.pub.status) || !row.pub.publishedSnapshotId || !isUnlocked(req, row.pub)) {
-    throw notFound("Publication");
+    .where(eq(schema.publications.id, publication_id));
+  if (!row || !is_public_status(row.pub.status) || !row.pub.publishedSnapshotId || !is_unlocked(req, row.pub)) {
+    throw not_found("Publication");
   }
   const settings = { ...row.workspace.settings, ...row.pub.settings };
-  if (!hasFeature(row.workspace, "products") || settings.orders === false) {
+  if (!has_feature(row.workspace, "products") || settings.orders === false) {
     throw new HttpError(403, "orders_off", "This catalog does not take orders online. Contact the shop to order.");
   }
   return row;
@@ -72,11 +72,11 @@ export async function orderablePublication(req: Request, publicationId: string) 
 /** "CT-7F3K2Q": no 0/O or 1/I, so it can be read out on the phone. */
 export const ORDER_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
-export const orderNumber = () => "CT-" + Array.from({ length: 6 }, () => ORDER_CHARS[randomInt(0, ORDER_CHARS.length)]).join("");
+export const order_number = () => "CT-" + Array.from({ length: 6 }, () => ORDER_CHARS[randomInt(0, ORDER_CHARS.length)]).join("");
 
 // ---- Sales (team + API keys) ---------------------------------------------------------
 export 
-const toSummary = (r: Order): OrderSummary => ({
+const to_summary = (r: Order): OrderSummary => ({
   id: r.id,
   number: r.number,
   status: r.status,
@@ -90,8 +90,8 @@ const toSummary = (r: Order): OrderSummary => ({
   createdAt: r.createdAt.toISOString(),
 });
 
-export const toDetail = (r: Order): OrderDetail => ({
-  ...toSummary(r),
+export const to_detail = (r: Order): OrderDetail => ({
+  ...to_summary(r),
   phone: r.phone,
   note: r.note,
   items: r.items,
@@ -100,7 +100,7 @@ export const toDetail = (r: Order): OrderDetail => ({
   updatedAt: r.updatedAt.toISOString(),
 });
 
-export const listQuery = z.object({
+export const list_query = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   q: z.string().trim().max(200).optional(),
   /** Only orders not yet copied to another system (for sync jobs). */
@@ -110,9 +110,9 @@ export const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
-export async function findOrder(userId: string, id: string, minRole: "viewer" | "editor") {
+export async function find_order(user_id: string, id: string, min_role: "viewer" | "editor") {
   const [row] = await db.select().from(o).where(eq(o.id, id));
-  if (!row) throw notFound("Order");
-  await requireWorkspaceRoleById(userId, row.workspaceId, minRole);
+  if (!row) throw not_found("Order");
+  await require_workspace_role_by_id(user_id, row.workspaceId, min_role);
   return row;
 }

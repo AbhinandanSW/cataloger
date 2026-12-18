@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { UnlockForm } from "@/components/unlock_form";
-import { ApiRequestError, apiFetch } from "@/common/api_client";
+import { ApiRequestError, api_fetch } from "@/common/api_client";
 import type { ViewerManifest } from "@/types/api";
 import { Reader } from "./reader";
 
@@ -33,7 +33,7 @@ function Message({ title, children }: { title?: string; children?: string }) {
 export function FlipbookViewer({ ws, slug, preview = false, embed = false, initialPage = 1 }: FlipbookViewerProps) {
   const manifest = useQuery({
     queryKey: ["viewer", ws, slug, preview],
-    queryFn: () => apiFetch<ViewerManifest>(`/v/${ws}/${slug}/manifest${preview ? "?preview=1" : ""}`),
+    queryFn: () => api_fetch<ViewerManifest>(`/v/${ws}/${slug}/manifest${preview ? "?preview=1" : ""}`),
     retry: false,
     staleTime: 60_000,
   });

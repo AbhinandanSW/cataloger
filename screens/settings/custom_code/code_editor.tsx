@@ -32,8 +32,8 @@ export function CodeEditor({ value, onChange, onSave, readOnly, maxLength, ref }
   }
 
   return (
-    <div className="flex h-[420px] overflow-hidden rounded-lg border border-[#1f2b24] bg-[#0d1510] focus-within:border-accent focus-within:shadow-focus">
-      <div ref={gutter} aria-hidden="true" className="w-11 flex-none select-none overflow-hidden border-r border-[#1a241e] bg-[#0a110d] py-3.5 pr-2 text-right font-mono text-[13px] leading-[1.65] text-[#4d6657]">
+    <div className="flex h-[420px] overflow-hidden rounded-lg border border-[#2a2a2a] bg-[#0f0f0f] focus-within:border-accent focus-within:shadow-focus">
+      <div ref={gutter} aria-hidden="true" className="w-11 flex-none select-none overflow-hidden border-r border-[#1e1e1e] bg-[#0b0b0b] py-3.5 pr-2 text-right font-mono text-[13px] leading-[1.65] text-[#6a6a6a]">
         {Array.from({ length: lines }, (_, index) => (
           <span key={index} className="block">
             {index + 1}
@@ -55,7 +55,7 @@ export function CodeEditor({ value, onChange, onSave, readOnly, maxLength, ref }
           if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop;
         }}
         onChange={(event) => onChange(event.target.value)}
-        className="flex-1 resize-none overflow-auto whitespace-pre border-0 bg-transparent px-4 py-3.5 font-mono text-[13px] leading-[1.65] text-[#d8f3e2] caret-[#4ade80] [tab-size:2] placeholder:text-[#4d6657] focus:outline-none"
+        className="flex-1 resize-none overflow-auto whitespace-pre border-0 bg-transparent px-4 py-3.5 font-mono text-[13px] leading-[1.65] text-[#f3f3f3] caret-[#f26b1d] [tab-size:2] placeholder:text-[#6a6a6a] focus:outline-none"
       />
     </div>
   );

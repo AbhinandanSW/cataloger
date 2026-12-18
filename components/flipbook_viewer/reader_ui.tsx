@@ -17,7 +17,7 @@ export function ReaderIconButton({ className, ...rest }: ButtonHTMLAttributes<HT
   );
 }
 
-const CTA_CLASS = "block w-full rounded-sm border-0 bg-reader-accent p-2.5 text-center text-base font-semibold text-white no-underline cursor-pointer disabled:cursor-default disabled:opacity-50";
+const CTA_CLASS = "block w-full rounded-sm border-0 bg-reader-button p-2.5 text-center text-base font-semibold text-white no-underline cursor-pointer disabled:cursor-default disabled:opacity-50";
 
 /** The filled button: "Order", "View in shop". */
 export function CtaButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -55,7 +55,7 @@ export function ProductThumb({ src, size, className }: { src?: string | null; si
 type Stock = { label: string; tone: "in" | "low" | "out" };
 
 /** Stock from the feed's availability text. */
-export function stockOf(product: ProductCard): Stock {
+export function stock_of(product: ProductCard): Stock {
   const availability = (product.availability ?? "").toLowerCase();
   if (/out|sold/.test(availability)) return { label: "Out of stock", tone: "out" };
   if (/low|few|limited|preorder|backorder/.test(availability)) return { label: availability.includes("pre") ? "Pre-order" : "Low stock", tone: "low" };
@@ -65,11 +65,11 @@ export function stockOf(product: ProductCard): Stock {
 const STOCK_TONES: Record<Stock["tone"], string> = {
   in: "bg-[#e7f5ec] text-[#1d7a4b]",
   low: "bg-[#fdf2df] text-[#a65d00]",
-  out: "bg-[#f1f3f2] text-[#6b7a72]",
+  out: "bg-[#f2f2f2] text-[#6e6e6e]",
 };
 
 export function StockBadge({ product }: { product: ProductCard }) {
-  const stock = stockOf(product);
+  const stock = stock_of(product);
   return (
     <span className={cn("inline-flex items-center gap-[5px] self-start rounded-full px-2 py-0.5 text-[11px] font-semibold", STOCK_TONES[stock.tone])}>
       <i className="size-1.5 rounded-full bg-current" />

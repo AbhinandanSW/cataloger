@@ -1,13 +1,14 @@
+import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import sharp from "sharp";
 import type { DetectOptions } from "@/types/api";
 import type { PageImageSize, PageSplit } from "@/types/enums";
 import type { Hotspot } from "@/types/overlay";
 import type { PageImageKeys } from "@/types/settings";
 import { PAGE_IMAGE_SIZES } from "../../../types/enums.ts";
-import { putFile } from "../../../server/services/storage.ts";
+import { put_file } from "../../../server/services/storage.ts";
 import {
-  detectPage,
-  parseHotspotAnnotation,
+  detect_page,
+  parse_hotspot_annotation,
   type FoundAnnotation,
   type FoundLink,
   type PageInput,
@@ -27,9 +28,32 @@ export type DocLike = InstanceType<Mupdf["Document"]>;
 export type PageLike = ReturnType<DocLike["loadPage"]>;
 type StextLike = ReturnType<PageLike["toStructuredText"]>;
 
+/**
+ * Opens a PDF on disk without loading it into memory: mupdf reads the parts it needs through
+ * a file stream (page objects, images, fonts), so memory follows the pages in use, not the
+ * file size. The file stays open until doc.destroy().
+ */
+export function open_pdf_file(mupdf: Mupdf, file: string): DocLike {
+  const fd = openSync(file, "r");
+  const size = fstatSync(fd).size;
+  try {
+    return mupdf.Document.openDocument(
+      new mupdf.Stream({
+        fileSize: () => size,
+        read: (memory, offset, length, position) => readSync(fd, memory, offset, length, position),
+        close: () => closeSync(fd),
+      }),
+      "application/pdf",
+    );
+  } catch (err) {
+    closeSync(fd);
+    throw err;
+  }
+}
+
 // ---- reading (text, links, image positions) -----------------------------------
 
-export function safeLinks(doc: DocLike, page: PageLike): FoundLink[] {
+export function safe_links(doc: DocLike, page: PageLike): FoundLink[] {
   try {
     return page.getLinks().map((l) => {
       const rect = l.getBounds() as Rect;
@@ -53,21 +77,21 @@ const NOT_COMMENTS = new Set(["Link", "Popup", "Widget"]);
  * `remove`, they are also taken off the page (in memory only), so the designer's boxes and
  * notes do not show up in the page images.
  */
-export function readHotspotAnnotations(page: PageLike, remove: boolean): FoundAnnotation[] {
-  const pdfPage = page as PageLike & {
+export function read_hotspot_annotations(page: PageLike, remove: boolean): FoundAnnotation[] {
+  const pdf_page = page as PageLike & {
     getAnnotations?: () => { getType(): string; getContents(): string; getRect(): number[] }[];
     deleteAnnotation?: (a: unknown) => void;
   };
-  if (typeof pdfPage.getAnnotations !== "function") return [];
+  if (typeof pdf_page.getAnnotations !== "function") return [];
   const found: FoundAnnotation[] = [];
   try {
     // A copy: deleteAnnotation edits the list mupdf returned, which would skip the next one.
-    for (const annot of [...pdfPage.getAnnotations()]) {
+    for (const annot of [...pdf_page.getAnnotations()]) {
       if (NOT_COMMENTS.has(annot.getType())) continue;
       const contents = annot.getContents() ?? "";
-      if (!contents.includes("{") || !parseHotspotAnnotation(contents)) continue;
+      if (!contents.includes("{") || !parse_hotspot_annotation(contents)) continue;
       found.push({ rect: annot.getRect() as Rect, contents });
-      if (remove) pdfPage.deleteAnnotation?.(annot);
+      if (remove) pdf_page.deleteAnnotation?.(annot);
     }
   } catch {
     // A damaged annotation list: carry on without annotation hotspots.
@@ -79,16 +103,16 @@ export function readHotspotAnnotations(page: PageLike, remove: boolean): FoundAn
 export type PageReading = Omit<PageInput, "pageNumber" | "split"> & { destroy: () => void };
 
 /** `annotations`: already read (and removed) by the caller; otherwise read here. */
-export function readPage(doc: DocLike, page: PageLike, withLinks: boolean, annotations?: FoundAnnotation[]): PageReading {
+export function read_page(doc: DocLike, page: PageLike, with_links: boolean, annotations?: FoundAnnotation[]): PageReading {
   const bounds = page.getBounds() as Rect;
   let st: StextLike | null = null;
   let text = "";
-  let imageBoxes: Rect[] = [];
+  let image_boxes: Rect[] = [];
   try {
     st = page.toStructuredText("preserve-whitespace,preserve-images");
     text = st.asText();
     const blocks = (JSON.parse(st.asJSON()) as { blocks: { type: string; bbox: { x: number; y: number; w: number; h: number } }[] }).blocks;
-    imageBoxes = blocks.filter((b) => b.type === "image").map(({ bbox: b }) => [b.x, b.y, b.x + b.w, b.y + b.h] as Rect);
+    image_boxes = blocks.filter((b) => b.type === "image").map(({ bbox: b }) => [b.x, b.y, b.x + b.w, b.y + b.h] as Rect);
   } catch {
     // Text could not be extracted (broken or scanned page): nothing to detect.
   }
@@ -96,9 +120,9 @@ export function readPage(doc: DocLike, page: PageLike, withLinks: boolean, annot
   return {
     bounds,
     text,
-    imageBoxes,
-    annotations: annotations ?? readHotspotAnnotations(page, false),
-    links: withLinks ? safeLinks(doc, page) : [],
+    imageBoxes: image_boxes,
+    annotations: annotations ?? read_hotspot_annotations(page, false),
+    links: with_links ? safe_links(doc, page) : [],
     search: (needle) => {
       if (!stext || !needle) return [];
       try {
@@ -117,8 +141,8 @@ export function readPage(doc: DocLike, page: PageLike, withLinks: boolean, annot
 }
 
 /** Hotspots for one output page (whole page or one half of a spread). */
-export function detectForOutput(reading: PageReading, pageNumber: number, split: PageSplit, opts: DetectOptions, products?: ProductIndex): Hotspot[] {
-  return detectPage({ ...reading, pageNumber, split }, opts, products);
+export function detect_for_output(reading: PageReading, page_number: number, split: PageSplit, opts: DetectOptions, products?: ProductIndex): Hotspot[] {
+  return detect_page({ ...reading, pageNumber: page_number, split }, opts, products);
 }
 
 // ---- rendering ----------------------------------------------------------------
@@ -126,7 +150,7 @@ export function detectForOutput(reading: PageReading, pageNumber: number, split:
 /** One rendered page as raw RGB pixels (no PNG encode/decode round trip). */
 type Rendered = { pixels: Buffer; width: number; height: number; channels: 3 };
 
-export function renderPixels(mupdf: Mupdf, page: PageLike, scale: number): Rendered {
+export function render_pixels(mupdf: Mupdf, page: PageLike, scale: number): Rendered {
   const pix = page.toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true);
   try {
     const width = pix.getWidth();
@@ -147,7 +171,7 @@ export function renderPixels(mupdf: Mupdf, page: PageLike, scale: number): Rende
 }
 
 /** Crops (for spread halves) once, then writes all sizes from one decoded pipeline in parallel. */
-export async function writePageImages(r: Rendered, split: PageSplit, keyBase: string): Promise<PageImageKeys> {
+export async function write_page_images(r: Rendered, split: PageSplit, key_base: string): Promise<PageImageKeys> {
   let base = sharp(r.pixels, { raw: { width: r.width, height: r.height, channels: r.channels } });
   if (split !== "full") {
     const half = Math.floor(r.width / 2);
@@ -155,13 +179,13 @@ export async function writePageImages(r: Rendered, split: PageSplit, keyBase: st
   }
   const entries = await Promise.all(
     (Object.entries(PAGE_IMAGE_SIZES) as [PageImageSize, number][]).map(async ([size, px]) => {
-      const key = `${keyBase}-${size}.webp`;
+      const key = `${key_base}-${size}.webp`;
       const buf = await base
         .clone()
         .resize({ width: px, height: px, fit: "inside", withoutEnlargement: true })
         .webp({ quality: size === "thumb" ? 70 : 82 })
         .toBuffer();
-      await putFile(key, buf);
+      await put_file(key, buf);
       return [size, key] as const;
     }),
   );
@@ -197,24 +221,24 @@ export type PageContext = {
   pageOffset: number;
 };
 
-export async function processPage(ctx: PageContext, task: PageTask): Promise<PageResult> {
+export async function process_page(ctx: PageContext, task: PageTask): Promise<PageResult> {
   const { mupdf, doc } = ctx;
   const page = doc.loadPage(task.src);
   try {
     // Hotspot annotations are instructions, not content: take them off before rendering.
-    const annotations = readHotspotAnnotations(page, true);
+    const annotations = read_hotspot_annotations(page, true);
     // Scale so the longest edge of each OUTPUT page (half a spread when split) is xl px.
     const first = task.outputs[0];
-    const rendered = renderPixels(mupdf, page, PAGE_IMAGE_SIZES.xl / Math.max(first.width, first.height));
-    const reading = readPage(doc, page, ctx.detect.links, annotations);
+    const rendered = render_pixels(mupdf, page, PAGE_IMAGE_SIZES.xl / Math.max(first.width, first.height));
+    const reading = read_page(doc, page, ctx.detect.links, annotations);
     try {
       const text = reading.text.trim().slice(0, 20_000) || null;
       const outputs: OutputResult[] = [];
       for (const out of task.outputs) {
-        const keys = await writePageImages(rendered, out.split, `${ctx.prefix}/${out.n}`);
+        const keys = await write_page_images(rendered, out.split, `${ctx.prefix}/${out.n}`);
         let items: Hotspot[] = [];
         if (out.detect) {
-          items = detectForOutput(reading, out.finalNumber, out.split, ctx.detect, ctx.products);
+          items = detect_for_output(reading, out.finalNumber, out.split, ctx.detect, ctx.products);
           if (ctx.pageOffset) {
             items = items.map((h) => (h.action.type === "page" ? { ...h, action: { ...h.action, page: h.action.page + ctx.pageOffset } } : h));
           }

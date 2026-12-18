@@ -1,11 +1,11 @@
 import { SectionCard } from "@/components/section_card";
-import { PERMISSION_LABELS, PERMISSIONS, ROLE_LABELS, hasRole, type Permission } from "@/common/roles";
+import { PERMISSION_LABELS, PERMISSIONS, ROLE_LABELS, has_role, type Permission } from "@/common/roles";
 import type { WorkspaceRole } from "@/types/enums";
 
 const ALL_ROLES: WorkspaceRole[] = ["viewer", "editor", "admin", "owner"];
 
 const ROWS: { label: string; allowed: (role: WorkspaceRole) => boolean }[] = [
-  ...(Object.keys(PERMISSIONS) as Permission[]).map((permission) => ({ label: PERMISSION_LABELS[permission], allowed: (role: WorkspaceRole) => hasRole(role, PERMISSIONS[permission]) })),
+  ...(Object.keys(PERMISSIONS) as Permission[]).map((permission) => ({ label: PERMISSION_LABELS[permission], allowed: (role: WorkspaceRole) => has_role(role, PERMISSIONS[permission]) })),
   { label: "Delete the workspace, transfer ownership", allowed: (role: WorkspaceRole) => role === "owner" },
 ];
 
@@ -13,7 +13,7 @@ const ROWS: { label: string; allowed: (role: WorkspaceRole) => boolean }[] = [
 export function RolesCard() {
   return (
     <SectionCard title="What each role can do">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto [scrollbar-width:thin]">
         <table className="w-full border-collapse text-sm [&_td]:border-b [&_td]:border-line [&_td]:px-2.5 [&_td]:py-2 [&_td]:text-center [&_th]:border-b [&_th]:border-line [&_th]:px-2.5 [&_th]:py-2">
           <thead>
             <tr>

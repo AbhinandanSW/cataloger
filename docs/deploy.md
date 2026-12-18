@@ -1,6 +1,6 @@
 # Going live
 
-How Catorella runs in production, and how to set it up from scratch. About an hour the first time.
+How WizCatalog runs in production, and how to set it up from scratch. About an hour the first time.
 
 | Part | Service | What it does |
 |---|---|---|
@@ -68,7 +68,7 @@ service's dashboard (or a local `.env` that git ignores), never in the repositor
 2. **API Keys > Create**. Settings:
    ```
    RESEND_API_KEY=re_…
-   MAIL_FROM=Catorella <no-reply@yourdomain.com>
+   MAIL_FROM=WizCatalog <no-reply@yourdomain.com>
    ```
 Without these, emails are printed in the server log instead (fine locally, not in production).
 

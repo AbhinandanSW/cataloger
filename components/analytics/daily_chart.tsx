@@ -7,7 +7,7 @@ const HEIGHT = 220;
 const PAD = { left: 36, right: 12, top: 16, bottom: 28 };
 
 /** A round step for the y axis that gives about four grid lines: 1, 2, 5, 10, 20, 50 … */
-function niceStep(max: number) {
+function nice_step(max: number) {
   const raw = max / 4;
   const power = 10 ** Math.floor(Math.log10(raw || 1));
   const n = raw / power;
@@ -17,7 +17,7 @@ function niceStep(max: number) {
 /** Views per day as bars, hotspot clicks as a line, on one scale. */
 export function DailyChart({ daily }: { daily: Day[] }) {
   const max = Math.max(1, ...daily.map((day) => Math.max(day.views, day.clicks)));
-  const step = niceStep(max);
+  const step = nice_step(max);
   const top = Math.ceil(max / step) * step;
   const inner_width = WIDTH - PAD.left - PAD.right;
   const inner_height = HEIGHT - PAD.top - PAD.bottom;

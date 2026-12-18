@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "npm run db:migrate && concurrently --kill-others-on-fail -n next,worker -c blue,magenta \"next dev\" \"tsx watch --env-file-if-exists=.env --env-file=worker/worker.env worker/index.ts\"",
+    "dev:local": "node scripts/dev_local.mjs",
+    "start:local": "node scripts/start_local.mjs",
     "dev:next": "next dev",
     "worker": "tsx --env-file-if-exists=.env --env-file=worker/worker.env worker/index.ts",
     "build": "next build",
@@ -16,7 +18,10 @@
     "db:seed": "tsx --env-file-if-exists=.env server/db/seed.ts",
     "worker:http": "tsx --env-file-if-exists=.env --env-file=worker/worker.env worker/server.ts",
     "demo": "node scripts/demo.mjs",
-    "demo:data": "tsx scripts/demo-data.ts"
+    "demo:data": "tsx scripts/demo-data.ts",
+    "make:pdf": "tsx scripts/make_big_pdf.ts",
+    "load:uploads": "tsx scripts/load_uploads.ts",
+    "jobs": "tsx scripts/jobs_status.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

@@ -145,18 +145,18 @@ const READY = `(function () {
 })();`;
 
 /** `</script` inside user code or JSON would end the inline script early. */
-const scriptSafe = (s: string) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
+const script_safe = (s: string) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
 /** The full HTML document loaded into the sandboxed iframe. */
-export function buildScriptDocument(code: string, info: ScriptInfo): string {
+export function build_script_document(code: string, info: ScriptInfo): string {
   return `<!doctype html><html><head><meta charset="utf-8"></head><body>
-<script>window.__FB_INFO__ = ${scriptSafe(JSON.stringify(info))};</script>
+<script>window.__FB_INFO__ = ${script_safe(JSON.stringify(info))};</script>
 <script>${BOOTSTRAP}</script>
-<script>${scriptSafe(code)}</script>
+<script>${script_safe(code)}</script>
 <script>${READY}</script>
 </body></html>`;
 }
 
 /** Only these link schemes may be opened on the script's behalf. */
-export const isAllowedScriptUrl = (url: string, webOnly = false) =>
-  webOnly ? /^https?:\/\//i.test(url) : /^(https?:\/\/|mailto:|tel:)/i.test(url);
+export const is_allowed_script_url = (url: string, web_only = false) =>
+  web_only ? /^https?:\/\//i.test(url) : /^(https?:\/\/|mailto:|tel:)/i.test(url);

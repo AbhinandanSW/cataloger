@@ -4,11 +4,11 @@ import type { PublicationAnalytics } from "@/types/api";
 import { and, count, countDistinct, desc, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { json } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { requirePublication } from "@/server/services/publications";
+import { require_publication } from "@/server/services/publications";
 
 /** GET /publications/:id/analytics — Views, clicks, top pages and products for ?from=&to=. */
 export async function get_publication_analytics({ user, params, query }: AuthedContext): Promise<Response> {
-  const { pub } = await requirePublication(user.id, params.id, "viewer");
+  const { pub } = await require_publication(user.id, params.id, "viewer");
   const r = range(query);
   const where = and(eq(e.publicationId, pub.id), gte(e.createdAt, r.from), lt(e.createdAt, r.end))!;
 
@@ -51,7 +51,7 @@ export async function get_publication_analytics({ user, params, query }: AuthedC
         .from(schema.products)
         .where(and(eq(schema.products.workspaceId, pub.workspaceId), inArray(schema.products.sku, skus)))
     : [];
-  const titleBySku = new Map(titles.map((x) => [x.sku, x.title]));
+  const title_by_sku = new Map(titles.map((x) => [x.sku, x.title]));
 
   const body: PublicationAnalytics = {
     ...r.label,
@@ -59,7 +59,7 @@ export async function get_publication_analytics({ user, params, query }: AuthedC
     daily: d,
     topPages: pages.map((p) => ({ page: p.page!, views: p.views })),
     topHotspots: hotspots.map((h) => ({ hotspotId: h.hotspotId!, clicks: h.clicks })),
-    topProducts: products.map((p) => ({ sku: p.sku!, clicks: p.clicks, title: titleBySku.get(p.sku!) ?? null })),
+    topProducts: products.map((p) => ({ sku: p.sku!, clicks: p.clicks, title: title_by_sku.get(p.sku!) ?? null })),
     devices: devices.map((x) => ({ device: x.device ?? "unknown", sessions: x.sessions })),
   };
   return json(body);

@@ -3,7 +3,7 @@
 import { useRef, type FormEvent } from "react";
 import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { formatBytes } from "@/common/format";
+import { format_bytes } from "@/common/format";
 import type { FeedSourceType } from "@/types/enums";
 import { Button, RadioCards, Select, TextField } from "@/ui";
 
@@ -68,7 +68,7 @@ export function SourceStep(props: SourceStepProps) {
             >
               {file ? (
                 <>
-                  <b className="text-ink">{file.name}</b> <small>{formatBytes(file.size)} · change</small>
+                  <b className="text-ink">{file.name}</b> <small>{format_bytes(file.size)} · change</small>
                 </>
               ) : (
                 "Choose a CSV, TSV or XML file…"

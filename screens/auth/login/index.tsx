@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
-import { resolveHome, useLogin } from "@/hooks/queries/use_auth";
+import { resolve_home, useLogin } from "@/hooks/queries/use_auth";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 import { TwoStepForm } from "./two_step_form";
@@ -29,7 +29,13 @@ function LoginForm() {
   const [challenge, set_challenge] = useState<string | null>(null);
   const busy = login.isPending || redirecting;
 
-  const go_home = async () => router.replace(await resolveHome(next));
+  // Every sign-in starts with the studio sidebar collapsed to icons.
+  const go_home = async () => {
+    try {
+      localStorage.setItem("fb_sidebar_collapsed", "1");
+    } catch {}
+    router.replace(await resolve_home(next));
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

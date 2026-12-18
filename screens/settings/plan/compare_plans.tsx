@@ -1,13 +1,13 @@
 import { cn } from "@/common/cn";
 import { SectionCard } from "@/components/section_card";
 import { FEATURE_KEYS, FEATURE_LABELS, LIMIT_KEYS, LIMIT_LABELS, PLAN_IDS, PLANS, type PlanId } from "@/types/plans";
-import { formatLimit } from "./format";
+import { format_limit } from "./format";
 
 /** All plans side by side, with the current one highlighted. */
 export function ComparePlans({ current }: { current: PlanId }) {
   const column = (id: PlanId) => cn(id === current && "bg-accent-soft font-semibold");
   const rows = [
-    ...LIMIT_KEYS.map((key) => ({ label: LIMIT_LABELS[key].label, value: (id: PlanId) => formatLimit(key, PLANS[id].limits[key]) })),
+    ...LIMIT_KEYS.map((key) => ({ label: LIMIT_LABELS[key].label, value: (id: PlanId) => format_limit(key, PLANS[id].limits[key]) })),
     ...FEATURE_KEYS.map((feature) => ({ label: FEATURE_LABELS[feature], value: (id: PlanId) => (PLANS[id].features[feature] ? "✓" : "–") })),
   ];
 

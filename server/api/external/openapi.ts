@@ -28,9 +28,9 @@ const ERROR_RESPONSE = {
 };
 
 /** "/publications/:id" -> "/publications/{id}" */
-const openapiPath = (path: string) => path.replace(/:(\w+)/g, "{$1}");
+const openapi_path = (path: string) => path.replace(/:(\w+)/g, "{$1}");
 
-function pathParameters(path: string) {
+function path_parameters(path: string) {
   return [...path.matchAll(/:(\w+)/g)].map(([, name]) => ({
     name,
     in: "path",
@@ -40,7 +40,7 @@ function pathParameters(path: string) {
   }));
 }
 
-function queryParameters(endpoint: Endpoint) {
+function query_parameters(endpoint: Endpoint) {
   if (!endpoint.query) return [];
 
   const schema = z.toJSONSchema(endpoint.query, { io: "input", unrepresentable: "any" }) as {
@@ -62,7 +62,7 @@ function operation(endpoint: Endpoint) {
     summary: endpoint.summary,
     description: endpoint.description,
     "x-access": endpoint.access,
-    parameters: [...pathParameters(endpoint.path), ...queryParameters(endpoint)],
+    parameters: [...path_parameters(endpoint.path), ...query_parameters(endpoint)],
     ...(endpoint.body && {
       requestBody: {
         required: true,
@@ -79,10 +79,10 @@ function operation(endpoint: Endpoint) {
   };
 }
 
-export function buildOpenapiSpec(server_url: string) {
+export function build_openapi_spec(server_url: string) {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const endpoint of external_endpoints) {
-    const path = openapiPath(endpoint.path);
+    const path = openapi_path(endpoint.path);
     paths[path] ??= {};
     paths[path][endpoint.method.toLowerCase()] = operation(endpoint);
   }
@@ -106,7 +106,7 @@ export function buildOpenapiSpec(server_url: string) {
 }
 
 /** GET /api/v1/openapi.json — public, so docs tools can load it without a key. */
-export function serveOpenapiSpec({ req }: { req: Request }) {
+export function serve_openapi_spec({ req }: { req: Request }) {
   const url = new URL(req.url);
-  return json(buildOpenapiSpec(`${url.origin}/api/v1`), { headers: { "Cache-Control": "public, max-age=300" } });
+  return json(build_openapi_spec(`${url.origin}/api/v1`), { headers: { "Cache-Control": "public, max-age=300" } });
 }

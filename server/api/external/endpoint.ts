@@ -22,7 +22,7 @@ export type Endpoint = {
   handler: (ctx: AuthedContext) => Promise<Response> | Response;
 };
 
-export const defineEndpoint = (endpoint: Endpoint) => endpoint;
+export const define_endpoint = (endpoint: Endpoint) => endpoint;
 
 /** Every external request needs an API key, so all routes are "user" routes. */
-export const toRoute = ({ method, path, handler }: Endpoint): Route => ({ method, path, auth: "user", handler });
+export const to_route = ({ method, path, handler }: Endpoint): Route => ({ method, path, auth: "user", handler });

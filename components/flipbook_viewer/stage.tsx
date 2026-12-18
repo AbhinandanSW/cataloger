@@ -5,10 +5,10 @@ import { cn } from "@/common/cn";
 import type { PageEffect, PageNumberStyle } from "@/types/settings";
 
 const NAV_CLASS =
-  "absolute top-1/2 z-3 hidden h-16 w-10 -translate-y-1/2 cursor-pointer rounded-md border-0 bg-reader-panel text-[30px] leading-none text-reader-ink shadow-[0_2px_8px_rgba(15,36,26,0.12)] disabled:cursor-default disabled:opacity-20 min-[761px]:block";
+  "absolute top-1/2 z-3 hidden h-16 w-10 -translate-y-1/2 cursor-pointer rounded-md border-0 bg-reader-panel text-[30px] leading-none text-reader-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)] disabled:cursor-default disabled:opacity-20 min-[761px]:block";
 
 /** The CSS animation for a page change, by effect and direction. */
-function spreadAnimation(effect: PageEffect, direction: 1 | -1, page_turn_drawn: boolean) {
+function spread_animation(effect: PageEffect, direction: 1 | -1, page_turn_drawn: boolean) {
   switch (effect) {
     case "none":
       return "";
@@ -66,7 +66,7 @@ export function Stage({ ref, spreadKey, effect, direction, pageTurnDrawn, pageNu
       <div className="flex flex-col items-center gap-2">
         <div
           key={spreadKey}
-          className={cn("relative flex shadow-[0_1px_3px_rgba(15,36,26,0.1),0_16px_48px_rgba(15,36,26,0.16)]", spreadAnimation(effect, direction, pageTurnDrawn))}
+          className={cn("relative flex shadow-[0_1px_3px_rgba(0,0,0,0.1),0_16px_48px_rgba(0,0,0,0.16)]", spread_animation(effect, direction, pageTurnDrawn))}
         >
           {children}
         </div>

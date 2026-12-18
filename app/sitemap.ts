@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { appUrl, listIndexableCatalogs } from "@/server/services/seo";
+import { app_url, list_indexable_catalogs } from "@/server/services/seo";
 
 /** sitemap.xml: the API reference, every live catalog without a password, and each publisher's archive page. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection(); // built per request from the database, never at build time
-  const base = appUrl();
+  const base = app_url();
   if (!base) return [];
-  const rows = await listIndexableCatalogs();
+  const rows = await list_indexable_catalogs();
   const archives = new Map<string, Date>();
   const entries: MetadataRoute.Sitemap = rows.map((r) => {
     const modified = r.publishedAt ?? r.updatedAt;

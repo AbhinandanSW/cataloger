@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { cache } from "react";
 import { db, schema } from "@/server/db/client";
 
 /**
@@ -8,13 +9,13 @@ import { db, schema } from "@/server/db/client";
  */
 
 /** The site's public address, e.g. https://flipbook.example.com (APP_URL), without a trailing slash. */
-export const appUrl = () => process.env.APP_URL?.replace(/\/+$/, "") || null;
+export const app_url = () => process.env.APP_URL?.replace(/\/+$/, "") || null;
 
 /** Makes a URL absolute against APP_URL (link previews need absolute image URLs). */
-export function absoluteUrl(url: string | null | undefined): string | undefined {
+export function absolute_url(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
   if (/^https?:\/\//.test(url)) return url;
-  const base = appUrl();
+  const base = app_url();
   return base ? `${base}${url.startsWith("/") ? "" : "/"}${url}` : undefined;
 }
 
@@ -32,7 +33,13 @@ export type PublicCatalog = {
 const p = schema.publications;
 const w = schema.workspaces;
 
-export async function loadPublicCatalog(workspaceSlug: string, slug: string): Promise<PublicCatalog | null> {
+/**
+ * A published catalog for search engines and link previews. Wrapped in React's cache(), so the
+ * metadata, the page and its catalog text share one database read per request.
+ */
+export const load_public_catalog = cache(read_public_catalog);
+
+async function read_public_catalog(workspace_slug: string, slug: string): Promise<PublicCatalog | null> {
   const [row] = await db
     .select({
       id: p.id,
@@ -45,18 +52,18 @@ export async function loadPublicCatalog(workspaceSlug: string, slug: string): Pr
     })
     .from(p)
     .innerJoin(w, eq(w.id, p.workspaceId))
-    .where(and(eq(w.slug, workspaceSlug), eq(p.slug, slug), inArray(p.status, ["live", "unlisted"]), isNotNull(p.publishedSnapshotId)));
+    .where(and(eq(w.slug, workspace_slug), eq(p.slug, slug), inArray(p.status, ["live", "unlisted"]), isNotNull(p.publishedSnapshotId)));
   if (!row) return null;
 
-  const passwordProtected = !!row.passwordHash;
-  const pages = passwordProtected
+  const password_protected = !!row.passwordHash;
+  const pages = password_protected
     ? []
     : (
         await db
-          .select({ pageNumber: schema.publicationPages.pageNumber, text: schema.publicationPages.text })
-          .from(schema.publicationPages)
-          .where(and(eq(schema.publicationPages.publicationId, row.id), gt(schema.publicationPages.pageNumber, 0)))
-          .orderBy(asc(schema.publicationPages.pageNumber))
+          .select({ pageNumber: schema.publication_pages.pageNumber, text: schema.publication_pages.text })
+          .from(schema.publication_pages)
+          .where(and(eq(schema.publication_pages.publicationId, row.id), gt(schema.publication_pages.pageNumber, 0)))
+          .orderBy(asc(schema.publication_pages.pageNumber))
       ).flatMap((r) => {
         const text = r.text?.replace(/\s+/g, " ").trim();
         return text ? [{ pageNumber: r.pageNumber, text }] : [];
@@ -65,9 +72,9 @@ export async function loadPublicCatalog(workspaceSlug: string, slug: string): Pr
   return {
     name: row.name,
     workspaceName: row.workspaceName,
-    indexable: row.status === "live" && !passwordProtected,
-    passwordProtected,
-    coverUrl: passwordProtected ? null : row.cover,
+    indexable: row.status === "live" && !password_protected,
+    passwordProtected: password_protected,
+    coverUrl: password_protected ? null : row.cover,
     publishedAt: row.publishedAt,
     pages,
   };
@@ -86,7 +93,7 @@ export function describe(c: PublicCatalog): string {
 }
 
 /** Every indexable catalog, for the sitemap. */
-export async function listIndexableCatalogs() {
+export async function list_indexable_catalogs() {
   return db
     .select({ workspace: w.slug, slug: p.slug, publishedAt: p.publishedAt, updatedAt: p.updatedAt })
     .from(p)
@@ -97,7 +104,7 @@ export async function listIndexableCatalogs() {
 }
 
 /** The catalog behind a short link /c/<alias>, if it exists (any status; the reader checks access). */
-export async function resolveAlias(alias: string): Promise<{ workspace: string; slug: string } | null> {
+export async function resolve_alias(alias: string): Promise<{ workspace: string; slug: string } | null> {
   if (!/^[a-z0-9-]{3,60}$/.test(alias)) return null;
   const [row] = await db
     .select({ workspace: schema.workspaces.slug, slug: schema.publications.slug })

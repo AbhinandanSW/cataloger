@@ -10,7 +10,7 @@ import { XMLParser } from "fast-xml-parser";
 
 export type S3Config = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string; region: string };
 
-export function s3ConfigFromEnv(env = process.env): S3Config | null {
+export function s3_config_from_env(env = process.env): S3Config | null {
   const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = env;
   if (!S3_ENDPOINT || !S3_BUCKET) return null;
   if (!S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) throw new Error("S3_ENDPOINT is set but S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY are missing");
@@ -121,9 +121,9 @@ export class S3Store {
   }
 
   /** A time-limited URL that lets the holder GET or PUT one object without credentials. */
-  async signedUrl(key: string, method: "GET" | "PUT", expiresSeconds: number) {
+  async signedUrl(key: string, method: "GET" | "PUT", expires_seconds: number) {
     const url = new URL(this.url(key));
-    url.searchParams.set("X-Amz-Expires", String(expiresSeconds));
+    url.searchParams.set("X-Amz-Expires", String(expires_seconds));
     const signed = await this.client.sign(url.toString(), { method, aws: { signQuery: true } });
     return signed.url;
   }

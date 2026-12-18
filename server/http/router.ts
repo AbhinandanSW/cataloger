@@ -1,7 +1,7 @@
-import { getSessionUser } from "@/server/auth/session";
-import { bearerApiKey, userFromApiKey } from "@/server/auth/api_keys";
+import { get_session_user } from "@/server/auth/session";
+import { bearer_api_key, user_from_api_key } from "@/server/auth/api_keys";
 import type { PublicUser } from "@/types/models";
-import { errorResponse, forbidden, toErrorResponse, unauthorized } from "./responses";
+import { error_response, forbidden, to_error_response, unauthorized } from "./responses";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -58,7 +58,7 @@ function compile(route: Route): CompiledRoute {
  * CSRF guard for cookie-authenticated writes: when the browser sends an Origin header, it must
  * be the host we serve. Session cookies are also SameSite=Lax.
  */
-function assertSameOrigin(req: Request) {
+function assert_same_origin(req: Request) {
   const origin = req.headers.get("origin");
   if (!origin) return;
 
@@ -72,15 +72,15 @@ function assertSameOrigin(req: Request) {
   if (origin_host !== host) throw forbidden("Cross-site request blocked");
 }
 
-async function findUser(req: Request, source: AuthSource): Promise<PublicUser | null> {
-  if (source === "session") return getSessionUser(req);
+async function find_user(req: Request, source: AuthSource): Promise<PublicUser | null> {
+  if (source === "session") return get_session_user(req);
 
-  const key = bearerApiKey(req);
-  return key ? userFromApiKey(key) : null;
+  const key = bearer_api_key(req);
+  return key ? user_from_api_key(key) : null;
 }
 
 /** Builds the request handler for one API: every path under `base` is matched against `routes`. */
-export function createRouter({ base, routes, auth }: { base: string; routes: Route[]; auth: AuthSource }) {
+export function create_router({ base, routes, auth }: { base: string; routes: Route[]; auth: AuthSource }) {
   const compiled = routes.map(compile);
 
   return async function dispatch(req: Request): Promise<Response> {
@@ -100,8 +100,8 @@ export function createRouter({ base, routes, auth }: { base: string; routes: Rou
       const ctx: HandlerContext = { req, params, query: url.searchParams, user: null };
 
       try {
-        if (auth === "session" && method !== "GET") assertSameOrigin(req);
-        if (route.auth !== "public") ctx.user = await findUser(req, auth);
+        if (auth === "session" && method !== "GET") assert_same_origin(req);
+        if (route.auth !== "public") ctx.user = await find_user(req, auth);
 
         if (route.auth === "user") {
           if (!ctx.user) throw unauthorized(auth === "api_key" ? "An API key is required" : undefined);
@@ -109,12 +109,12 @@ export function createRouter({ base, routes, auth }: { base: string; routes: Rou
         }
         return await route.handler(ctx);
       } catch (err) {
-        return toErrorResponse(err);
+        return to_error_response(err);
       }
     }
 
     return path_matched
-      ? errorResponse(405, "method_not_allowed", `${method} is not allowed on ${path}`)
-      : errorResponse(404, "not_found", `No API route for ${path}`);
+      ? error_response(405, "method_not_allowed", `${method} is not allowed on ${path}`)
+      : error_response(404, "not_found", `No API route for ${path}`);
   };
 }

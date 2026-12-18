@@ -6,7 +6,7 @@ import { Modal } from "@/components/modal";
 import { useFolders } from "@/hooks/queries/use_folders";
 import { useDuplicatePublication } from "@/hooks/queries/use_page_manager";
 import { useDeletePublication, useUpdatePublication } from "@/hooks/queries/use_publications";
-import { folderOptions } from "@/common/folder_tree";
+import { folder_options } from "@/common/folder_tree";
 import type { PublicationSummary } from "@/types/api";
 import { Button, Select, TextField } from "@/ui";
 import type { DialogKind } from "./publication_card";
@@ -87,7 +87,7 @@ function MoveDialog({ ws, publication, onClose }: DialogProps) {
       }
     >
       <FormError error={update.error} />
-      <Select label="Folder" value={folder_id} options={folderOptions(folders.data ?? [])} onChange={set_folder_id} />
+      <Select label="Folder" value={folder_id} options={folder_options(folders.data ?? [])} onChange={set_folder_id} />
     </Modal>
   );
 }

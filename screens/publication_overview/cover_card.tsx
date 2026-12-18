@@ -1,5 +1,5 @@
 import { StatusPill } from "@/components/status_pill";
-import { timeAgo } from "@/common/format";
+import { time_ago } from "@/common/format";
 import type { PublicationDetail } from "@/types/api";
 import { Box } from "@/ui";
 
@@ -8,8 +8,8 @@ export function CoverCard({ publication }: { publication: PublicationDetail }) {
   const facts = [
     ["Status", <StatusPill key="status" status={publication.processingStatus === "ready" ? publication.status : publication.processingStatus} />],
     ["Pages", `${publication.pageCount} · ${publication.layout === "booklet" ? "Booklet" : "Single page"}`],
-    ["Published", publication.publishedVersion ? `v${publication.publishedVersion} · ${timeAgo(new Date(publication.publishedAt!))}` : "Not yet"],
-    ["Edited", timeAgo(new Date(publication.updatedAt))],
+    ["Published", publication.publishedVersion ? `v${publication.publishedVersion} · ${time_ago(new Date(publication.publishedAt!))}` : "Not yet"],
+    ["Edited", time_ago(new Date(publication.updatedAt))],
     ["Address", <code key="address">{publication.viewerUrl}</code>],
   ];
 
@@ -18,7 +18,7 @@ export function CoverCard({ publication }: { publication: PublicationDetail }) {
       <div className="grid h-[300px] place-items-center border-b border-line bg-surface-2">
         {publication.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- cover image from our API
-          <img src={publication.coverUrl} alt="" className="max-h-[86%] max-w-[78%] bg-white shadow-[0_1px_2px_rgba(15,36,26,0.12),0_8px_20px_rgba(15,36,26,0.14)]" />
+          <img src={publication.coverUrl} alt="" className="max-h-[256px] max-w-[78%] object-contain bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_20px_rgba(0,0,0,0.14)]" />
         ) : (
           <span className="font-bold text-faint">PDF</span>
         )}

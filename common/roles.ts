@@ -3,14 +3,14 @@ import type { WorkspaceRole } from "@/types/enums";
 /** Role order, lowest to highest. Used by the API's access checks and by the UI. */
 const ROLE_RANK: Record<WorkspaceRole, number> = { viewer: 0, editor: 1, admin: 2, owner: 3 };
 
-export const hasRole = (role: WorkspaceRole | undefined | null, minRole: WorkspaceRole) =>
-  role != null && ROLE_RANK[role] >= ROLE_RANK[minRole];
+export const has_role = (role: WorkspaceRole | undefined | null, min_role: WorkspaceRole) =>
+  role != null && ROLE_RANK[role] >= ROLE_RANK[min_role];
 
 /** Editors and above may upload, edit hotspots, publish and manage folders. */
-export const hasEditRights = (role: WorkspaceRole | undefined | null) => hasRole(role, "editor");
+export const has_edit_rights = (role: WorkspaceRole | undefined | null) => has_role(role, "editor");
 
 /** Admins and above may manage members and workspace settings. */
-export const hasAdminRights = (role: WorkspaceRole | undefined | null) => hasRole(role, "admin");
+export const has_admin_rights = (role: WorkspaceRole | undefined | null) => has_role(role, "admin");
 
 export const ROLE_LABELS: Record<WorkspaceRole, string> = { owner: "Owner", admin: "Admin", editor: "Editor", viewer: "Viewer" };
 
@@ -33,7 +33,7 @@ export const PERMISSIONS = {
 } as const satisfies Record<string, WorkspaceRole>;
 export type Permission = keyof typeof PERMISSIONS;
 
-export const can = (role: WorkspaceRole | undefined | null, permission: Permission) => hasRole(role, PERMISSIONS[permission]);
+export const can = (role: WorkspaceRole | undefined | null, permission: Permission) => has_role(role, PERMISSIONS[permission]);
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
   "publications.view": "See publications, previews and versions",

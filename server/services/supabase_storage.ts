@@ -7,15 +7,15 @@
 
 export type SupabaseStorageConfig = { url: string; secretKey: string; bucket: string };
 
-export function supabaseConfigFromEnv(env = process.env): SupabaseStorageConfig | null {
+export function supabase_config_from_env(env = process.env): SupabaseStorageConfig | null {
   const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
-  const secretKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !secretKey) return null;
-  return { url: url.replace(/\/+$/, ""), secretKey, bucket: env.SUPABASE_BUCKET || "flipbook-files" };
+  const secret_key = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !secret_key) return null;
+  return { url: url.replace(/\/+$/, ""), secretKey: secret_key, bucket: env.SUPABASE_BUCKET || "flipbook-files" };
 }
 
 /** Page images and media never change for a given key, so browsers and the CDN may keep them. */
-const cacheControlFor = (key: string) => (key.startsWith("pages/") || key.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+const cache_control_for = (key: string) => (key.startsWith("pages/") || key.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache");
 
 export class SupabaseStore {
   private cfg: SupabaseStorageConfig;
@@ -85,7 +85,7 @@ export class SupabaseStore {
     await this.call(this.objectPath(key), {
       method: "POST",
       body: body as BodyInit,
-      headers: { "content-type": contentType, "x-upsert": "true", "cache-control": cacheControlFor(key) },
+      headers: { "content-type": contentType, "x-upsert": "true", "cache-control": cache_control_for(key) },
     });
   }
 
@@ -179,7 +179,7 @@ export class SupabaseStore {
   }
 
   /** A time-limited link to read (GET) or upload (PUT) one file without the secret key. */
-  async signedUrl(key: string, method: "GET" | "PUT", expiresSeconds: number) {
+  async signedUrl(key: string, method: "GET" | "PUT", expires_seconds: number) {
     if (method === "PUT") {
       // Upload links last two hours (Supabase's fixed lifetime); expiresSeconds does not apply.
       const res = await this.call(`/object/upload/sign/${this.cfg.bucket}/${key}`, { method: "POST", headers: { "x-upsert": "true" } });
@@ -189,7 +189,7 @@ export class SupabaseStore {
     const res = await this.call(`/object/sign/${this.cfg.bucket}/${key}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ expiresIn: expiresSeconds }),
+      body: JSON.stringify({ expiresIn: expires_seconds }),
     });
     const { signedURL } = (await res.json()) as { signedURL: string };
     return `${this.api}${signedURL}`;

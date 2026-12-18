@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
-import { apiFetch } from "@/common/api_client";
-import { resolveHome } from "@/hooks/queries/use_auth";
-import { meKey } from "@/hooks/queries/use_me";
+import { api_fetch } from "@/common/api_client";
+import { resolve_home } from "@/hooks/queries/use_auth";
+import { me_key } from "@/hooks/queries/use_me";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 
@@ -28,11 +28,11 @@ function ResetForm() {
   const [password, set_password] = useState("");
   const [repeat, set_repeat] = useState("");
   const reset = useMutation({
-    mutationFn: () => apiFetch<void>("/auth/reset", { method: "POST", body: { token, password } }),
+    mutationFn: () => api_fetch<void>("/auth/reset", { method: "POST", body: { token, password } }),
     onSuccess: async () => {
       // The session changed: forget the old user.
-      query_client.removeQueries({ queryKey: meKey });
-      router.replace(await resolveHome(null));
+      query_client.removeQueries({ queryKey: me_key });
+      router.replace(await resolve_home(null));
     },
   });
 

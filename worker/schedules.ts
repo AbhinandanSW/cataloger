@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
-import { planOf, usageOf, workspacePlanById } from "@/server/services/plan";
-import { publishSnapshot } from "@/server/services/publications";
+import { plan_of, usage_of, workspace_plan_by_id } from "@/server/services/plan";
+import { publish_snapshot } from "@/server/services/publications";
 
 const p = schema.publications;
 
@@ -11,30 +11,30 @@ const p = schema.publications;
  *  - publish_at   <= now -> live (publishing the draft first if it was never published)
  *  - unpublish_at <= now -> draft
  */
-export async function applyScheduledStatuses(): Promise<void> {
+export async function apply_scheduled_statuses(): Promise<void> {
   const now = new Date();
 
-  const dueLive = await db
+  const due_live = await db
     .select()
     .from(p)
     .where(and(isNotNull(p.publishAt), lte(p.publishAt, now), ne(p.status, "live"), eq(p.processingStatus, "ready")));
-  for (const pub of dueLive) {
+  for (const pub of due_live) {
     // The plan's live limit applies to scheduled publishing too: wait until there is room.
-    const ws = await workspacePlanById(pub.workspaceId);
-    const max = planOf(ws).limits.livePublications;
-    if (pub.status !== "unlisted" && max != null && (await usageOf(ws.id, "livePublications")) >= max) {
+    const ws = await workspace_plan_by_id(pub.workspaceId);
+    const max = plan_of(ws).limits.livePublications;
+    if (pub.status !== "unlisted" && max != null && (await usage_of(ws.id, "livePublications")) >= max) {
       console.log(`[schedule] ${pub.id} waits: the plan's ${max} live publications are in use`);
       continue;
     }
-    if (!pub.publishedSnapshotId) await publishSnapshot(pub, pub.createdBy);
+    if (!pub.publishedSnapshotId) await publish_snapshot(pub, pub.createdBy);
     await db.update(p).set({ status: "live", publishAt: null, archivedAt: null }).where(eq(p.id, pub.id));
     console.log(`[schedule] ${pub.id} is now live`);
   }
 
-  const dueOffline = await db
+  const due_offline = await db
     .update(p)
     .set({ status: "draft", unpublishAt: null })
     .where(and(isNotNull(p.unpublishAt), lte(p.unpublishAt, now), inArray(p.status, ["live", "unlisted"])))
     .returning({ id: p.id });
-  dueOffline.forEach((r) => console.log(`[schedule] ${r.id} is back to draft`));
+  due_offline.forEach((r) => console.log(`[schedule] ${r.id} is back to draft`));
 }

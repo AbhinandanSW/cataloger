@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { feedHealth, scheduleLabel } from "@/common/feeds";
-import { timeAgo } from "@/common/format";
+import { feed_health, schedule_label } from "@/common/feeds";
+import { time_ago } from "@/common/format";
 import type { FeedSummary } from "@/types/api";
 import { Chip } from "@/ui";
 
 /** One connected feed: source, product count, schedule and health. Opens the feed. */
 export function FeedRow({ href, feed, isDefault }: { href: string; feed: FeedSummary; isDefault: boolean }) {
-  const health = feedHealth(feed);
+  const health = feed_health(feed);
 
   return (
     <Link
@@ -31,8 +31,8 @@ export function FeedRow({ href, feed, isDefault }: { href: string; feed: FeedSum
       </span>
 
       <span className="col-start-2 flex min-w-0 flex-col min-[861px]:col-start-auto">
-        <b className="font-semibold">{scheduleLabel(feed)}</b>
-        <small className="truncate text-xs text-muted">{feed.lastSyncedAt ? `Last sync ${timeAgo(new Date(feed.lastSyncedAt))}` : "Not synced yet"}</small>
+        <b className="font-semibold">{schedule_label(feed)}</b>
+        <small className="truncate text-xs text-muted">{feed.lastSyncedAt ? `Last sync ${time_ago(new Date(feed.lastSyncedAt))}` : "Not synced yet"}</small>
       </span>
 
       <Chip tone={health.tone} className="col-start-2 justify-self-start min-[861px]:col-start-auto min-[861px]:justify-self-end">

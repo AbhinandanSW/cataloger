@@ -1,5 +1,5 @@
 import { cn } from "@/common/cn";
-import { formatCount, formatSize } from "./format";
+import { format_count, format_size } from "./format";
 
 type UsageMeterProps = { label: string; used: number; max: number | null; storage?: boolean };
 
@@ -7,7 +7,7 @@ type UsageMeterProps = { label: string; used: number; max: number | null; storag
 export function UsageMeter({ label, used, max, storage }: UsageMeterProps) {
   const percent = max == null ? 4 : max === 0 ? 100 : Math.min(100, (used / max) * 100);
   const full = max != null && used >= max;
-  const show = (value: number) => (storage ? formatSize(value) : formatCount(value));
+  const show = (value: number) => (storage ? format_size(value) : format_count(value));
   const limit = max == null ? "unlimited" : max === 0 ? "none included" : show(max);
 
   return (

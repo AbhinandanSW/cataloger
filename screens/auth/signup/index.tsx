@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
-import { FormError, fieldErrors } from "@/components/form_error";
-import { safeNext, useSignup } from "@/hooks/queries/use_auth";
+import { FormError, field_errors } from "@/components/form_error";
+import { safe_next, useSignup } from "@/hooks/queries/use_auth";
 import { Button, TextField } from "@/ui";
 import { AuthForm } from "../auth_form";
 
@@ -22,13 +22,13 @@ export function SignupScreen() {
 
 function SignupForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const next = safe_next(useSearchParams().get("next"));
   const signup = useSignup();
   const [name, set_name] = useState("");
   const [email, set_email] = useState("");
   const [password, set_password] = useState("");
   const [redirecting, set_redirecting] = useState(false);
-  const errors = fieldErrors(signup.error);
+  const errors = field_errors(signup.error);
   const too_short = password.length > 0 && password.length < MIN_PASSWORD;
   const busy = signup.isPending || redirecting;
 

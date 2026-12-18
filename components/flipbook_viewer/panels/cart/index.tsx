@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ApiRequestError, apiFetch } from "@/common/api_client";
-import { formatPrice } from "@/common/format";
+import { ApiRequestError, api_fetch } from "@/common/api_client";
+import { format_price } from "@/common/format";
 import type { CheckoutCodeResponse, CheckoutVerifyResponse, PlacedOrder } from "@/types/api";
 import { CtaButton, TextButton } from "../../reader_ui";
 import type { CartItem } from "../../types";
@@ -10,7 +10,7 @@ import { CartItems } from "./cart_items";
 import { CodeForm } from "./code_form";
 import { DetailsForm, type Details } from "./details_form";
 import { OrderDone } from "./order_done";
-import { readVerified, saveVerified } from "./verified_email";
+import { read_verified, save_verified } from "./verified_email";
 
 /**
  * The built-in cart and its checkout: cart → details → code (6 digits by email) → done.
@@ -30,11 +30,11 @@ type CartPanelProps = {
   onToast: (text: string) => void;
 };
 
-const errorMessage = (error: unknown) => (error instanceof ApiRequestError ? error.message : "Something went wrong. Check your connection and try again.");
+const error_message = (error: unknown) => (error instanceof ApiRequestError ? error.message : "Something went wrong. Check your connection and try again.");
 
 export function CartPanel({ publicationId, preview, ordersEnabled, items, onChange, onToast }: CartPanelProps) {
   const [step, set_step] = useState<Step>("cart");
-  const [details, set_details] = useState<Details>(() => ({ email: readVerified(publicationId)?.email ?? "", name: "", phone: "", note: "" }));
+  const [details, set_details] = useState<Details>(() => ({ email: read_verified(publicationId)?.email ?? "", name: "", phone: "", note: "" }));
   const [code_id, set_code_id] = useState<string | null>(null);
   const [test_code, set_test_code] = useState<string | null>(null);
   const [code, set_code] = useState("");
@@ -54,23 +54,28 @@ export function CartPanel({ publicationId, preview, ordersEnabled, items, onChan
     try {
       await work();
     } catch (err) {
-      set_error(errorMessage(err));
+      set_error(error_message(err));
     } finally {
       set_busy(false);
     }
   };
 
-  const send_code = async () => {
-    const response = await apiFetch<CheckoutCodeResponse>("/v/checkout/code", { method: "POST", body: { publicationId, email: details.email } });
+  const send_code = async (): Promise<void> => {
+    const response = await api_fetch<CheckoutCodeResponse>("/v/checkout/code", { method: "POST", body: { publicationId, email: details.email } });
+    if (response.verified) {
+      // Email codes are off: order straight away.
+      save_verified(publicationId, response.verified);
+      return place_order(response.verified.token);
+    }
     set_code_id(response.codeId);
     set_test_code(response.testCode ?? null);
     set_code("");
     set_step("code");
   };
 
-  const place_order = async (token: string) => {
+  const place_order = async (token: string): Promise<void> => {
     try {
-      const order = await apiFetch<PlacedOrder>("/v/orders", {
+      const order = await api_fetch<PlacedOrder>("/v/orders", {
         method: "POST",
         body: {
           publicationId,
@@ -88,7 +93,7 @@ export function CartPanel({ publicationId, preview, ordersEnabled, items, onChan
     } catch (err) {
       // The remembered email expired on the server: confirm it again.
       if (err instanceof ApiRequestError && err.code === "verify_email") {
-        saveVerified(publicationId, null);
+        save_verified(publicationId, null);
         return send_code();
       }
       if (err instanceof ApiRequestError && err.code === "unavailable") {
@@ -102,7 +107,7 @@ export function CartPanel({ publicationId, preview, ordersEnabled, items, onChan
     }
   };
 
-  const known = readVerified(publicationId);
+  const known = read_verified(publicationId);
   const known_email = known?.email === details.email.trim().toLowerCase();
 
   const submit_details = (event: FormEvent) => {
@@ -114,8 +119,8 @@ export function CartPanel({ publicationId, preview, ordersEnabled, items, onChan
     event.preventDefault();
     if (!code_id) return;
     void run(async () => {
-      const verified = await apiFetch<CheckoutVerifyResponse>("/v/checkout/verify", { method: "POST", body: { codeId: code_id, code } });
-      saveVerified(publicationId, verified);
+      const verified = await api_fetch<CheckoutVerifyResponse>("/v/checkout/verify", { method: "POST", body: { codeId: code_id, code } });
+      save_verified(publicationId, verified);
       await place_order(verified.token);
     });
   };
@@ -149,7 +154,7 @@ export function CartPanel({ publicationId, preview, ordersEnabled, items, onChan
 
       <div className="flex justify-between border-t border-reader-line pt-2.5 text-[15px]">
         <span>Total</span>
-        <b>{formatPrice(total, items[0].currency)}</b>
+        <b>{format_price(total, items[0].currency)}</b>
       </div>
 
       {error && (

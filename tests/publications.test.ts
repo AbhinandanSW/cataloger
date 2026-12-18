@@ -9,15 +9,15 @@ import type {
   ViewerPagesChunk,
   WorkspaceResponse,
 } from "@/types/api";
-import { drainJobs } from "@/worker/jobs";
-import { toPageShape } from "@/worker/jobs/hotspots/detect";
-import { planOutputPages } from "@/worker/jobs/pdf/process_pdf";
+import { drain_jobs } from "@/worker/jobs";
+import { to_page_shape } from "@/worker/jobs/hotspots/detect";
+import { plan_output_pages } from "@/worker/jobs/pdf/process_pdf";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 /** Runs queued worker jobs in-process (what `npm run worker` does in the background). */
-async function runWorker() {
-  await drainJobs();
+async function run_worker() {
+  await drain_jobs();
 }
 
 async function setup() {
@@ -27,7 +27,7 @@ async function setup() {
   return { c, ws };
 }
 
-async function uploadPdf(c: TestClient, bytes = makeTestPdf()) {
+async function upload_pdf(c: TestClient, bytes = make_test_pdf()) {
   const presign = await c.post<PresignResponse>("/uploads/presign", {
     fileName: "catalog.pdf",
     contentType: "application/pdf",
@@ -41,7 +41,7 @@ async function uploadPdf(c: TestClient, bytes = makeTestPdf()) {
 
 describe("pdf planning", () => {
   it("splits a landscape spread among portrait pages", () => {
-    const plan = planOutputPages([
+    const plan = plan_output_pages([
       [0, 0, 595, 842],
       [0, 0, 1190, 842],
       [0, 0, 595, 842],
@@ -50,30 +50,30 @@ describe("pdf planning", () => {
   });
 
   it("does not split an all-landscape deck", () => {
-    expect(planOutputPages([[0, 0, 1000, 600], [0, 0, 1000, 600]]).every((p) => p.split === "full")).toBe(true);
+    expect(plan_output_pages([[0, 0, 1000, 600], [0, 0, 1000, 600]]).every((p) => p.split === "full")).toBe(true);
   });
 
   it("maps link rects onto the right half of a spread", () => {
-    const r = toPageShape([830, 742, 1130, 802], [0, 0, 1190, 842], "right");
+    const r = to_page_shape([830, 742, 1130, 802], [0, 0, 1190, 842], "right");
     expect(r?.x).toBeCloseTo((830 - 595) / 595, 3);
-    expect(toPageShape([830, 742, 1130, 802], [0, 0, 1190, 842], "left")).toBeNull();
+    expect(to_page_shape([830, 742, 1130, 802], [0, 0, 1190, 842], "left")).toBeNull();
   });
 });
 
 describe("publication flow", () => {
   it("uploads, converts, edits, publishes and serves a flipbook", async () => {
     const { c, ws } = await setup();
-    const uploadKey = await uploadPdf(c);
+    const upload_key = await upload_pdf(c);
 
-    const created = await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Autumn 2026", uploadKey });
+    const created = await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Autumn 2026", uploadKey: upload_key });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ slug: "autumn-2026", status: "draft", processingStatus: "queued" });
     const id = created.body.id;
 
     // Upload keys are single-use.
-    expect((await c.post(`/workspaces/${ws}/publications`, { name: "Again", uploadKey })).status).toBe(400);
+    expect((await c.post(`/workspaces/${ws}/publications`, { name: "Again", uploadKey: upload_key })).status).toBe(400);
 
-    await runWorker();
+    await run_worker();
 
     const detail = await c.get<PublicationDetail>(`/publications/${id}`);
     expect(detail.body).toMatchObject({ processingStatus: "ready", pageCount: 4 });
@@ -143,22 +143,22 @@ describe("publication flow", () => {
     const bad = await c.request("PUT", `/uploads/${presign.body.uploadKey}`, new Uint8Array(Buffer.from("not a pdf at all")));
     expect(bad.status).toBe(400);
 
-    const id = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "B", uploadKey: await uploadPdf(c) })).body.id;
+    const id = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "B", uploadKey: await upload_pdf(c) })).body.id;
     expect((await c.post(`/publications/${id}/status`, { status: "live" })).status).toBe(409); // not converted yet
-    await runWorker();
+    await run_worker();
     const jump = { schemaVersion: 1, items: [{ id: "j", shape: { kind: "rect", x: 0, y: 0, w: 0.1, h: 0.1 }, action: { type: "page", page: 99 } }] };
     expect((await c.request("PUT", `/publications/${id}/pages/1/overlays`, { version: 0, overlays: jump })).status).toBe(400);
   });
 
   it("keeps other users out", async () => {
     const { c, ws } = await setup();
-    const id = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Private", uploadKey: await uploadPdf(c) })).body.id;
+    const id = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Private", uploadKey: await upload_pdf(c) })).body.id;
     const stranger = new TestClient();
     await stranger.signup("Stranger");
     expect((await stranger.get(`/publications/${id}`)).status).toBe(404);
     expect((await stranger.del(`/publications/${id}`)).status).toBe(404);
     // and cannot use someone else's upload key
-    const key = await uploadPdf(c);
+    const key = await upload_pdf(c);
     const sws = (await stranger.post<WorkspaceResponse>("/workspaces", { name: "S" })).body.workspace.slug;
     expect((await stranger.post(`/workspaces/${sws}/publications`, { name: "Steal", uploadKey: key })).status).toBe(400);
   });

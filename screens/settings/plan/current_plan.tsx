@@ -1,6 +1,6 @@
 import { Box, Chip, Eyebrow } from "@/ui";
 import { FEATURE_KEYS, FEATURE_LABELS, LIMIT_LABELS, PLANS, type PlanResponse } from "@/types/plans";
-import { formatLimit } from "./format";
+import { format_limit } from "./format";
 import { UsageMeter } from "./usage_meter";
 
 const METERED = ["livePublications", "members", "storageMb", "feeds", "apiKeys"] as const;
@@ -44,7 +44,7 @@ export function CurrentPlan({ data }: { data: PlanResponse }) {
         <div className="flex flex-col gap-[7px] rounded-md border border-line px-3.5 py-3">
           <div className="flex items-baseline justify-between gap-2.5 text-sm">
             <span>{LIMIT_LABELS.pagesPerPdf.label}</span>
-            <b>up to {formatLimit("pagesPerPdf", plan.limits.pagesPerPdf)}</b>
+            <b>up to {format_limit("pagesPerPdf", plan.limits.pagesPerPdf)}</b>
           </div>
           <p className="text-sm text-muted">Checked when a PDF is converted.</p>
         </div>

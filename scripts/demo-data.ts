@@ -11,11 +11,11 @@
  */
 import { and, eq } from "drizzle-orm";
 import sharp from "sharp";
-import { closeDb, db, schema } from "@/server/db/client";
-import { publishSnapshot } from "@/server/services/publications";
-import { enqueueJob } from "@/server/services/jobs";
-import { fileUrl, putFile } from "@/server/services/storage";
-import { drainJobs } from "@/worker/jobs";
+import { close_db, db, schema } from "@/server/db/client";
+import { publish_snapshot } from "@/server/services/publications";
+import { enqueue_job } from "@/server/services/jobs";
+import { file_url, put_file } from "@/server/services/storage";
+import { drain_jobs } from "@/worker/jobs";
 
 const WORKSPACE = "northwind";
 const SLUG = "spring-catalog-2026";
@@ -81,14 +81,14 @@ function illustration(shape: Shape, c: string): string {
   }
 }
 
-async function productPhoto(p: Product): Promise<Buffer> {
+async function product_photo(p: Product): Promise<Buffer> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></linearGradient></defs>
     <rect width="800" height="800" fill="url(#g)"/>${illustration(p.shape, p.color)}</svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 86 }).toBuffer();
 }
 
-async function coverPhoto(): Promise<Buffer> {
+async function cover_photo(): Promise<Buffer> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="1684" viewBox="0 0 1190 1684">
     <rect width="1190" height="1100" fill="#dfe6dc"/><rect y="1100" width="1190" height="584" fill="#c9b49a"/>
     <rect x="760" y="250" width="300" height="380" fill="#eef1ea" stroke="#b8c2b2" stroke-width="10"/><path d="M790 600 L880 470 L950 560 L1000 500 L1030 600 Z" fill="#9fb59a"/>
@@ -109,7 +109,7 @@ type PdfPage = { images: { img: number; x: number; y: number; w: number; h: numb
 
 const esc = (s: string) => s.replace(/[\\()]/g, (c) => "\\" + c);
 
-function buildPdf(images: PdfImage[], pages: PdfPage[]): Buffer {
+function build_pdf(images: PdfImage[], pages: PdfPage[]): Buffer {
   const W = 595;
   const H = 842;
   const objects: Buffer[] = [];
@@ -118,7 +118,7 @@ function buildPdf(images: PdfImage[], pages: PdfPage[]): Buffer {
   add("PAGES");
   const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const bold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  const imageIds = images.map((im) =>
+  const image_ids = images.map((im) =>
     add(
       Buffer.concat([
         Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>\nstream\n`, "latin1"),
@@ -134,7 +134,7 @@ function buildPdf(images: PdfImage[], pages: PdfPage[]): Buffer {
     for (const im of p.images) s += `q ${im.w} 0 0 ${im.h} ${im.x} ${im.y} cm /Im${im.img} Do Q `;
     for (const t of p.texts) s += `BT ${(t.color ?? [0.07, 0.15, 0.11]).join(" ")} rg /${t.bold ? "F2" : "F1"} ${t.size} Tf ${t.x} ${t.y} Td (${esc(t.text)}) Tj ET `;
     const content = add(`<< /Length ${Buffer.byteLength(s, "latin1")} >>\nstream\n${s}\nendstream`);
-    const xobjects = p.images.map((im) => `/Im${im.img} ${imageIds[im.img]} 0 R`).join(" ");
+    const xobjects = p.images.map((im) => `/Im${im.img} ${image_ids[im.img]} 0 R`).join(" ");
     const annot = p.link ? add(`<< /Type /Annot /Subtype /Link /Rect [${p.link.x} ${p.link.y} ${p.link.x + p.link.w} ${p.link.y + p.link.h}] /Border [0 0 0] /A << /S /URI /URI (${esc(p.link.url)}) >> >>`) : 0;
     kids.push(
       add(
@@ -179,42 +179,42 @@ async function main() {
   const started = Date.now();
 
   // Product photos, then the feed (a CSV in storage) synced by the real feed job.
-  const photoUrl = new Map<string, string>();
+  const photo_url = new Map<string, string>();
   for (const p of PRODUCTS) {
     const key = `demo/products/${p.sku.toLowerCase()}.jpg`;
-    await putFile(key, await productPhoto(p));
-    photoUrl.set(p.sku, fileUrl(key));
+    await put_file(key, await product_photo(p));
+    photo_url.set(p.sku, file_url(key));
   }
-  const feedId = crypto.randomUUID();
+  const feed_id = crypto.randomUUID();
   const csv = [
     "id,title,description,category,price,sale_price,availability,link,image_link",
     ...PRODUCTS.map((p) =>
-      [p.sku, p.title, p.description, p.category, `${p.price} INR`, p.sale ? `${p.sale} INR` : "", p.stock, `https://shop.example/p/${p.sku.toLowerCase()}`, photoUrl.get(p.sku)]
+      [p.sku, p.title, p.description, p.category, `${p.price} INR`, p.sale ? `${p.sale} INR` : "", p.stock, `https://shop.example/p/${p.sku.toLowerCase()}`, photo_url.get(p.sku)]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     ),
   ].join("\n");
-  const feedKey = `feeds/${feedId}/source.txt`;
-  await putFile(feedKey, Buffer.from(csv));
-  await db.insert(schema.productFeeds).values({
-    id: feedId,
+  const feed_key = `feeds/${feed_id}/source.txt`;
+  await put_file(feed_key, Buffer.from(csv));
+  await db.insert(schema.product_feeds).values({
+    id: feed_id,
     workspaceId: ws.id,
     name: "Demo product feed",
     sourceType: "csv",
-    fileKey: feedKey,
+    fileKey: feed_key,
     fieldMapping: { sku: "id", title: "title", description: "description", category: "category", price: "price", salePrice: "sale_price", availability: "availability", url: "link", images: "image_link" },
     currency: "INR",
     syncIntervalMinutes: 1440,
   });
-  await enqueueJob("feed.sync", { feedId });
-  await drainJobs();
+  await enqueue_job("feed.sync", { feedId: feed_id });
+  await drain_jobs();
 
   // The catalog: cover + 6 product pages (2 products each) + back page.
-  const images: PdfImage[] = [{ jpeg: await coverPhoto(), w: 1190, h: 1684 }];
-  const imgIndex = new Map<string, number>();
+  const images: PdfImage[] = [{ jpeg: await cover_photo(), w: 1190, h: 1684 }];
+  const img_index = new Map<string, number>();
   for (const p of PRODUCTS) {
-    imgIndex.set(p.sku, images.length);
-    images.push({ jpeg: await productPhoto(p), w: 800, h: 800 });
+    img_index.set(p.sku, images.length);
+    images.push({ jpeg: await product_photo(p), w: 800, h: 800 });
   }
   const sections: [string, string, string][] = [
     ["Coffee corner", "KT-2041", "MG-1100"],
@@ -246,8 +246,8 @@ async function main() {
     pages.push({
       fill: [0.98, 0.98, 0.97],
       images: [
-        { img: imgIndex.get(a)!, x: 48, y: 370, w: 240, h: 240 },
-        { img: imgIndex.get(b)!, x: 307, y: 370, w: 240, h: 240 },
+        { img: img_index.get(a)!, x: 48, y: 370, w: 240, h: 240 },
+        { img: img_index.get(b)!, x: 307, y: 370, w: 240, h: 240 },
       ],
       texts: [
         { x: 48, y: 760, size: 11, text: `${pa.category.toUpperCase()}  ·  ${i + 2}`, color: [0.08, 0.5, 0.24] },
@@ -270,25 +270,25 @@ async function main() {
     ],
     link: { x: 44, y: 594, w: 200, h: 20, url: "https://www.northwind.example" },
   });
-  const pdf = buildPdf(images, pages);
+  const pdf = build_pdf(images, pages);
 
-  const pubId = crypto.randomUUID();
-  const sourceId = crypto.randomUUID();
-  const fileKey = `pdfs/${pubId}/${sourceId}.pdf`;
-  await putFile(fileKey, pdf);
+  const pub_id = crypto.randomUUID();
+  const source_id = crypto.randomUUID();
+  const file_key = `pdfs/${pub_id}/${source_id}.pdf`;
+  await put_file(file_key, pdf);
   await db.transaction(async (tx) => {
-    await tx.insert(schema.publications).values({ id: pubId, workspaceId: ws.id, createdBy: ws.ownerId, name: "Spring catalog 2026", slug: SLUG, layout: "booklet", currentSourceId: sourceId });
-    await tx.insert(schema.publicationSources).values({ id: sourceId, publicationId: pubId, fileKey, fileName: "spring-catalog-2026.pdf", fileSize: pdf.length, uploadedBy: ws.ownerId });
+    await tx.insert(schema.publications).values({ id: pub_id, workspaceId: ws.id, createdBy: ws.ownerId, name: "Spring catalog 2026", slug: SLUG, layout: "booklet", currentSourceId: source_id });
+    await tx.insert(schema.publication_sources).values({ id: source_id, publicationId: pub_id, fileKey: file_key, fileName: "spring-catalog-2026.pdf", fileSize: pdf.length, uploadedBy: ws.ownerId });
   });
-  await enqueueJob("pdf.process", { publicationId: pubId, sourceId, autoHotspots: { links: true, urls: true, products: true } });
-  await drainJobs();
+  await enqueue_job("pdf.process", { publicationId: pub_id, sourceId: source_id, autoHotspots: { links: true, urls: true, products: true } });
+  await drain_jobs();
 
   // Quick "Add to cart" on every product hotspot found, then contents, then publish.
-  const rows = await db.select().from(schema.publicationPages).where(eq(schema.publicationPages.publicationId, pubId));
-  let productHotspots = 0;
+  const rows = await db.select().from(schema.publication_pages).where(eq(schema.publication_pages.publicationId, pub_id));
+  let product_hotspots = 0;
   for (const r of rows) {
-    const items = r.overlays.items.map((h) => (h.action.type === "product" ? (productHotspots++, { ...h, action: { ...h.action, quickAdd: true } }) : h));
-    await db.update(schema.publicationPages).set({ overlays: { ...r.overlays, items } }).where(eq(schema.publicationPages.id, r.id));
+    const items = r.overlays.items.map((h) => (h.action.type === "product" ? (product_hotspots++, { ...h, action: { ...h.action, quickAdd: true } }) : h));
+    await db.update(schema.publication_pages).set({ overlays: { ...r.overlays, items } }).where(eq(schema.publication_pages.id, r.id));
   }
   const [pub] = await db
     .update(schema.publications)
@@ -304,18 +304,18 @@ async function main() {
         { id: "v", title: "Visit us", page: 8, level: 0 },
       ],
     })
-    .where(eq(schema.publications.id, pubId))
+    .where(eq(schema.publications.id, pub_id))
     .returning();
-  const { pub: published } = await publishSnapshot(pub, ws.ownerId);
+  const { pub: published } = await publish_snapshot(pub, ws.ownerId);
   await db.update(schema.publications).set({ status: "live" }).where(eq(schema.publications.id, published.id));
 
-  console.log(`[demo-data] sample catalog ready: 12 products, ${rows.length} pages, ${productHotspots} product hotspots (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  console.log(`[demo-data] sample catalog ready: 12 products, ${rows.length} pages, ${product_hotspots} product hotspots (${((Date.now() - started) / 1000).toFixed(1)} s)`);
 }
 
 main()
-  .then(() => closeDb())
+  .then(() => close_db())
   .catch(async (err) => {
     console.error("[demo-data]", err);
-    await closeDb();
+    await close_db();
     process.exit(1);
   });

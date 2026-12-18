@@ -2,12 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db, schema } from "@/server/db/client";
 import type { CatalogPreview, EditorPage, FeedPreview, FeedSummary, PresignResponse, PublicationDetail, PublicationSummary, WorkspaceResponse } from "@/types/api";
-import { catalogRecipeSchema, type CatalogRecipeInput } from "@/types/catalog";
-import { isPrivateAddress } from "@/server/services/catalog/images";
-import { layoutCatalog, wrap, type CatalogProduct, type Measure } from "@/server/services/catalog/layout";
-import { hotspotJson, placeImage } from "@/server/services/catalog/render";
-import { parseHotspotAnnotation } from "@/worker/jobs/hotspots/detect";
-import { drainJobs } from "@/worker/jobs";
+import { catalog_recipe_schema, type CatalogRecipeInput } from "@/types/catalog";
+import { is_private_address } from "@/server/services/catalog/images";
+import { layout_catalog, wrap, type CatalogProduct, type Measure } from "@/server/services/catalog/layout";
+import { hotspot_json, place_image } from "@/server/services/catalog/render";
+import { parse_hotspot_annotation } from "@/worker/jobs/hotspots/detect";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 
 /** Every character half as wide as the font size: enough to test wrapping. */
@@ -27,7 +27,7 @@ const product = (sku: string, extra: Partial<CatalogProduct> = {}): CatalogProdu
 });
 
 const recipe = (input: Partial<CatalogRecipeInput> = {}) =>
-  catalogRecipeSchema.parse({
+  catalog_recipe_schema.parse({
     cover: { title: "Spring 2027" },
     sections: [
       { id: "kitchen", title: "Kitchen", layout: "grid4", products: { mode: "filter", category: "Kitchen" } },
@@ -46,7 +46,7 @@ describe("catalog layout", () => {
   it("plans cover, contents, sections and back page with a table of contents and hotspots", () => {
     const kitchen = Array.from({ length: 6 }, (_, i) => product(`KT-${i + 1}`));
     const r = recipe();
-    const out = layoutCatalog({
+    const out = layout_catalog({
       recipe: r,
       sections: [
         { section: r.sections[0], products: kitchen },
@@ -77,7 +77,7 @@ describe("catalog layout", () => {
 
   it("leaves out empty sections with a warning, and skips contents for one section", () => {
     const r = recipe({ dividers: false });
-    const out = layoutCatalog({ recipe: r, sections: [{ section: r.sections[0], products: [product("KT-1")] }, { section: r.sections[1], products: [] }], workspaceName: "W", measure });
+    const out = layout_catalog({ recipe: r, sections: [{ section: r.sections[0], products: [product("KT-1")] }, { section: r.sections[1], products: [] }], workspaceName: "W", measure });
     expect(out.pages.map((p) => p.kind)).toEqual(["cover", "products", "back"]);
     expect(out.warnings[0]).toContain("Living");
     expect(out.counts).toEqual([{ sectionId: "kitchen", products: 1 }, { sectionId: "living", products: 0 }]);
@@ -85,7 +85,7 @@ describe("catalog layout", () => {
 
   it("shows sale prices with the old price struck through", () => {
     const r = recipe();
-    const out = layoutCatalog({ recipe: r, sections: [{ section: r.sections[0], products: [product("KT-1", { price: 100, salePrice: 80 })] }], workspaceName: "W", measure });
+    const out = layout_catalog({ recipe: r, sections: [{ section: r.sections[0], products: [product("KT-1", { price: 100, salePrice: 80 })] }], workspaceName: "W", measure });
     const texts = out.pages.flatMap((p) => p.items).flatMap((i) => (i.kind === "text" ? [i.text] : []));
     expect(texts).toContain("€80.00");
     expect(texts).toContain("€100.00");
@@ -94,14 +94,14 @@ describe("catalog layout", () => {
 
 describe("catalog drawing", () => {
   it("fits pictures inside their box or fills it", () => {
-    expect(placeImage({ width: 200, height: 100 }, { x: 0, y: 0, w: 100, h: 100 }, "contain")).toEqual({ x: 0, y: 25, w: 100, h: 50 });
-    expect(placeImage({ width: 200, height: 100 }, { x: 0, y: 0, w: 100, h: 100 }, "cover")).toEqual({ x: -50, y: 0, w: 200, h: 100 });
+    expect(place_image({ width: 200, height: 100 }, { x: 0, y: 0, w: 100, h: 100 }, "contain")).toEqual({ x: 0, y: 25, w: 100, h: 50 });
+    expect(place_image({ width: 200, height: 100 }, { x: 0, y: 0, w: 100, h: 100 }, "cover")).toEqual({ x: -50, y: 0, w: 200, h: 100 });
   });
 
   it("writes hotspot comments the PDF conversion understands", () => {
-    const parsed = parseHotspotAnnotation(hotspotJson({ x: 0, y: 0, w: 1, h: 1, action: { type: "product", skus: ["KT-1"], label: "Kettle", quickAdd: true } }));
+    const parsed = parse_hotspot_annotation(hotspot_json({ x: 0, y: 0, w: 1, h: 1, action: { type: "product", skus: ["KT-1"], label: "Kettle", quickAdd: true } }));
     expect(parsed).toMatchObject({ label: "Kettle", action: { type: "product", skus: ["KT-1"], open: "overlay", quickAdd: true } });
-    expect(parseHotspotAnnotation(hotspotJson({ x: 0, y: 0, w: 1, h: 1, action: { type: "page", page: 4, label: "Living" } }))).toMatchObject({
+    expect(parse_hotspot_annotation(hotspot_json({ x: 0, y: 0, w: 1, h: 1, action: { type: "page", page: 4, label: "Living" } }))).toMatchObject({
       action: { type: "page", page: 4 },
       style: { icon: "hidden" },
     });
@@ -109,8 +109,8 @@ describe("catalog drawing", () => {
 
   it("does not fetch pictures from private or local addresses", () => {
     for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1"])
-      expect(isPrivateAddress(ip), ip).toBe(true);
-    for (const ip of ["8.8.8.8", "151.101.1.69", "2606:4700::1111"]) expect(isPrivateAddress(ip), ip).toBe(false);
+      expect(is_private_address(ip), ip).toBe(true);
+    for (const ip of ["8.8.8.8", "151.101.1.69", "2606:4700::1111"]) expect(is_private_address(ip), ip).toBe(false);
   });
 });
 
@@ -121,7 +121,7 @@ const TSV = [
   "LP-0912\tLinen pillow\t39.00 EUR\t\thttps://shop.example/lp\t\tin stock\tLinenco\tLiving",
 ].join("\n");
 
-async function shopWithFeed() {
+async function shop_with_feed() {
   const c = new TestClient();
   await c.signup("Owner");
   const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Catalog shop" })).body.workspace.slug;
@@ -130,11 +130,11 @@ async function shopWithFeed() {
   await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes, { "content-type": "text/feed" });
   const preview = await c.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: pre.body.uploadKey });
   await c.post<FeedSummary>(`/workspaces/${ws}/feeds`, { name: "Main", sourceType: "tsv", uploadKey: pre.body.uploadKey, fieldMapping: preview.body.suggested });
-  await drainJobs();
+  await drain_jobs();
   return { c, ws };
 }
 
-const apiRecipe = {
+const api_recipe = {
   cover: { title: "Spring 2027", subtitle: "New for the home" },
   sections: [
     { id: "kitchen", title: "Kitchen", layout: "grid4", products: { mode: "filter", category: "kitchen" } },
@@ -145,17 +145,17 @@ const apiRecipe = {
 
 describe("create catalog", () => {
   it("builds a publication from the feed with hotspots, search text and contents", async () => {
-    const { c, ws } = await shopWithFeed();
+    const { c, ws } = await shop_with_feed();
 
-    const prev = await c.post<CatalogPreview>(`/workspaces/${ws}/catalogs/preview`, { recipe: apiRecipe, page: 3 });
+    const prev = await c.post<CatalogPreview>(`/workspaces/${ws}/catalogs/preview`, { recipe: api_recipe, page: 3 });
     expect(prev.status).toBe(200);
     expect(prev.body.pages.map((p) => p.kind)).toEqual(["cover", "contents", "divider", "products", "divider", "products", "back"]);
     expect(prev.body.counts).toEqual([{ sectionId: "kitchen", products: 2 }, { sectionId: "living", products: 1 }]);
     expect(prev.body.image).toMatch(/^data:image\/png;base64,/);
 
-    const made = await c.post<PublicationSummary>(`/workspaces/${ws}/catalogs`, { name: "Spring 2027", recipe: apiRecipe });
+    const made = await c.post<PublicationSummary>(`/workspaces/${ws}/catalogs`, { name: "Spring 2027", recipe: api_recipe });
     expect(made.status).toBe(201);
-    await drainJobs(); // catalog.build, then pdf.process
+    await drain_jobs(); // catalog.build, then pdf.process
 
     const pub = (await c.get<PublicationDetail>(`/publications/${made.body.id}`)).body;
     expect(pub.processingStatus).toBe("ready");
@@ -168,9 +168,9 @@ describe("create catalog", () => {
     ]);
 
     const pages = (await c.get<EditorPage[]>(`/publications/${pub.id}/pages`)).body;
-    const skusOn = (n: number) => pages[n - 1].overlays.items.flatMap((h) => (h.action.type === "product" ? h.action.skus : []));
-    expect(skusOn(4)).toEqual(["KT-2041", "MG-1100"]); // sorted by title
-    expect(skusOn(6)).toEqual(["LP-0912"]);
+    const skus_on = (n: number) => pages[n - 1].overlays.items.flatMap((h) => (h.action.type === "product" ? h.action.skus : []));
+    expect(skus_on(4)).toEqual(["KT-2041", "MG-1100"]); // sorted by title
+    expect(skus_on(6)).toEqual(["LP-0912"]);
     const kettle = pages[3].overlays.items.find((h) => h.action.type === "product" && h.action.skus[0] === "KT-2041")!;
     expect(kettle.label).toBe("Pour-over kettle");
     expect(kettle.shape.w).toBeGreaterThan(0.3);
@@ -182,22 +182,22 @@ describe("create catalog", () => {
 
     // Real text in the PDF: reader search finds products by name and price.
     const [row] = await db
-      .select({ text: schema.publicationPages.text })
-      .from(schema.publicationPages)
-      .where(and(eq(schema.publicationPages.publicationId, pub.id), eq(schema.publicationPages.pageNumber, 4)));
+      .select({ text: schema.publication_pages.text })
+      .from(schema.publication_pages)
+      .where(and(eq(schema.publication_pages.publicationId, pub.id), eq(schema.publication_pages.pageNumber, 4)));
     expect(row.text).toContain("Pour-over kettle");
     expect(row.text).toContain("€89.95");
   });
 
   it("rebuilds with a new recipe and replaces the old hotspots", async () => {
-    const { c, ws } = await shopWithFeed();
-    const made = await c.post<PublicationSummary>(`/workspaces/${ws}/catalogs`, { name: "Rebuild me", recipe: apiRecipe });
-    await drainJobs();
-    const changed = { ...apiRecipe, contentsPage: false, dividers: false };
+    const { c, ws } = await shop_with_feed();
+    const made = await c.post<PublicationSummary>(`/workspaces/${ws}/catalogs`, { name: "Rebuild me", recipe: api_recipe });
+    await drain_jobs();
+    const changed = { ...api_recipe, contentsPage: false, dividers: false };
     const re = await c.post<PublicationDetail>(`/publications/${made.body.id}/rebuild`, { recipe: changed });
     expect(re.status).toBe(200);
     expect(re.body.processingStatus).toBe("queued");
-    await drainJobs();
+    await drain_jobs();
     const pub = (await c.get<PublicationDetail>(`/publications/${made.body.id}`)).body;
     expect(pub.pageCount).toBe(4); // cover, kitchen, living, back
     const pages = (await c.get<EditorPage[]>(`/publications/${pub.id}/pages`)).body;
@@ -206,14 +206,14 @@ describe("create catalog", () => {
   });
 
   it("refuses to rebuild an uploaded PDF and checks the recipe", async () => {
-    const { c, ws } = await shopWithFeed();
+    const { c, ws } = await shop_with_feed();
     const bad = await c.post(`/workspaces/${ws}/catalogs`, { name: "X", recipe: { cover: { title: "" }, sections: [] } });
     expect(bad.status).toBe(400);
     const empty = await c.post<PublicationSummary>(`/workspaces/${ws}/catalogs`, {
       name: "Empty",
       recipe: { cover: { title: "Nothing" }, sections: [{ id: "a", title: "A", products: { mode: "filter", category: "Garden" } }] },
     });
-    await drainJobs();
+    await drain_jobs();
     const pub = (await c.get<PublicationDetail>(`/publications/${empty.body.id}`)).body;
     expect(pub.processingStatus).toBe("failed");
     expect(pub.processingError).toMatch(/none of the sections has products/i);

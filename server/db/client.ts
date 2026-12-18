@@ -35,7 +35,7 @@ export const DB_LABEL = DATABASE_URL ? DATABASE_URL.replace(/\/\/[^@]*@/, "//***
 
 type Handles = { db: Db; close: () => Promise<void> };
 
-function createHandles(): Handles {
+function create_handles(): Handles {
   if (DATABASE_URL) {
     const url = new URL(DATABASE_URL);
     // Serverless (Vercel) runs many short-lived copies of the app, each with its own pool: keep
@@ -69,7 +69,7 @@ function createHandles(): Handles {
     return { db: drizzlePglite(client, { schema }) as unknown as Db, close: () => client.close() };
   }
   mkdirSync(PGLITE_DIR, { recursive: true });
-  const release = lockEmbeddedDb();
+  const release = lock_embedded_db();
   const client = new PGlite(PGLITE_DIR);
   return {
     db: drizzlePglite(client, { schema }) as unknown as Db,
@@ -85,21 +85,21 @@ function createHandles(): Handles {
  * same folder corrupts it. A lock file next to the folder records the owner's process id, and
  * another process refuses to open the database while that process is alive.
  */
-function lockEmbeddedDb(): () => void {
-  const lockFile = `${PGLITE_DIR}.lock`;
-  if (existsSync(lockFile)) {
-    const owner = Number(readFileSync(lockFile, "utf8").trim());
-    if (owner && owner !== process.pid && isAlive(owner)) {
+function lock_embedded_db(): () => void {
+  const lock_file = `${PGLITE_DIR}.lock`;
+  if (existsSync(lock_file)) {
+    const owner = Number(readFileSync(lock_file, "utf8").trim());
+    if (owner && owner !== process.pid && is_alive(owner)) {
       throw new Error(
         `The local database (${PGLITE_DIR}) is open in another process (pid ${owner}), probably another \`npm run dev\` or \`npm run demo\` ` +
           `(check other terminal windows). Stop it first (Ctrl+C there); two programs using it at once corrupt it.`,
       );
     }
   }
-  writeFileSync(lockFile, String(process.pid));
+  writeFileSync(lock_file, String(process.pid));
   const release = () => {
     try {
-      if (readFileSync(lockFile, "utf8").trim() === String(process.pid)) unlinkSync(lockFile);
+      if (readFileSync(lock_file, "utf8").trim() === String(process.pid)) unlinkSync(lock_file);
     } catch {
       // already gone
     }
@@ -108,7 +108,7 @@ function lockEmbeddedDb(): () => void {
   return release;
 }
 
-function isAlive(pid: number) {
+function is_alive(pid: number) {
   try {
     process.kill(pid, 0); // signal 0 only checks that the process exists
     return true;
@@ -119,8 +119,8 @@ function isAlive(pid: number) {
 
 // One client per process, kept across Next.js hot reloads in development. Opened on first use,
 // so importing this module (e.g. while Next.js collects page data) never opens a database.
-const globalForDb = globalThis as unknown as { __dbHandles?: Handles };
-const handles = () => (globalForDb.__dbHandles ??= createHandles());
+const global_for_db = globalThis as unknown as { __dbHandles?: Handles };
+const handles = () => (global_for_db.__dbHandles ??= create_handles());
 
 export const db: Db = new Proxy({} as Db, {
   get(_target, prop) {
@@ -131,10 +131,10 @@ export const db: Db = new Proxy({} as Db, {
 });
 
 /** Closes the connection (scripts and tests). */
-export async function closeDb() {
-  const open = globalForDb.__dbHandles;
+export async function close_db() {
+  const open = global_for_db.__dbHandles;
   if (!open) return;
-  delete globalForDb.__dbHandles;
+  delete global_for_db.__dbHandles;
   await open.close();
 }
 

@@ -1,4 +1,4 @@
-import { formatPrice } from "@/common/format";
+import { format_price } from "@/common/format";
 import { ProductThumb } from "../../reader_ui";
 import type { CartItem } from "../../types";
 
@@ -13,7 +13,7 @@ export function CartItems({ items, onSetQty }: { items: CartItem[]; onSetQty: (s
           <ProductThumb src={item.image} size={44} />
           <span className="flex min-w-0 flex-col gap-[3px]">
             <b className="text-sm">{item.title}</b>
-            <small className="text-reader-muted">{formatPrice(item.price, item.currency)}</small>
+            <small className="text-reader-muted">{format_price(item.price, item.currency)}</small>
             <span role="group" aria-label={`Quantity of ${item.title}`} className="inline-flex items-center self-start overflow-hidden rounded-sm border border-reader-line">
               <button type="button" onClick={() => onSetQty(item.sku, item.qty - 1)} aria-label="One less" className={STEP_CLASS}>
                 −
@@ -24,7 +24,7 @@ export function CartItems({ items, onSetQty }: { items: CartItem[]; onSetQty: (s
               </button>
             </span>
           </span>
-          <b className="tabular-nums">{formatPrice((item.price ?? 0) * item.qty, item.currency)}</b>
+          <b className="tabular-nums">{format_price((item.price ?? 0) * item.qty, item.currency)}</b>
         </li>
       ))}
     </ul>

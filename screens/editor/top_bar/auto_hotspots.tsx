@@ -2,7 +2,7 @@
 
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
-import { spreadLabel, toSpreads } from "@/common/geometry";
+import { spread_label, to_spreads } from "@/common/geometry";
 import { DEFAULT_DETECT, DetectOptionsFields } from "@/components/detect_options_fields";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
@@ -21,7 +21,7 @@ export function AutoHotspots({ pub, dirty }: { pub: PublicationDetail; dirty: bo
   const [options, set_options] = useState(DEFAULT_DETECT);
   const [scope, set_scope] = useState<"all" | "spread">("all");
   const spread = useEditorStore((state) => state.spread);
-  const spread_pages = toSpreads(pub.pageCount, pub.layout)[spread] ?? [];
+  const spread_pages = to_spreads(pub.pageCount, pub.layout)[spread] ?? [];
   const nothing_picked = !options.links && !options.urls && !options.products;
   const result = detect.data?.result;
 
@@ -104,7 +104,7 @@ export function AutoHotspots({ pub, dirty }: { pub: PublicationDetail; dirty: bo
               disabled={detect.isPending}
               options={[
                 { value: "all", label: "All pages", description: `${pub.pageCount} pages` },
-                { value: "spread", label: "Current spread", description: `Page ${spreadLabel(spread_pages)}` },
+                { value: "spread", label: "Current spread", description: `Page ${spread_label(spread_pages)}` },
               ]}
             />
           </>

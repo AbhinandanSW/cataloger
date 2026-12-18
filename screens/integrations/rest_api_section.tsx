@@ -5,7 +5,7 @@ import { useState } from "react";
 import { DocSection } from "@/components/doc_section";
 import { PlanNotice } from "@/components/plan_notice";
 import { CopyCode, Segmented } from "@/ui";
-import { listExample, publishExample, type ExampleLanguage } from "./examples";
+import { list_example, publish_example, type ExampleLanguage } from "./examples";
 
 const ERRORS = [
   ["401", "invalid_api_key", "The key is wrong or was revoked."],
@@ -63,8 +63,8 @@ export function RestApiSection({ ws, base }: { ws: string; base: string }) {
           ]}
         />
       </div>
-      <CopyCode title="List live publications" code={listExample(language, base, ws)} />
-      <CopyCode title="Put a publication live (write key)" code={publishExample(language, base)} />
+      <CopyCode title="List live publications" code={list_example(language, base, ws)} />
+      <CopyCode title="Put a publication live (write key)" code={publish_example(language, base)} />
 
       <h3>Errors</h3>
       <p>

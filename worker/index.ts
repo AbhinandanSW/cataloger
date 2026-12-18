@@ -1,5 +1,5 @@
-import { closeDb, DATABASE_URL } from "@/server/db/client";
-import { startWorker } from "./runner";
+import { close_db, DATABASE_URL } from "@/server/db/client";
+import { start_worker } from "./runner";
 
 /**
  * Background worker as its own process (`npm run worker`, or `npm run dev` with DATABASE_URL).
@@ -12,14 +12,14 @@ async function main() {
     console.log("[worker] No DATABASE_URL: with the embedded database the worker runs inside `next dev` (instrumentation.ts).");
     process.exit(0);
   }
-  const stop = await startWorker("own process");
+  const stop = await start_worker("own process");
   let stopping = false;
   const shutdown = () => {
     if (stopping) return;
     stopping = true;
     console.log("[worker] stopping…");
     void stop()
-      .then(() => closeDb())
+      .then(() => close_db())
       .finally(() => process.exit(0));
     setTimeout(() => process.exit(0), 10_000).unref(); // a long PDF job does not block shutdown forever
   };

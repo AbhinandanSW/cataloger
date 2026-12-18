@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
-import { FormError, fieldErrors } from "@/components/form_error";
+import { FormError, field_errors } from "@/components/form_error";
 import { slugify } from "@/common/slug";
 import { useMe } from "@/hooks/queries/use_me";
 import { useCreateWorkspace } from "@/hooks/queries/use_workspace";
@@ -22,7 +22,7 @@ export function OnboardingScreen() {
   const [redirecting, set_redirecting] = useState(false);
   // The address follows the name until it is edited by hand.
   const address = slug_edited ? slug : slugify(name, 60);
-  const errors = fieldErrors(create.error);
+  const errors = field_errors(create.error);
   const existing = me.data?.workspaces ?? [];
   const busy = create.isPending || redirecting;
 

@@ -6,7 +6,7 @@ import { useLocalFlag } from "@/hooks/use_local_flag";
 import { Sidebar, SidebarFrame } from "./sidebar";
 
 /**
- * The studio around every workspace page: a collapsible sidebar and the page. Only the sidebar reads
+ * The studio around every workspace page: a sidebar that collapses to icons, and the page. Only the sidebar reads
  * the address, so only it waits behind <Suspense>; the page always renders, which keeps
  * navigation instant.
  */
@@ -30,7 +30,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       className={cn(
         "grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-white transition-[grid-template-columns] duration-200",
         "min-[761px]:grid-rows-none",
-        collapsed ? "min-[761px]:grid-cols-[68px_1fr]" : "min-[761px]:grid-cols-[256px_1fr]",
+        collapsed ? "min-[761px]:grid-cols-[64px_1fr]" : "min-[761px]:grid-cols-[256px_1fr]",
       )}
     >
       <Suspense fallback={<SidebarFrame collapsed={collapsed} busy />}>

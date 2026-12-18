@@ -1,5 +1,5 @@
 /**
- * Makes every icon file from the Catorella mark (assets/brand/catorella-mark.svg):
+ * Makes every icon file from the WizCatalog mark (assets/brand/wizcatalog-mark.svg):
  *   app/icon.svg, app/favicon.ico (16/32/48), app/apple-icon.png (180),
  *   public/icon-192.png, public/icon-512.png, public/icon-maskable-512.png,
  *   app/opengraph-image.png (1200×630 link preview).
@@ -8,8 +8,8 @@
 import { readFileSync, writeFileSync, copyFileSync } from "node:fs";
 import sharp from "sharp";
 
-const GREEN = "#1d4d43";
-const mark = readFileSync("assets/brand/catorella-mark.svg", "utf8");
+const GREEN = "#0b0b0b";
+const mark = readFileSync("assets/brand/wizcatalog-mark.svg", "utf8");
 // The mark's drawing without its rounded tile, to place on other backgrounds.
 const glyph = mark.replace(/<rect[^>]*\/>/, "").replace(/<\/?svg[^>]*>/g, "");
 
@@ -18,7 +18,7 @@ const tile = (rx, pad = 0) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${64 + 2 * pad} ${64 + 2 * pad}">` +
   `<rect x="${-pad}" y="${-pad}" width="${64 + 2 * pad}" height="${64 + 2 * pad}" rx="${rx}" fill="${GREEN}"/>${glyph}</svg>`;
 
-copyFileSync("assets/brand/catorella-mark.svg", "app/icon.svg");
+copyFileSync("assets/brand/wizcatalog-mark.svg", "app/icon.svg");
 
 // favicon.ico: PNG images inside an ICO container.
 const sizes = [16, 32, 48];
@@ -50,7 +50,7 @@ writeFileSync("public/icon-maskable-512.png", await png(tile(0, 14), 512));
 const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2a6a5b"/><stop offset="1" stop-color="#10302a"/>
+      <stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#0b0b0b"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
@@ -58,11 +58,11 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
   <g transform="translate(96 150) scale(2.6)">
     <rect width="64" height="64" rx="15" fill="#ffffff" opacity="0.12"/>${glyph}
   </g>
-  <text x="96" y="420" font-family="Segoe UI Semibold, Segoe UI, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#ffffff" letter-spacing="-2">Catorella</text>
-  <text x="100" y="490" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" fill="#cfe8dd">Catalogs. Reimagined.</text>
-  <circle cx="1060" cy="520" r="14" fill="#f2a93b"/>
-  <text x="1030" y="532" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#cfe8dd">Shoppable flipbooks from your PDFs</text>
+  <text x="96" y="420" font-family="Segoe UI Semibold, Segoe UI, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#ffffff" letter-spacing="-2">WizCatalog</text>
+  <text x="100" y="490" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" fill="#d6d6d6">Catalogs. Reimagined.</text>
+  <circle cx="1060" cy="520" r="14" fill="#f26b1d"/>
+  <text x="1030" y="532" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#d6d6d6">Shoppable flipbooks from your PDFs</text>
 </svg>`;
 writeFileSync("app/opengraph-image.png", await sharp(Buffer.from(og)).png().toBuffer());
-writeFileSync("app/opengraph-image.alt.txt", "Catorella: Catalogs. Reimagined.");
+writeFileSync("app/opengraph-image.alt.txt", "WizCatalog: Catalogs. Reimagined.");
 console.log("Icons written.");

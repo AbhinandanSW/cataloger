@@ -1,8 +1,11 @@
-import { copyFile as fsCopyFile, mkdir, readFile, writeFile, rm, stat, rename } from "node:fs/promises";
+import { copyFile as fsCopyFile, mkdir, readFile, readdir, writeFile, rm, stat, rename, utimes } from "node:fs/promises";
 import { createReadStream, createWriteStream } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { S3Store, s3ConfigFromEnv } from "./s3.ts";
-import { SupabaseStore, supabaseConfigFromEnv } from "./supabase_storage.ts";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { S3Store, s3_config_from_env } from "./s3.ts";
+import { SupabaseStore, supabase_config_from_env } from "./supabase_storage.ts";
 
 /**
  * File storage behind one set of functions, the first that is configured:
@@ -20,14 +23,14 @@ import { SupabaseStore, supabaseConfigFromEnv } from "./supabase_storage.ts";
 // turbopackIgnore: local files are read at run time, never part of the deployed bundle.
 export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "local", "storage");
 
-const s3Config = s3ConfigFromEnv();
-const supabaseConfig = s3Config ? null : supabaseConfigFromEnv();
-const supabase = supabaseConfig ? new SupabaseStore(supabaseConfig) : null;
+const s3_config = s3_config_from_env();
+const supabase_config = s3_config ? null : supabase_config_from_env();
+const supabase = supabase_config ? new SupabaseStore(supabase_config) : null;
 
 /** The object store, or null when files live in the local folder. */
-export const remote: S3Store | SupabaseStore | null = s3Config ? new S3Store(s3Config) : supabase;
-export const STORAGE_LABEL = s3Config
-  ? `s3 ${s3Config.endpoint.replace(/^https?:\/\//, "")}/${s3Config.bucket}`
+export const remote: S3Store | SupabaseStore | null = s3_config ? new S3Store(s3_config) : supabase;
+export const STORAGE_LABEL = s3_config
+  ? `s3 ${s3_config.endpoint.replace(/^https?:\/\//, "")}/${s3_config.bucket}`
   : (supabase?.label ?? `local ${STORAGE_DIR}`);
 
 /**
@@ -38,30 +41,36 @@ export const STORAGE_LABEL = s3Config
 const PUBLIC_BASE = process.env.FILES_PUBLIC_URL?.replace(/\/+$/, "") || supabase?.publicBase || null;
 
 /** Largest file the storage accepts, in MB (Supabase Free: 50), or null for no extra limit. */
-export const storageMaxFileMb = (): number | null => {
+export const storage_max_file_mb = (): number | null => {
   const configured = Number(process.env.STORAGE_MAX_FILE_MB);
   if (configured > 0) return configured;
   return supabase ? 50 : null;
 };
-const isPublicKey = (key: string) => key.startsWith("pages/") || key.startsWith("assets/");
+const is_public_key = (key: string) => key.startsWith("pages/") || key.startsWith("assets/");
 
 /** URL the browser uses to load a stored file. */
-export const fileUrl = (key: string) => (PUBLIC_BASE && isPublicKey(key) ? `${PUBLIC_BASE}/${key}` : `/api/internal/files/${key}`);
+export const file_url = (key: string) => (PUBLIC_BASE && is_public_key(key) ? `${PUBLIC_BASE}/${key}` : `/api/internal/files/${key}`);
 
 /** A short-lived direct URL for reading (remote storage only). */
-export const signedGetUrl = (key: string, seconds = 3600) => {
-  resolveKey(key);
+export const signed_get_url = (key: string, seconds = 3600) => {
+  resolve_key(key);
   if (!remote) throw new Error("signedGetUrl needs remote storage");
   return remote.signedUrl(key, "GET", seconds);
 };
 /** A direct upload URL the browser can PUT to (remote storage only). */
-export const signedPutUrl = (key: string, seconds = 3600) => {
-  resolveKey(key);
+export const signed_put_url = (key: string, seconds = 3600) => {
+  resolve_key(key);
   if (!remote) throw new Error("signedPutUrl needs remote storage");
   return remote.signedUrl(key, "PUT", seconds);
 };
 
-function resolveKey(key: string): string {
+/** The file behind a key in local storage (for code that needs a real path or random access). */
+export function local_path(key: string): string {
+  if (remote) throw new Error("local_path is for local storage");
+  return resolve_key(key);
+}
+
+function resolve_key(key: string): string {
   if (!/^[a-zA-Z0-9/_.-]+$/.test(key) || key.includes("..")) {
     throw new Error(`Invalid storage key: ${key}`);
   }
@@ -70,31 +79,31 @@ function resolveKey(key: string): string {
   return full;
 }
 
-export async function putFile(key: string, data: Buffer | Uint8Array): Promise<void> {
-  const full = resolveKey(key);
-  if (remote) return remote.put(key, data, mimeFor(key));
+export async function put_file(key: string, data: Buffer | Uint8Array): Promise<void> {
+  const full = resolve_key(key);
+  if (remote) return remote.put(key, data, mime_for(key));
   await mkdir(path.dirname(full), { recursive: true });
   await writeFile(full, data);
 }
 
-export async function getFile(key: string): Promise<Buffer> {
-  const full = resolveKey(key);
+export async function get_file(key: string): Promise<Buffer> {
+  const full = resolve_key(key);
   return remote ? remote.get(key) : readFile(full);
 }
 
 /** Local storage only; with remote storage, send the browser to signedGetUrl instead. */
-export function streamFile(key: string, range?: { start: number; end: number }) {
+export function stream_file(key: string, range?: { start: number; end: number }) {
   if (remote) throw new Error("streamFile is for local storage");
-  return createReadStream(resolveKey(key), range);
+  return createReadStream(resolve_key(key), range);
 }
 
-export async function fileInfo(key: string): Promise<{ size: number } | null> {
+export async function file_info(key: string): Promise<{ size: number } | null> {
   if (remote) {
-    resolveKey(key);
+    resolve_key(key);
     return remote.info(key);
   }
   try {
-    const s = await stat(resolveKey(key));
+    const s = await stat(resolve_key(key));
     return s.isFile() ? { size: s.size } : null;
   } catch {
     return null;
@@ -102,16 +111,16 @@ export async function fileInfo(key: string): Promise<{ size: number } | null> {
 }
 
 /** Size and first bytes of a file (one request on remote storage), or null if it is missing. */
-export async function fileProbe(key: string, bytes = 8): Promise<{ size: number; head: Buffer } | null> {
-  resolveKey(key);
+export async function file_probe(key: string, bytes = 8): Promise<{ size: number; head: Buffer } | null> {
+  resolve_key(key);
   if (remote) return remote.probe(key, bytes);
-  const info = await fileInfo(key);
-  return info ? { size: info.size, head: await fileHead(key, bytes) } : null;
+  const info = await file_info(key);
+  return info ? { size: info.size, head: await file_head(key, bytes) } : null;
 }
 
 /** First bytes of a file, for file-type checks. */
-export async function fileHead(key: string, bytes = 8): Promise<Buffer> {
-  const full = resolveKey(key);
+export async function file_head(key: string, bytes = 8): Promise<Buffer> {
+  const full = resolve_key(key);
   if (remote) return remote.head(key, bytes);
   const fh = await import("node:fs/promises").then((m) => m.open(full, "r"));
   try {
@@ -123,15 +132,15 @@ export async function fileHead(key: string, bytes = 8): Promise<Buffer> {
   }
 }
 
-export async function deleteFile(key: string): Promise<void> {
-  const full = resolveKey(key);
+export async function delete_file(key: string): Promise<void> {
+  const full = resolve_key(key);
   if (remote) return remote.delete(key);
   await rm(full, { force: true });
 }
 
 /** Deletes everything under a prefix, e.g. `pages/<publicationId>`. */
-export async function deletePrefix(prefix: string): Promise<void> {
-  const full = resolveKey(prefix);
+export async function delete_prefix(prefix: string): Promise<void> {
+  const full = resolve_key(prefix);
   if (remote) return remote.deletePrefix(prefix);
   await rm(full, { recursive: true, force: true });
 }
@@ -143,12 +152,12 @@ export async function deletePrefix(prefix: string): Promise<void> {
  */
 export class FileTooLargeError extends Error {}
 
-export async function putStream(
+export async function put_stream(
   key: string,
   body: ReadableStream<Uint8Array>,
-  maxBytes: number,
+  max_bytes: number,
 ): Promise<{ size: number; head: Buffer }> {
-  const full = resolveKey(key);
+  const full = resolve_key(key);
   if (remote) throw new Error("putStream is for local storage; remote uploads go straight to the bucket");
   await mkdir(path.dirname(full), { recursive: true });
   const out = createWriteStream(full);
@@ -160,9 +169,9 @@ export async function putStream(
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > maxBytes) {
+      if (size > max_bytes) {
         await reader.cancel();
-        throw new FileTooLargeError(`File is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
+        throw new FileTooLargeError(`File is larger than ${Math.round(max_bytes / 1024 / 1024)} MB`);
       }
       if (head.length < 8) head = Buffer.concat([head, Buffer.from(value.subarray(0, 8 - head.length))]);
       if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
@@ -176,35 +185,35 @@ export async function putStream(
   }
 }
 
-export async function moveFile(fromKey: string, toKey: string): Promise<void> {
-  const to = resolveKey(toKey);
+export async function move_file(from_key: string, to_key: string): Promise<void> {
+  const to = resolve_key(to_key);
   if (remote) {
-    resolveKey(fromKey);
-    if ("move" in remote) return remote.move(fromKey, toKey); // Supabase: a rename, no copy
-    await remote.copy(fromKey, toKey);
-    return remote.delete(fromKey);
+    resolve_key(from_key);
+    if ("move" in remote) return remote.move(from_key, to_key); // Supabase: a rename, no copy
+    await remote.copy(from_key, to_key);
+    return remote.delete(from_key);
   }
   await mkdir(path.dirname(to), { recursive: true });
-  await rename(resolveKey(fromKey), to);
+  await rename(resolve_key(from_key), to);
 }
 
-export async function copyFile(fromKey: string, toKey: string): Promise<void> {
-  const to = resolveKey(toKey);
+export async function copy_file(from_key: string, to_key: string): Promise<void> {
+  const to = resolve_key(to_key);
   if (remote) {
-    resolveKey(fromKey);
-    return remote.copy(fromKey, toKey);
+    resolve_key(from_key);
+    return remote.copy(from_key, to_key);
   }
   await mkdir(path.dirname(to), { recursive: true });
-  await fsCopyFile(resolveKey(fromKey), to);
+  await fsCopyFile(resolve_key(from_key), to);
 }
 
-export async function putJson(key: string, value: unknown) {
-  await putFile(key, Buffer.from(JSON.stringify(value)));
+export async function put_json(key: string, value: unknown) {
+  await put_file(key, Buffer.from(JSON.stringify(value)));
 }
 
-export async function getJson<T>(key: string): Promise<T | null> {
+export async function get_json<T>(key: string): Promise<T | null> {
   try {
-    return JSON.parse((await getFile(key)).toString("utf8")) as T;
+    return JSON.parse((await get_file(key)).toString("utf8")) as T;
   } catch {
     return null;
   }
@@ -220,4 +229,62 @@ const MIME: Record<string, string> = {
   ".json": "application/json",
   ".txt": "text/plain; charset=utf-8",
 };
-export const mimeFor = (key: string) => MIME[path.extname(key).toLowerCase()] ?? "application/octet-stream";
+export const mime_for = (key: string) => MIME[path.extname(key).toLowerCase()] ?? "application/octet-stream";
+
+// ---- a file on this computer's disk, for tools that read by path ---------------
+
+const CACHE_DIR = path.join(/*turbopackIgnore: true*/ tmpdir(), "flipbook-files");
+const CACHE_MAX_AGE_MS = 6 * 60 * 60_000;
+const downloading = new Map<string, Promise<string>>();
+
+/**
+ * A path on this computer where the stored file can be read, without loading it into memory:
+ * the file itself with local storage; otherwise a copy streamed to a temp folder once and
+ * shared by every job in this process that needs it (e.g. all chunks of one PDF). Copies
+ * nobody touched for 6 hours are removed on the next download; drop_local_copy removes one.
+ */
+export async function local_copy(key: string): Promise<string> {
+  const full = resolve_key(key);
+  if (!remote) return full;
+  const cached = path.join(CACHE_DIR, key.replaceAll("/", "__"));
+  const running = downloading.get(key);
+  if (running) return running;
+  if (await exists(cached)) {
+    await utimes(cached, new Date(), new Date()).catch(() => undefined);
+    return cached;
+  }
+  const download = (async () => {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await sweep_cache();
+    const res = await fetch(await signed_get_url(key, 600));
+    if (!res.ok || !res.body) throw new Error(`Could not download ${key} (${res.status})`);
+    const partial = `${cached}.${process.pid}.part`;
+    await pipeline(Readable.fromWeb(res.body as never), createWriteStream(partial));
+    await rename(partial, cached);
+    return cached;
+  })().finally(() => downloading.delete(key));
+  downloading.set(key, download);
+  return download;
+}
+
+/** Removes this process's downloaded copy of `key` (nothing to do with local storage). */
+export async function drop_local_copy(key: string): Promise<void> {
+  if (!remote) return;
+  await rm(path.join(CACHE_DIR, key.replaceAll("/", "__")), { force: true });
+}
+
+async function exists(file: string) {
+  return stat(file).then(
+    (s) => s.isFile(),
+    () => false,
+  );
+}
+
+async function sweep_cache() {
+  const now = Date.now();
+  for (const name of await readdir(CACHE_DIR).catch(() => [] as string[])) {
+    const file = path.join(CACHE_DIR, name);
+    const s = await stat(file).catch(() => null);
+    if (s && now - s.mtimeMs > CACHE_MAX_AGE_MS) await rm(file, { force: true });
+  }
+}

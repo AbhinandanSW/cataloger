@@ -10,9 +10,9 @@ import { StudioPage } from "@/components/studio_page";
 import { useCatalogPreview, useCreateCatalog, useProductFacets } from "@/hooks/queries/use_catalogs";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import type { CatalogRecipe } from "@/types/catalog";
-import { Alert, Button, buttonClass } from "@/ui";
+import { Alert, Button, button_class } from "@/ui";
 import { CoverStep } from "./cover_step";
-import { INITIAL_DRAFT, STEPS, toRecipe, type Draft } from "./draft";
+import { INITIAL_DRAFT, STEPS, to_recipe, type Draft } from "./draft";
 import { LookStep } from "./look_step";
 import { PagePreview } from "./page_preview";
 import { ProductsStep } from "./products_step";
@@ -35,7 +35,7 @@ export function NewCatalogScreen() {
 
   const change = (fields: Partial<Draft>) => set_draft((current) => ({ ...current, ...fields }));
 
-  const built = useMemo(() => toRecipe(draft), [draft]);
+  const built = useMemo(() => to_recipe(draft), [draft]);
   // Preview a moment after typing stops.
   const settled = useDebouncedValue(JSON.stringify("recipe" in built ? built.recipe : null), 500);
   const preview_recipe = useMemo(() => JSON.parse(settled) as CatalogRecipe | null, [settled]);
@@ -70,7 +70,7 @@ export function NewCatalogScreen() {
             <b>Add a product feed first</b>
             <p className="text-[13.5px] text-muted">Catalogs are built from your products. Connect a feed on the Products page, then come back.</p>
           </div>
-          <Link href={`/w/${ws}/products`} className={buttonClass({ variant: "primary" })}>
+          <Link href={`/w/${ws}/products`} className={button_class({ variant: "primary" })}>
             Go to Products
           </Link>
         </div>

@@ -20,14 +20,14 @@ export function PagePreview({ preview, busy, error, onPage }: PagePreviewProps) 
           <span className="flex-none text-muted">{preview ? `Page ${page + 1} of ${preview.pageCount}` : ""}</span>
         </div>
 
-        <div className={cn("grid min-h-[300px] place-items-center bg-[#ece8e1] p-5 transition-opacity min-[1101px]:min-h-[420px]", busy && "opacity-60")}>
+        <div className={cn("grid min-h-[300px] place-items-center bg-[#ececec] p-5 transition-opacity min-[1101px]:min-h-[420px]", busy && "opacity-60")}>
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element -- rendered page image from our API
-            <img src={preview.image} alt={`Page ${page + 1}: ${label ?? ""}`} className="block max-h-[46vh] max-w-full bg-white shadow-[0_1px_2px_rgba(16,48,42,0.08),0_14px_36px_rgba(16,48,42,0.18)] min-[1101px]:max-h-[62vh]" />
+            <img src={preview.image} alt={`Page ${page + 1}: ${label ?? ""}`} className="block max-h-[46vh] max-w-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_14px_36px_rgba(0,0,0,0.18)] min-[1101px]:max-h-[62vh]" />
           ) : error ? (
             <FormError error={error} />
           ) : (
-            <span className="aspect-[595/842] w-[70%] animate-shimmer rounded-[3px] bg-[#f3f0eb]" />
+            <span className="aspect-[595/842] w-[70%] animate-shimmer rounded-[3px] bg-[#f4f4f4]" />
           )}
         </div>
 

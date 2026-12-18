@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { BookOpen, ChartColumn, Image as ImageIcon, Plug, Receipt, Settings, Tag, type LucideIcon } from "lucide-react";
 import { cn } from "@/common/cn";
 
-const NAV: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "", label: "Publications", icon: BookOpen },
+/** Publications is in the sidebar's Publications group when it is open; phones and the icon rail have no such group. */
+const NAV: { href: string; label: string; icon: LucideIcon; phoneOnly?: boolean }[] = [
+  { href: "", label: "Publications", icon: BookOpen, phoneOnly: true },
   { href: "/products", label: "Products", icon: Tag },
   { href: "/sales", label: "Sales", icon: Receipt },
   { href: "/analytics", label: "Analytics", icon: ChartColumn },
@@ -15,7 +16,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-/** The studio's sections. A row that scrolls sideways on phones; icons only when collapsed. */
+/** The studio's sections. A row that scrolls sideways on phones. */
 export function MainNav({ base, collapsed }: { base: string; collapsed: boolean }) {
   const pathname = usePathname();
 
@@ -34,16 +35,17 @@ export function MainNav({ base, collapsed }: { base: string; collapsed: boolean 
           <Link
             key={item.label}
             href={base + item.href}
-            aria-current={active ? "page" : undefined}
             title={collapsed ? item.label : undefined}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-8 flex-none items-center gap-2.5 rounded-md px-2.5 no-underline min-[761px]:h-10 min-[761px]:px-3",
-              active ? "bg-white font-semibold text-[#133a32]" : "font-medium text-muted hover:bg-white/8 hover:text-ink",
-              collapsed && "min-[761px]:justify-center min-[761px]:px-0",
+              active ? "bg-white font-semibold text-ink shadow-sm [&>svg]:text-orange" : "font-medium text-muted hover:bg-black/5 hover:text-ink",
+              item.phoneOnly && !collapsed && "min-[761px]:hidden",
+              collapsed && "min-[761px]:w-10 min-[761px]:justify-center min-[761px]:px-0",
             )}
           >
             <item.icon size={18} strokeWidth={1.8} aria-hidden="true" className="flex-none" />
-            <span className={cn(collapsed && "min-[761px]:hidden")}>{item.label}</span>
+            <span className={cn(collapsed && "min-[761px]:sr-only")}>{item.label}</span>
           </Link>
         );
       })}

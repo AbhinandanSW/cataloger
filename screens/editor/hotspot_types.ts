@@ -6,7 +6,7 @@ type ActionType = HotspotAction["type"];
 
 /** Each hotspot type has its own colour on the canvas and in the layer list. */
 export const HOTSPOT_COLORS: Record<ActionType, string> = {
-  product: "#1f9d6a",
+  product: "#f26b1d",
   link: "#7c5cd6",
   page: "#3b7bd6",
   video: "#e2702a",
@@ -31,4 +31,4 @@ export const HOTSPOT_ICONS: Record<ActionType, LucideIcon> = {
 };
 
 /** Sets `--c`, the colour that `border-(--c)` and friends read. */
-export const colorVar = (color: string) => ({ "--c": color }) as CSSProperties;
+export const color_var = (color: string) => ({ "--c": color }) as CSSProperties;

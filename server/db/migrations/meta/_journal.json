@@ -36,6 +36,20 @@
       "when": 1796045380053,
       "tag": "0004_catalog_recipe",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797577145432,
+      "tag": "0005_shared_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797577920046,
+      "tag": "0006_pdf_runs_and_fair_queue",
+      "breakpoints": true
     }
   ]
 }

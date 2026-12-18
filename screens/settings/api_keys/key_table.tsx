@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/common/format";
+import { format_date_time } from "@/common/format";
 import type { ApiKeySummary } from "@/types/api";
 import { Button, Chip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui";
 
@@ -33,10 +33,10 @@ export function KeyTable({ keys, onRevoke }: { keys: ApiKeySummary[]; onRevoke?:
               <Chip tone={key.access === "write" ? "warn" : "neutral"}>{key.access}</Chip>
             </TableCell>
             <TableCell>
-              {formatDateTime(key.createdAt)}
+              {format_date_time(key.createdAt)}
               {key.createdBy && <small className="text-muted"> · {key.createdBy}</small>}
             </TableCell>
-            <TableCell>{key.revokedAt ? `Revoked ${formatDateTime(key.revokedAt)}` : key.lastUsedAt ? formatDateTime(key.lastUsedAt) : "Never"}</TableCell>
+            <TableCell>{key.revokedAt ? `Revoked ${format_date_time(key.revokedAt)}` : key.lastUsedAt ? format_date_time(key.lastUsedAt) : "Never"}</TableCell>
             {onRevoke && (
               <TableCell align="right">
                 <Button size="sm" variant="ghost" onClick={() => onRevoke(key)}>

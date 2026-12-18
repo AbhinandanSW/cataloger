@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { normalizeRect, toSpreads } from "@/common/geometry";
+import { normalize_rect, to_spreads } from "@/common/geometry";
 import { useEditorStore, type Tool } from "@/stores/use_editor_store";
 
 const TOOL_KEYS: Record<string, Tool> = {
@@ -26,17 +26,17 @@ function nudge(state: EditorState, dx: number, dy: number) {
   if (!selected) return;
   const hotspot = state.overlays[selected.page]?.items.find((item) => item.id === selected.id);
   if (!hotspot || hotspot.shape.kind !== "rect") return;
-  state.updateHotspot(selected.page, hotspot.id, { shape: normalizeRect({ ...hotspot.shape, x: hotspot.shape.x + dx, y: hotspot.shape.y + dy }) });
+  state.updateHotspot(selected.page, hotspot.id, { shape: normalize_rect({ ...hotspot.shape, x: hotspot.shape.x + dx, y: hotspot.shape.y + dy }) });
 }
 
-const isTyping = (target: HTMLElement) => Boolean(target.closest("input, textarea, select, [contenteditable=true]"));
+const is_typing = (target: HTMLElement) => Boolean(target.closest("input, textarea, select, [contenteditable=true]"));
 
 /** Tools, undo and redo, delete and duplicate, arrow-key nudging, and turning pages. */
-export function useEditorShortcuts(pageCount: number) {
+export function useEditorShortcuts(page_count: number) {
   useEffect(() => {
     function handle_key(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
-      if (isTyping(target)) {
+      if (is_typing(target)) {
         if (event.key === "Escape") target.blur(); // leave the field so shortcuts work again
         return;
       }
@@ -56,7 +56,7 @@ export function useEditorShortcuts(pageCount: number) {
         return;
       }
 
-      const last_spread = toSpreads(pageCount, state.layout).length - 1;
+      const last_spread = to_spreads(page_count, state.layout).length - 1;
 
       if ((event.key === "Delete" || event.key === "Backspace") && state.selected) {
         event.preventDefault();
@@ -82,5 +82,5 @@ export function useEditorShortcuts(pageCount: number) {
 
     window.addEventListener("keydown", handle_key);
     return () => window.removeEventListener("keydown", handle_key);
-  }, [pageCount]);
+  }, [page_count]);
 }

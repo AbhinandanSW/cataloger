@@ -1,16 +1,16 @@
 import { db } from "@/server/db/client";
-import { findOrder, o, toDetail } from "@/server/services/orders";
+import { find_order, o, to_detail } from "@/server/services/orders";
 import {
-    updateOrderBody,
+    update_order_body,
 } from "@/types/api";
 import { eq } from "drizzle-orm";
-import { json, parseBody } from "@/server/http/responses";
+import { json, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
 
 /** PATCH /orders/:id — Change the status; record (or clear) the copy in another system. */
 export async function update_order({ req, user, params }: AuthedContext): Promise<Response> {
-  const row = await findOrder(user.id, params.id, "editor");
-  const body = await parseBody(req, updateOrderBody);
+  const row = await find_order(user.id, params.id, "editor");
+  const body = await parse_body(req, update_order_body);
   const [saved] = await db
     .update(o)
     .set({
@@ -20,5 +20,5 @@ export async function update_order({ req, user, params }: AuthedContext): Promis
     })
     .where(eq(o.id, row.id))
     .returning();
-  return json(toDetail(saved));
+  return json(to_detail(saved));
 }

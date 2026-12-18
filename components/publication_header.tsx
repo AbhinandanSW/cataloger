@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page_header";
-import { publicationTabs, type PublicationTab } from "@/common/publication_tabs";
+import { publication_tabs, type PublicationTab } from "@/common/publication_tabs";
 
 type PublicationHeaderProps = { ws: string; id: string; name: ReactNode; tab: PublicationTab; description?: ReactNode; actions?: ReactNode };
 
@@ -17,7 +17,7 @@ export function PublicationHeader({ ws, id, name, tab, description, actions }: P
       title={name}
       description={description}
       actions={actions}
-      tabs={publicationTabs(`/w/${ws}/p/${id}`, tab)}
+      tabs={publication_tabs(`/w/${ws}/p/${id}`, tab)}
     />
   );
 }

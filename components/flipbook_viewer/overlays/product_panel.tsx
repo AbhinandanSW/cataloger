@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { cn } from "@/common/cn";
-import { formatPrice } from "@/common/format";
+import { format_price } from "@/common/format";
 import type { ProductCard } from "@/types/api";
 import { CartControl } from "../cart_control";
 import { useViewerProducts } from "../hooks/use_viewer_products";
@@ -43,7 +43,7 @@ export function ProductPanel({ publicationId, currency, skus, variant, saved, on
 
   return (
     <>
-      {modal && <button type="button" aria-label="Close" onClick={onClose} className="fixed inset-0 z-40 cursor-pointer border-0 bg-[rgba(15,36,26,0.55)]" />}
+      {modal && <button type="button" aria-label="Close" onClick={onClose} className="fixed inset-0 z-40 cursor-pointer border-0 bg-[rgba(0,0,0,0.55)]" />}
 
       <aside
         aria-label="Products"
@@ -93,7 +93,7 @@ export function ProductPanel({ publicationId, currency, skus, variant, saved, on
                 )}
                 <h4 className={title_class}>{product.title}</h4>
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <Price price={formatPrice(product.price, product_currency)} sale={on_sale ? formatPrice(product.salePrice, product_currency) : undefined} size={modal ? "xl" : "lg"} />
+                  <Price price={format_price(product.price, product_currency)} sale={on_sale ? format_price(product.salePrice, product_currency) : undefined} size={modal ? "xl" : "lg"} />
                   {product.availability && <StockBadge product={product} />}
                 </div>
                 {product.description && <p className="m-0 text-sm text-[#4b5866]">{product.description}</p>}

@@ -42,7 +42,7 @@ export function TwoStepForm({ challenge, onDone, onRestart }: TwoStepFormProps) 
       subtitle={
         use_recovery
           ? "Enter one of the recovery codes you saved when you turned on two-step login. Each code works once."
-          : "Open your authenticator app and enter the 6-digit code for Catorella."
+          : "Open your authenticator app and enter the 6-digit code for WizCatalog."
       }
       footer={
         <Button variant="link" onClick={onRestart}>

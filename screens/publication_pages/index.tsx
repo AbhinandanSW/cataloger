@@ -8,10 +8,10 @@ import { PublicationHeader } from "@/components/publication_header";
 import { PublicationNotFound } from "@/components/publication_not_found";
 import { StudioPage } from "@/components/studio_page";
 import { ApiRequestError } from "@/common/api_client";
-import { hasEditRights } from "@/common/roles";
-import { isConverting, usePages, usePublication } from "@/hooks/queries/use_publications";
+import { has_edit_rights } from "@/common/roles";
+import { is_converting, usePages, usePublication } from "@/hooks/queries/use_publications";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
-import { buttonClass } from "@/ui";
+import { button_class } from "@/ui";
 import { Board } from "./board";
 import { ConvertingBanner } from "./converting_banner";
 
@@ -21,7 +21,7 @@ export function PublicationPagesScreen() {
   const workspace = useWorkspace(ws);
   const publication = usePublication(id);
   const pages = usePages(id, Boolean(publication.data));
-  const converting = Boolean(publication.data && isConverting(publication.data));
+  const converting = Boolean(publication.data && is_converting(publication.data));
 
   // When a conversion (add pages or replace PDF) finishes, load the new pages.
   const was_converting = useRef(false);
@@ -47,7 +47,7 @@ export function PublicationPagesScreen() {
         tab="pages"
         description="Drag pages to reorder them. Ctrl/⌘-click or Shift-click to select several and move or delete them together."
         actions={
-          <Link href={`/w/${ws}/p/${id}/edit`} className={buttonClass()}>
+          <Link href={`/w/${ws}/p/${id}/edit`} className={button_class()}>
             Open editor
           </Link>
         }
@@ -59,7 +59,7 @@ export function PublicationPagesScreen() {
 
       {pages.data ? (
         // Keyed by the server order: after saving or a conversion the board starts clean.
-        <Board key={pages.data.map((page) => page.id).join()} ws={ws} publication={current} pages={pages.data} editable={hasEditRights(workspace.data?.role) && ready && !converting} />
+        <Board key={pages.data.map((page) => page.id).join()} ws={ws} publication={current} pages={pages.data} editable={has_edit_rights(workspace.data?.role) && ready && !converting} />
       ) : (
         <p className="text-sm text-muted">Loading pages…</p>
       )}

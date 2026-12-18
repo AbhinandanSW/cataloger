@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ArchiveResponse, MeResponse, PresignResponse, PublicationDetail, PublicationSummary, WorkspaceResponse } from "@/types/api";
-import { drainJobs } from "@/worker/jobs";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 describe("account", () => {
   it("renames and changes the password; other sessions are signed out", async () => {
@@ -30,11 +30,11 @@ describe("schedule and public archive", () => {
     const c = new TestClient();
     await c.signup("Pub");
     const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Archive Co" })).body.workspace.slug;
-    const bytes = makeTestPdf();
+    const bytes = make_test_pdf();
     const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "a.pdf", contentType: "application/pdf", size: bytes.byteLength });
     await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
     const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Winter", uploadKey: pre.body.uploadKey })).body;
-    await drainJobs();
+    await drain_jobs();
 
     const at = new Date(Date.now() + 86_400_000).toISOString();
     const scheduled = await c.post<PublicationDetail>(`/publications/${pub.id}/status`, { status: "live", at });

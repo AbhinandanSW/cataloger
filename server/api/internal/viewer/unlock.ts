@@ -1,10 +1,10 @@
-import { verifyPassword } from "@/server/services/password";
-import { findPublication, isPublic } from "@/server/services/viewer";
+import { verify_password } from "@/server/services/password";
+import { find_publication, is_public } from "@/server/services/viewer";
 import {
-    unlockBody,
+    unlock_body,
 } from "@/types/api";
-import { checkUnlockRate, unlockCookie } from "@/server/auth/viewer_access";
-import { HttpError, noContent, notFound, parseBody } from "@/server/http/responses";
+import { check_unlock_rate, unlock_cookie } from "@/server/auth/viewer_access";
+import { HttpError, no_content, not_found, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 
 /**
@@ -12,14 +12,14 @@ import type { HandlerContext } from "@/server/http/router";
  * cookie (30 days). At most 10 wrong tries per reader per 10 minutes.
  */
 export async function unlock_catalog({ req, params }: HandlerContext): Promise<Response> {
-  const row = await findPublication(params.ws, params.slug);
-  if (!row || !isPublic(row.pub)) throw notFound("Publication");
+  const row = await find_publication(params.ws, params.slug);
+  if (!row || !is_public(row.pub)) throw not_found("Publication");
   const { pub } = row;
-  if (!pub.passwordHash) return noContent();
-  checkUnlockRate(req, pub.id);
-  const body = await parseBody(req, unlockBody);
-  if (!(await verifyPassword(body.password, pub.passwordHash))) {
+  if (!pub.passwordHash) return no_content();
+  await check_unlock_rate(req, pub.id);
+  const body = await parse_body(req, unlock_body);
+  if (!(await verify_password(body.password, pub.passwordHash))) {
     throw new HttpError(401, "wrong_password", "That password is not right");
   }
-  return new Response(null, { status: 204, headers: { "Set-Cookie": unlockCookie(pub) } });
+  return new Response(null, { status: 204, headers: { "Set-Cookie": unlock_cookie(pub) } });
 }

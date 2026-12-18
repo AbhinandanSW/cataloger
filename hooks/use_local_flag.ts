@@ -18,12 +18,12 @@ function read(key: string): boolean {
  */
 export function useLocalFlag(key: string): [boolean, (value: boolean) => void] {
   const value = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener(EVENT, onChange);
-      window.addEventListener("storage", onChange);
+    (on_change) => {
+      window.addEventListener(EVENT, on_change);
+      window.addEventListener("storage", on_change);
       return () => {
-        window.removeEventListener(EVENT, onChange);
-        window.removeEventListener("storage", onChange);
+        window.removeEventListener(EVENT, on_change);
+        window.removeEventListener("storage", on_change);
       };
     },
     () => read(key),

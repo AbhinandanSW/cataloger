@@ -1,12 +1,12 @@
 /** "Autumn Catalog 2026!" -> "autumn-catalog-2026" */
-export function slugify(input: string, maxLength = 80): string {
+export function slugify(input: string, max_length = 80): string {
   return input
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "") // strip accents
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, maxLength)
+    .slice(0, max_length)
     .replace(/-+$/g, "");
 }
 
@@ -15,9 +15,9 @@ export function slugify(input: string, maxLength = 80): string {
  * `findTaken(root)` returns the existing slugs equal to `root` or starting with `root-`
  * (one query), so this never loops over the database.
  */
-export async function uniqueSlug(base: string, findTaken: (root: string) => Promise<string[]>): Promise<string> {
+export async function unique_slug(base: string, find_taken: (root: string) => Promise<string[]>): Promise<string> {
   const root = slugify(base) || "untitled";
-  const taken = new Set(await findTaken(root));
+  const taken = new Set(await find_taken(root));
   if (!taken.has(root)) return root;
   for (let n = 2; ; n++) {
     if (!taken.has(`${root}-${n}`)) return `${root}-${n}`;

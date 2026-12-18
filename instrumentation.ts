@@ -15,8 +15,8 @@ export async function register() {
   if (g.__flipbookWorker) return; // already running (hot reload)
   g.__flipbookWorker = true;
 
-  const { runMigrations } = await import("./server/db/migrate");
-  await runMigrations();
-  const { startWorker } = await import("./worker/runner");
-  await startWorker("inside next, embedded database");
+  const { run_migrations } = await import("./server/db/migrate");
+  await run_migrations();
+  const { start_worker } = await import("./worker/runner");
+  await start_worker("inside next, embedded database");
 }

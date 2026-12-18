@@ -1,6 +1,6 @@
 import { cn } from "@/common/cn";
 import type { ViewerPage, ViewerPageMeta } from "@/types/api";
-import { pageSrc } from "./page_view";
+import { page_src } from "./page_view";
 
 type PageTurnProps = {
   from: number[];
@@ -25,7 +25,7 @@ const SHADE_RIGHT = "after:bg-[linear-gradient(to_left,rgba(0,0,0,0.22),rgba(0,0
 export function PageTurn({ from, to, dir, height, metas, loaded }: PageTurnProps) {
   const image = (page_number: number) => (
     // eslint-disable-next-line @next/next/no-img-element -- page images from our API
-    <img src={pageSrc(metas[page_number - 1], loaded.get(page_number), height)} alt="" draggable={false} className="block size-full object-fill" />
+    <img src={page_src(metas[page_number - 1], loaded.get(page_number), height)} alt="" draggable={false} className="block size-full object-fill" />
   );
   const width_of = (page_number: number) => (height * metas[page_number - 1].width) / metas[page_number - 1].height;
   const left_width = width_of(to[0]);

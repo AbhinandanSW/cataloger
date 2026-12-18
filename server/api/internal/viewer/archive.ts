@@ -3,7 +3,8 @@ import {
     type ArchiveResponse,
 } from "@/types/api";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { json, notFound } from "@/server/http/responses";
+import { CACHE_PUBLISHED } from "@/server/http/cache_headers";
+import { json, not_found } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 
 /**
@@ -16,8 +17,8 @@ export async function list_archive({ params }: HandlerContext): Promise<Response
     .select({ id: schema.workspaces.id, name: schema.workspaces.name, slug: schema.workspaces.slug })
     .from(schema.workspaces)
     .where(eq(schema.workspaces.slug, params.ws));
-  if (!workspace) throw notFound("Workspace");
-  const snap = schema.publicationSnapshots;
+  if (!workspace) throw not_found("Workspace");
+  const snap = schema.publication_snapshots;
   const rows = await db
     .select({
       name: schema.publications.name,
@@ -43,5 +44,5 @@ export async function list_archive({ params }: HandlerContext): Promise<Response
       locked: !!r.locked,
     })),
   };
-  return json(body, { headers: { "Cache-Control": "public, max-age=60" } });
+  return json(body, { headers: { "Cache-Control": CACHE_PUBLISHED } });
 }

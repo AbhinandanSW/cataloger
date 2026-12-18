@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toSpreads } from "@/common/geometry";
+import { to_spreads } from "@/common/geometry";
 import type { PageEffect } from "@/types/settings";
 
 /** How long the "Page flip" effect draws the turning page. */
@@ -12,7 +12,7 @@ const TURN_MS = 650;
  * one page at a time, or booklet spreads (1, 2–3, 4–5 …).
  */
 export function usePageNavigation(page_count: number, initial_page: number, mode: "single" | "double", effect: PageEffect) {
-  const spreads = useMemo(() => toSpreads(page_count, mode === "double" ? "booklet" : "single"), [page_count, mode]);
+  const spreads = useMemo(() => to_spreads(page_count, mode === "double" ? "booklet" : "single"), [page_count, mode]);
   const [page, set_page] = useState(() => Math.min(Math.max(1, initial_page), page_count));
   const [direction, set_direction] = useState<1 | -1>(1);
   /** The spread being turned away from, while the "Page flip" effect draws it. */
@@ -21,7 +21,7 @@ export function usePageNavigation(page_count: number, initial_page: number, mode
   const spread_index = Math.max(0, spreads.findIndex((spread) => spread.includes(page)));
   const spread = useMemo(() => spreads[spread_index] ?? [1], [spreads, spread_index]);
 
-  const goTo = useCallback(
+  const go_to = useCallback(
     (target: number) => {
       const next_page = Math.min(Math.max(1, target), page_count);
       const dir = next_page >= page ? 1 : -1;
@@ -52,9 +52,9 @@ export function usePageNavigation(page_count: number, initial_page: number, mode
     page,
     direction,
     turn,
-    goTo,
-    prev: () => previous_spread && goTo(previous_spread[0]),
-    next: () => next_spread && goTo(next_spread[0]),
+    goTo: go_to,
+    prev: () => previous_spread && go_to(previous_spread[0]),
+    next: () => next_spread && go_to(next_spread[0]),
     canPrev: Boolean(previous_spread),
     canNext: Boolean(next_spread),
   };

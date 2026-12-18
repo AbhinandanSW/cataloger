@@ -4,13 +4,13 @@ import { useRef, useState } from "react";
 import { DEFAULT_DETECT, DetectOptionsFields } from "@/components/detect_options_fields";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { formatBytes } from "@/common/format";
+import { format_bytes } from "@/common/format";
 import { usePdfPages } from "@/hooks/queries/use_page_manager";
 import type { PublicationDetail } from "@/types/api";
-import { maxUploadBytes } from "@/types/enums";
+import { max_upload_bytes } from "@/types/enums";
 import { Button, ProgressBar, RadioCards, TextField } from "@/ui";
 
-const MAX_BYTES = maxUploadBytes("application/pdf");
+const MAX_BYTES = max_upload_bytes("application/pdf");
 
 type Where = "start" | "end" | "after";
 
@@ -43,7 +43,7 @@ export function PdfDialog({ ws, publication, mode, after: initial_after, onClose
     set_file_error(null);
     if (!chosen) return;
     if (chosen.type !== "application/pdf" && !/\.pdf$/i.test(chosen.name)) return set_file_error("Choose a PDF file.");
-    if (chosen.size > MAX_BYTES) return set_file_error(`This PDF is ${formatBytes(chosen.size)}. The limit is ${formatBytes(MAX_BYTES)}.`);
+    if (chosen.size > MAX_BYTES) return set_file_error(`This PDF is ${format_bytes(chosen.size)}. The limit is ${format_bytes(MAX_BYTES)}.`);
     set_file(chosen);
   }
 
@@ -82,7 +82,7 @@ export function PdfDialog({ ws, publication, mode, after: initial_after, onClose
       <div className="flex items-center justify-between gap-3 rounded-md border-2 border-dashed border-line-strong p-3.5 text-sm">
         {file ? (
           <span>
-            <b>{file.name}</b> · {formatBytes(file.size)}
+            <b>{file.name}</b> · {format_bytes(file.size)}
           </span>
         ) : (
           <span className="text-muted">{inserting ? "Every page of the PDF is added." : "Choose the new PDF."}</span>

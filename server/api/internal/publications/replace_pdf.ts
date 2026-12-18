@@ -1,14 +1,14 @@
 import { db } from "@/server/db/client";
-import { enqueueJob } from "@/server/services/jobs";
-import { addSource, p } from "@/server/services/publications";
+import { enqueue_job } from "@/server/services/jobs";
+import { add_source, p } from "@/server/services/publications";
 import {
-    replacePdfBody,
+    replace_pdf_body,
 } from "@/types/api";
 import { eq } from "drizzle-orm";
-import { conflict, json, parseBody } from "@/server/http/responses";
+import { conflict, json, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { allowedDetectOptions } from "@/server/services/plan";
-import { requirePublication, toDetail } from "@/server/services/publications";
+import { allowed_detect_options } from "@/server/services/plan";
+import { require_publication, to_detail } from "@/server/services/publications";
 
 /**
  * POST /publications/:id/replace-pdf — New PDF, same address. Hotspots stay on the same page
@@ -16,16 +16,16 @@ import { requirePublication, toDetail } from "@/server/services/publications";
  * until you publish again.
  */
 export async function replace_publication_pdf({ req, user, params }: AuthedContext): Promise<Response> {
-  const { pub, workspace } = await requirePublication(user.id, params.id, "editor");
-  const body = await parseBody(req, replacePdfBody);
+  const { pub, workspace } = await require_publication(user.id, params.id, "editor");
+  const body = await parse_body(req, replace_pdf_body);
   if (pub.processingStatus === "queued" || pub.processingStatus === "processing") throw conflict("The PDF is still being converted.");
-  const sourceId = await addSource(workspace, pub.id, body.uploadKey, user.id);
+  const source_id = await add_source(workspace, pub.id, body.uploadKey, user.id);
   const [updated] = await db
     .update(p)
-    .set({ currentSourceId: sourceId, processingStatus: "queued", processingProgress: 0, processingError: null })
+    .set({ currentSourceId: source_id, processingStatus: "queued", processingProgress: 0, processingError: null })
     .where(eq(p.id, pub.id))
     .returning();
-  const autoHotspots = allowedDetectOptions(workspace, body.autoHotspots);
-  await enqueueJob("pdf.process", { publicationId: pub.id, sourceId, ...(autoHotspots ? { autoHotspots } : {}) });
-  return json(await toDetail(updated, workspace.slug), { status: 202 });
+  const auto_hotspots = allowed_detect_options(workspace, body.autoHotspots);
+  await enqueue_job("pdf.process", { publicationId: pub.id, sourceId: source_id, ...(auto_hotspots ? { autoHotspots: auto_hotspots } : {}) }, { workspaceId: workspace.id });
+  return json(await to_detail(updated, workspace.slug), { status: 202 });
 }

@@ -4,17 +4,18 @@ import Link from "next/link";
 import { FORM_DEFAULTS, ViewerSettingsForm } from "@/components/viewer_settings_form";
 import { useUpdatePublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
-import { resolveSidebar, type ViewerSettings } from "@/types/settings";
+import { resolve_sidebar, resolve_toolbar, type ViewerSettings } from "@/types/settings";
 import { Button } from "@/ui";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Two sidebars are the same when readers would see the same items in the same order. */
-const sameSidebar = (a: ViewerSettings["sidebar"], b: ViewerSettings["sidebar"]) => same(resolveSidebar({ sidebar: a }), resolveSidebar({ sidebar: b }));
+const same_sidebar = (a: ViewerSettings["sidebar"], b: ViewerSettings["sidebar"]) => same(resolve_sidebar({ sidebar: a }), resolve_sidebar({ sidebar: b }));
 
 /** Whether a setting has the value the workspace (or the default) already gives it. */
 function inherits(key: string, value: unknown, workspace: ViewerSettings) {
-  if (key === "sidebar") return sameSidebar(value as ViewerSettings["sidebar"], workspace.sidebar);
+  if (key === "sidebar") return same_sidebar(value as ViewerSettings["sidebar"], workspace.sidebar);
+  if (key === "toolbar") return same(resolve_toolbar({ toolbar: value as ViewerSettings["toolbar"] }), resolve_toolbar(workspace));
   if (key === "theme") return same(value, { ...FORM_DEFAULTS.theme, ...workspace.theme });
   const inherited = (workspace as Record<string, unknown>)[key] ?? (FORM_DEFAULTS as Record<string, unknown>)[key];
   return same(value, inherited);

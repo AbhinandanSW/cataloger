@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
  * A tiny in-memory S3 (path-style, no signature checks) for testing the remote storage driver:
  * PUT (and copy), GET with ranges, HEAD, DELETE, and ListObjectsV2.
  */
-export async function startFakeS3(bucket: string) {
+export async function start_fake_s3(bucket: string) {
   const objects = new Map<string, { body: Buffer; type: string }>();
   const requests: string[] = [];
 

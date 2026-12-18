@@ -4,7 +4,7 @@ import { FormError } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
 import { useChangePublicationStatus } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
-import { isPublicStatus, type PublicationStatus } from "@/types/enums";
+import { is_public_status, type PublicationStatus } from "@/types/enums";
 import { Select } from "@/ui";
 import { PasswordSetting } from "./password_setting";
 import { ScheduleSetting } from "./schedule_setting";
@@ -29,7 +29,7 @@ export function VisibilityCard({ ws, publication }: { ws: string; publication: P
         disabled={change_status.isPending}
         onChange={(status) => change_status.mutate({ id: publication.id, status })}
         // A publication still converting cannot be shown to readers yet.
-        options={STATUS_OPTIONS.map((option) => ({ ...option, disabled: !ready && isPublicStatus(option.value) }))}
+        options={STATUS_OPTIONS.map((option) => ({ ...option, disabled: !ready && is_public_status(option.value) }))}
       />
       <FormError error={change_status.error} />
       <PasswordSetting ws={ws} publication={publication} />

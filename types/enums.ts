@@ -4,7 +4,7 @@ export const PUBLICATION_STATUSES = ["draft", "unlisted", "live", "archived"] as
 export type PublicationStatus = (typeof PUBLICATION_STATUSES)[number];
 
 /** Statuses readers can open (with a link). */
-export const isPublicStatus = (s: PublicationStatus) => s === "live" || s === "unlisted";
+export const is_public_status = (s: PublicationStatus) => s === "live" || s === "unlisted";
 
 export const PROCESSING_STATUSES = ["queued", "processing", "ready", "failed"] as const;
 export type ProcessingStatus = (typeof PROCESSING_STATUSES)[number];
@@ -28,11 +28,18 @@ export type FeedSourceType = (typeof FEED_SOURCE_TYPES)[number];
 export const SYNC_RUN_STATUSES = ["running", "ok", "failed"] as const;
 export type SyncRunStatus = (typeof SYNC_RUN_STATUSES)[number];
 
-export const JOB_TYPES = ["pdf.process", "feed.sync", "hotspots.detect", "catalog.build"] as const;
+/** pdf.process inspects a PDF and plans it; pdf.chunk converts a range of its pages; pdf.finalize finishes the run. */
+export const JOB_TYPES = ["pdf.process", "pdf.chunk", "pdf.finalize", "feed.sync", "hotspots.detect", "catalog.build"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
 export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
+
+/** Job priority: interactive work first, then normal, then bulk. Lower runs first. */
+export const JOB_PRIORITY = { interactive: 0, normal: 1, bulk: 2 } as const;
+
+export const PDF_RUN_STATUSES = ["converting", "done", "failed", "superseded"] as const;
+export type PdfRunStatus = (typeof PDF_RUN_STATUSES)[number];
 
 /** Order lifecycle in Sales: new -> confirmed -> fulfilled, or cancelled. */
 export const ORDER_STATUSES = ["new", "confirmed", "fulfilled", "cancelled"] as const;
@@ -56,5 +63,5 @@ export const UPLOAD_CONTENT_TYPES = [
 ] as const;
 export type UploadContentType = (typeof UPLOAD_CONTENT_TYPES)[number];
 const MB = 1024 * 1024;
-export const maxUploadBytes = (type: UploadContentType): number =>
-  type === "application/pdf" ? 300 * MB : type === "video/mp4" ? 200 * MB : type === "text/feed" ? 100 * MB : 20 * MB;
+export const max_upload_bytes = (type: UploadContentType): number =>
+  type === "application/pdf" ? 2048 * MB : type === "video/mp4" ? 200 * MB : type === "text/feed" ? 100 * MB : 20 * MB;

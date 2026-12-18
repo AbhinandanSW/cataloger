@@ -7,15 +7,15 @@ import { Modal } from "@/components/modal";
 import { useFolders } from "@/hooks/queries/use_folders";
 import { useUploadPublication } from "@/hooks/queries/use_publications";
 import { cn } from "@/common/cn";
-import { folderOptions } from "@/common/folder_tree";
-import { formatBytes } from "@/common/format";
-import { maxUploadBytes, type PublicationLayout } from "@/types/enums";
+import { folder_options } from "@/common/folder_tree";
+import { format_bytes } from "@/common/format";
+import { max_upload_bytes, type PublicationLayout } from "@/types/enums";
 import { Button, ProgressBar, RadioCards, Select, TextField } from "@/ui";
 
-const MAX_BYTES = maxUploadBytes("application/pdf");
+const MAX_BYTES = max_upload_bytes("application/pdf");
 
 /** "autumn_catalog-2026.pdf" → "Autumn catalog 2026" */
-function nameFromFile(file_name: string) {
+function name_from_file(file_name: string) {
   const base = file_name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   return base ? base[0].toUpperCase() + base.slice(1) : "Untitled";
 }
@@ -56,9 +56,9 @@ export function UploadDialog({ ws, open, onClose, defaultFolderId = null }: Uplo
     upload.reset();
     if (!picked) return;
     if (picked.type !== "application/pdf" && !/\.pdf$/i.test(picked.name)) return set_file_error("Choose a PDF file.");
-    if (picked.size > MAX_BYTES) return set_file_error(`This PDF is ${formatBytes(picked.size)}. The limit is ${formatBytes(MAX_BYTES)}.`);
+    if (picked.size > MAX_BYTES) return set_file_error(`This PDF is ${format_bytes(picked.size)}. The limit is ${format_bytes(MAX_BYTES)}.`);
     set_file(picked);
-    set_name((current) => current || nameFromFile(picked.name));
+    set_name((current) => current || name_from_file(picked.name));
   };
 
   const reset = () => {
@@ -126,7 +126,7 @@ export function UploadDialog({ ws, open, onClose, defaultFolderId = null }: Uplo
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="truncate">{file.name}</b>
-              <small className="text-muted">{formatBytes(file.size)}</small>
+              <small className="text-muted">{format_bytes(file.size)}</small>
             </span>
             {!busy && (
               <Button size="sm" variant="ghost" onClick={() => file_input.current?.click()}>
@@ -142,7 +142,7 @@ export function UploadDialog({ ws, open, onClose, defaultFolderId = null }: Uplo
             <Button size="sm" onClick={() => file_input.current?.click()}>
               Choose file
             </Button>
-            <small className="text-xs text-muted">Up to {formatBytes(MAX_BYTES)}. Pages become images; hotspots are added for what you pick below.</small>
+            <small className="text-xs text-muted">Up to {format_bytes(MAX_BYTES)}. Pages become images; hotspots are added for what you pick below.</small>
           </>
         )}
         <input
@@ -162,7 +162,7 @@ export function UploadDialog({ ws, open, onClose, defaultFolderId = null }: Uplo
       <FormError error={upload.error} />
 
       <TextField label="Name" value={name} onChange={(event) => set_name(event.target.value)} disabled={busy} maxLength={200} />
-      <Select label="Folder" value={folder_id ?? ""} options={folderOptions(folders.data ?? [])} onChange={(value) => set_folder_id(value || null)} disabled={busy} />
+      <Select label="Folder" value={folder_id ?? ""} options={folder_options(folders.data ?? [])} onChange={(value) => set_folder_id(value || null)} disabled={busy} />
 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">Layout</span>

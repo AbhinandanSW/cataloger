@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/common/api_client";
-import { hotspotIssue } from "@/common/hotspots";
+import { hotspot_issue } from "@/common/hotspots";
 import { useEditorStore } from "@/stores/use_editor_store";
-import { saveOverlays } from "@/hooks/queries/use_publications";
+import { save_overlays } from "@/hooks/queries/use_publications";
 import { useUnsavedChangesWarning } from "@/hooks/use_unsaved_changes_warning";
 import type { PageOverlays } from "@/types/overlay";
 
@@ -11,7 +11,7 @@ export type SaveState = "saved" | "saving" | "pending" | "invalid" | "error" | "
 const SAVE_EVERY_MS = 1000;
 
 /** Pages whose hotspots differ from what the server has. */
-function dirtyPages() {
+function dirty_pages() {
   const state = useEditorStore.getState();
   return Object.keys(state.overlays)
     .map(Number)
@@ -25,13 +25,13 @@ export const useHasUnsavedPages = () => useEditorStore((state) => Object.keys(st
  * Saves changed pages every second and reports how it went. Pages with an unfinished hotspot
  * wait until it is fixed; a page changed elsewhere (409) is reloaded from the server.
  */
-export function useAutosave(publicationId: string, pageCount: number): SaveState {
+export function useAutosave(publication_id: string, page_count: number): SaveState {
   const [state, set_state] = useState<SaveState>("saved");
   const in_flight = useRef(new Set<number>());
   useUnsavedChangesWarning(useHasUnsavedPages());
 
   const flush = useCallback(async () => {
-    const pages = dirtyPages();
+    const pages = dirty_pages();
     if (pages.length === 0) {
       // Keep showing a conflict or error until the next successful save.
       if (in_flight.current.size === 0) set_state((previous) => (previous === "conflict" || previous === "error" ? previous : "saved"));
@@ -44,7 +44,7 @@ export function useAutosave(publicationId: string, pageCount: number): SaveState
     for (const page of pages) {
       if (in_flight.current.has(page)) continue;
       const overlays: PageOverlays = store.overlays[page];
-      if (overlays.items.some((hotspot) => hotspotIssue(hotspot, pageCount))) {
+      if (overlays.items.some((hotspot) => hotspot_issue(hotspot, page_count))) {
         blocked = true;
         continue;
       }
@@ -52,7 +52,7 @@ export function useAutosave(publicationId: string, pageCount: number): SaveState
       in_flight.current.add(page);
       set_state("saving");
       try {
-        const saved = await saveOverlays(publicationId, page, store.versions[page] ?? 0, overlays);
+        const saved = await save_overlays(publication_id, page, store.versions[page] ?? 0, overlays);
         useEditorStore.getState().markSaved(page, overlays, saved.overlaysVersion);
         set_state("saved");
       } catch (error) {
@@ -69,7 +69,7 @@ export function useAutosave(publicationId: string, pageCount: number): SaveState
     }
 
     if (blocked && in_flight.current.size === 0) set_state("invalid");
-  }, [publicationId, pageCount]);
+  }, [publication_id, page_count]);
 
   useEffect(() => {
     const timer = setInterval(() => void flush(), SAVE_EVERY_MS);

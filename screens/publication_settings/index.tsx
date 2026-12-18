@@ -5,7 +5,7 @@ import { PublicationHeader } from "@/components/publication_header";
 import { PublicationNotFound } from "@/components/publication_not_found";
 import { StudioPage } from "@/components/studio_page";
 import { ApiRequestError } from "@/common/api_client";
-import { hasEditRights } from "@/common/roles";
+import { has_edit_rights } from "@/common/roles";
 import { usePublication } from "@/hooks/queries/use_publications";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { CatalogCard } from "./catalog_card";
@@ -35,7 +35,7 @@ export function PublicationSettingsScreen() {
   const workspace_settings = workspace.data?.workspace.settings;
   if (!current || !workspace_settings) return null;
 
-  const can_edit = hasEditRights(workspace.data?.role);
+  const can_edit = has_edit_rights(workspace.data?.role);
   const sections = SECTIONS.filter((section) => section.id !== "catalog" || current.recipe);
 
   return (
@@ -50,7 +50,7 @@ export function PublicationSettingsScreen() {
       />
 
       <div className="grid items-start gap-4 min-[1101px]:grid-cols-[160px_minmax(0,1fr)] min-[1101px]:gap-7">
-        <nav aria-label="Settings sections" className="flex gap-0.5 overflow-x-auto min-[1101px]:sticky min-[1101px]:top-4 min-[1101px]:flex-col">
+        <nav aria-label="Settings sections" className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] min-[1101px]:sticky min-[1101px]:top-4 min-[1101px]:flex-col">
           {sections.map((section) => (
             <a key={section.id} href={`#${section.id}`} className="rounded-md px-3 py-2 text-[13.5px] whitespace-nowrap text-muted no-underline hover:bg-surface-2 hover:text-ink">
               {section.label}

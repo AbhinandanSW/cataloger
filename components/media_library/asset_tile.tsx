@@ -1,6 +1,6 @@
 import { Play } from "lucide-react";
 import { cn } from "@/common/cn";
-import { formatBytes } from "@/common/format";
+import { format_bytes } from "@/common/format";
 import type { AssetItem } from "@/types/api";
 
 type AssetTileProps = {
@@ -31,7 +31,7 @@ export function AssetTile({ item, selected, order, onClick }: AssetTileProps) {
           // eslint-disable-next-line @next/next/no-img-element -- thumbnails come from our own API
           <img src={item.thumbUrl} alt="" loading="lazy" draggable={false} className="size-full object-contain" />
         ) : (
-          <span aria-hidden="true" className="grid size-full place-items-center bg-[#10231a] text-[#86efac]">
+          <span aria-hidden="true" className="grid size-full place-items-center bg-[#111111] text-[#f26b1d]">
             <Play className="size-7" />
           </span>
         )}
@@ -44,7 +44,7 @@ export function AssetTile({ item, selected, order, onClick }: AssetTileProps) {
       <span className="truncate font-semibold">{item.fileName}</span>
       <small className="text-[11px] text-muted">
         {size}
-        {formatBytes(item.size)}
+        {format_bytes(item.size)}
       </small>
     </button>
   );

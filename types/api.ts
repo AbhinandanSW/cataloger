@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { catalogRecipeSchema, type CatalogRecipe } from "./catalog";
+import { catalog_recipe_schema, type CatalogRecipe } from "./catalog";
 import {
   PUBLICATION_LAYOUTS,
   PUBLICATION_STATUSES,
@@ -14,104 +14,104 @@ import {
   type ProcessingStatus,
   type PublicationLayout,
 } from "./enums";
-import { pageOverlaysSchema, tocSchema, type PageOverlays, type TocEntry } from "./overlay";
-import { FEED_FIELDS, viewerSettingsSchema, type FeedFieldMapping, type ViewerSettings } from "./settings";
+import { page_overlays_schema, toc_schema, type PageOverlays, type TocEntry } from "./overlay";
+import { FEED_FIELDS, viewer_settings_schema, type FeedFieldMapping, type ViewerSettings } from "./settings";
 
 /** Request bodies accepted by the API. Shared with the app for form validation. */
 
 /** Emails are compared case-insensitively everywhere, so normalise them at the edge. */
-const emailField = z.string().trim().toLowerCase().pipe(z.email());
+const email_field = z.string().trim().toLowerCase().pipe(z.email());
 
-export const signupBody = z.object({
-  email: emailField,
+export const signup_body = z.object({
+  email: email_field,
   name: z.string().trim().min(1).max(100),
   password: z.string().min(8).max(200),
 });
 
-export const updateMeBody = z.object({
+export const update_me_body = z.object({
   name: z.string().trim().min(1).max(100),
 });
 
-export const changePasswordBody = z.object({
+export const change_password_body = z.object({
   currentPassword: z.string().min(1),
   newPassword: z.string().min(8).max(200),
 });
 
-export const forgotPasswordBody = z.object({
-  email: emailField,
+export const forgot_password_body = z.object({
+  email: email_field,
 });
 
-export const resetPasswordBody = z.object({
+export const reset_password_body = z.object({
   token: z.string().min(20).max(200),
   password: z.string().min(8).max(200),
 });
 
-export const loginBody = z.object({
-  email: emailField,
+export const login_body = z.object({
+  email: email_field,
   password: z.string().min(1),
 });
 
 /** Second step of sign-in: a 6-digit code from the authenticator app, or a recovery code. */
-export const loginTwoStepBody = z.object({
+export const login_two_step_body = z.object({
   challenge: z.string().min(20).max(200),
   code: z.string().trim().min(6).max(40),
 });
 
-export const enableTwoStepBody = z.object({ code: z.string().trim().min(6).max(10) });
-export const disableTwoStepBody = z.object({ password: z.string().min(1) });
+export const enable_two_step_body = z.object({ code: z.string().trim().min(6).max(10) });
+export const disable_two_step_body = z.object({ password: z.string().min(1) });
 
 /** POST /auth/login answers this instead of signing in when the account uses two-step login. */
 export type LoginTwoStepRequired = { twoStepRequired: true; challenge: string };
 export type TwoStepStatus = { enabled: boolean; recoveryCodesLeft: number };
 export type TwoStepSetup = { secret: string; otpauthUrl: string; qrSvg: string };
 
-const workspaceSlugSchema = z
+const workspace_slug_schema = z
   .string()
   .regex(/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/, "Use lowercase letters, numbers and dashes");
 
-export const createWorkspaceBody = z.object({
+export const create_workspace_body = z.object({
   name: z.string().trim().min(1).max(100),
-  slug: workspaceSlugSchema.optional(),
+  slug: workspace_slug_schema.optional(),
 });
 
 
-export const updateWorkspaceBody = z.object({
+export const update_workspace_body = z.object({
   name: z.string().trim().min(1).max(100).optional(),
-  settings: viewerSettingsSchema.optional(),
+  settings: viewer_settings_schema.optional(),
   /** merge (default): change only the keys sent. replace: the settings become exactly what is sent. */
   settingsMode: z.enum(["merge", "replace"]).default("merge"),
 });
 
-const assignableRole = z.enum(WORKSPACE_ROLES).exclude(["owner"]);
+const assignable_role = z.enum(WORKSPACE_ROLES).exclude(["owner"]);
 
-export const inviteMemberBody = z.object({
-  email: emailField,
-  role: assignableRole,
+export const invite_member_body = z.object({
+  email: email_field,
+  role: assignable_role,
 });
 
-export const updateMemberBody = z.object({
-  role: assignableRole,
+export const update_member_body = z.object({
+  role: assignable_role,
 });
 
-export const createFolderBody = z.object({
+export const create_folder_body = z.object({
   name: z.string().trim().min(1).max(100),
   parentId: z.string().nullable().optional(),
 });
 
-export const updateFolderBody = z.object({
+export const update_folder_body = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   parentId: z.string().nullable().optional(),
   position: z.number().int().optional(),
 });
 
-export const presignUploadBody = z.object({
+export const presign_upload_body = z.object({
   fileName: z.string().min(1),
   contentType: z.enum(UPLOAD_CONTENT_TYPES),
   size: z.number().int().positive(),
 });
 
 /** What auto-hotspotting looks for. */
-export const detectOptionsSchema = z.object({
+export const detect_options_schema = z.object({
   /** Hotspot annotations: PDF comments whose text is hotspot JSON (Publitas format), placed where the comment is. */
   annotations: z.boolean().default(true),
   /** Link annotations already in the PDF. */
@@ -121,19 +121,19 @@ export const detectOptionsSchema = z.object({
   /** SKUs, GTINs, product URLs and titles from the workspace's product feeds. */
   products: z.boolean().default(true),
 });
-export type DetectOptions = z.infer<typeof detectOptionsSchema>;
+export type DetectOptions = z.infer<typeof detect_options_schema>;
 
 /** POST /workspaces/:ws/catalogs — a catalog built from the product feed. */
-export const createCatalogBody = z.object({
+export const create_catalog_body = z.object({
   name: z.string().trim().min(1).max(200),
   folderId: z.string().nullable().optional(),
   layout: z.enum(PUBLICATION_LAYOUTS).default("booklet"),
-  recipe: catalogRecipeSchema,
+  recipe: catalog_recipe_schema,
 });
 
 /** POST /workspaces/:ws/catalogs/preview — one page of a recipe as a picture. */
-export const catalogPreviewBody = z.object({
-  recipe: catalogRecipeSchema,
+export const catalog_preview_body = z.object({
+  recipe: catalog_recipe_schema,
   page: z.number().int().min(0).max(2000).default(0),
 });
 
@@ -149,71 +149,71 @@ export type CatalogPreview = {
 };
 
 /** POST /publications/:id/rebuild — rebuild a catalog, optionally with a changed recipe. */
-export const rebuildCatalogBody = z.object({ recipe: catalogRecipeSchema.optional() });
+export const rebuild_catalog_body = z.object({ recipe: catalog_recipe_schema.optional() });
 
-export const createPublicationBody = z.object({
+export const create_publication_body = z.object({
   name: z.string().trim().min(1).max(200),
   folderId: z.string().nullable().optional(),
   uploadKey: z.string().min(1),
   layout: z.enum(PUBLICATION_LAYOUTS).default("booklet"),
   /** Hotspots to create while converting. Default: PDF links only. */
-  autoHotspots: detectOptionsSchema.optional(),
+  autoHotspots: detect_options_schema.optional(),
 });
 
 /** New page order as page ids; pages left out are deleted. */
-export const reorderPagesBody = z.object({
+export const reorder_pages_body = z.object({
   order: z.array(z.string().min(1)).min(1).max(5000),
 });
 
 /** Add the pages of an uploaded PDF after page `after` (0 = at the start). */
-export const insertPagesBody = z.object({
+export const insert_pages_body = z.object({
   uploadKey: z.string().min(1),
   after: z.number().int().min(0),
-  autoHotspots: detectOptionsSchema.optional(),
+  autoHotspots: detect_options_schema.optional(),
 });
 
 /** Swap the PDF; hotspots stay on the same page numbers. */
-export const replacePdfBody = z.object({
+export const replace_pdf_body = z.object({
   uploadKey: z.string().min(1),
-  autoHotspots: detectOptionsSchema.optional(),
+  autoHotspots: detect_options_schema.optional(),
 });
 
-export const importOverlaysBody = z.object({
+export const import_overlays_body = z.object({
   fromPublicationId: z.string().min(1),
   mode: z.enum(["append", "replace"]).default("append"),
 });
 
-export const createAssetBody = z.object({
+export const create_asset_body = z.object({
   uploadKey: z.string().min(1),
 });
 
-export const updateAssetBody = z.object({
+export const update_asset_body = z.object({
   fileName: z.string().trim().min(1).max(200),
 });
 
-export const listAssetsQuery = z.object({
+export const list_assets_query = z.object({
   kind: z.enum(["image", "video"]).optional(),
   q: z.string().trim().max(200).optional(),
 });
 
-export const duplicatePublicationBody = z.object({
+export const duplicate_publication_body = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   folderId: z.string().nullable().optional(),
 });
 
-export const detectHotspotsBody = detectOptionsSchema.extend({
+export const detect_hotspots_body = detect_options_schema.extend({
   /** Only these pages (default: all). */
   pages: z.array(z.number().int().min(1)).max(5000).optional(),
 });
 
 /** Short public link /c/<alias>: lowercase letters, numbers and dashes, 3–60 long. */
-export const aliasSchema = z
+export const alias_schema = z
   .string()
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, "Use 3–60 lowercase letters, numbers and dashes");
 
-export const updatePublicationBody = z.object({
+export const update_publication_body = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   slug: z
     .string()
@@ -222,41 +222,41 @@ export const updatePublicationBody = z.object({
   folderId: z.string().nullable().optional(),
   layout: z.enum(PUBLICATION_LAYOUTS).optional(),
   /** Replaces the whole table of contents. */
-  toc: tocSchema.optional(),
+  toc: toc_schema.optional(),
   /** Readers must enter this to open the publication; null removes the password. */
   password: z.string().min(4, "Use at least 4 characters").max(100).nullable().optional(),
   /** Short public link /c/<alias>; null removes it. */
-  alias: aliasSchema.nullable().optional(),
+  alias: alias_schema.nullable().optional(),
   /** Viewer settings for this publication only, over the workspace's. Replaces the stored overrides; {} = use the workspace's. */
-  settings: viewerSettingsSchema.optional(),
+  settings: viewer_settings_schema.optional(),
 });
 
-export const unlockBody = z.object({
+export const unlock_body = z.object({
   password: z.string().min(1).max(100),
 });
 
-export const listPublicationsQuery = z.object({
+export const list_publications_query = z.object({
   folder: z.string().optional(), // folder id, or "none" for unfiled
   status: z.enum(PUBLICATION_STATUSES).optional(),
   q: z.string().trim().max(200).optional(),
 });
 
-export const changeStatusBody = z.object({
+export const change_status_body = z.object({
   status: z.enum(PUBLICATION_STATUSES),
   at: z.iso.datetime().nullable().optional(), // schedule instead of applying now; null cancels the schedule
 });
 
-export const saveOverlaysBody = z.object({
+export const save_overlays_body = z.object({
   version: z.number().int().min(0), // must match current overlays_version
-  overlays: pageOverlaysSchema,
+  overlays: page_overlays_schema,
 });
 
-export const resolveProductsBody = z.object({
+export const resolve_products_body = z.object({
   publicationId: z.string().min(1),
   skus: z.array(z.string().min(1).max(200)).min(1).max(50),
 });
 
-export const viewerEventsBody = z.object({
+export const viewer_events_body = z.object({
   publicationId: z.string().min(1),
   sessionId: z.string().min(8).max(64),
   events: z
@@ -272,35 +272,35 @@ export const viewerEventsBody = z.object({
     .max(50),
 });
 
-const feedMappingSchema = z.object(Object.fromEntries(FEED_FIELDS.map((k) => [k, z.string().min(1).optional()]))).partial() as z.ZodType<FeedFieldMapping>;
+const feed_mapping_schema = z.object(Object.fromEntries(FEED_FIELDS.map((k) => [k, z.string().min(1).optional()]))).partial() as z.ZodType<FeedFieldMapping>;
 
 /** A feed comes from a URL (refreshed on a schedule) or an uploaded file (refreshed on upload). */
-const feedSource = z.object({
+const feed_source = z.object({
   sourceType: z.enum(FEED_SOURCE_TYPES),
   sourceUrl: z.url().optional(),
   uploadKey: z.string().optional(),
 });
 
 /** Preview a new source (URL or upload) or an existing feed (feedId: reads its saved URL or file). */
-export const previewFeedBody = feedSource
+export const preview_feed_body = feed_source
   .extend({ sourceType: z.enum(FEED_SOURCE_TYPES).optional(), feedId: z.string().optional() })
   .refine((b) => [b.sourceUrl, b.uploadKey, b.feedId].filter(Boolean).length === 1, "Give a feed URL, an uploaded file or a feed");
 
-export const createFeedBody = feedSource
+export const create_feed_body = feed_source
   .extend({
     name: z.string().trim().min(1).max(100),
-    fieldMapping: feedMappingSchema,
+    fieldMapping: feed_mapping_schema,
     currency: z.string().length(3).default("EUR"),
     syncIntervalMinutes: z.number().int().min(15).max(10080).default(60),
   })
   .refine((b) => !!b.sourceUrl !== !!b.uploadKey, "Give a feed URL or an uploaded file");
 
-export const updateFeedBody = z.object({
+export const update_feed_body = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   sourceUrl: z.url().optional(),
   sourceType: z.enum(FEED_SOURCE_TYPES).optional(),
   uploadKey: z.string().optional(),
-  fieldMapping: feedMappingSchema.optional(),
+  fieldMapping: feed_mapping_schema.optional(),
   currency: z.string().length(3).optional(),
   syncIntervalMinutes: z.number().int().min(15).max(10080).optional(),
 });
@@ -389,6 +389,13 @@ export type FolderNode = {
 
 export type PresignResponse = { uploadKey: string; uploadUrl: string; maxBytes: number };
 
+/**
+ * POST /uploads/multipart (same body as presign): a large file sent in parts. PUT each part to
+ * `/uploads/:key/parts/:n` (n from 1), then POST `/uploads/:key/complete`. GET
+ * `/uploads/:key/parts` lists the parts already received, to resume after a reload.
+ */
+export type MultipartUploadResponse = { uploadKey: string; partSize: number; partCount: number; maxBytes: number; doneParts: number[] };
+
 /** One card in the publication list. */
 export type PublicationSummary = {
   /** Readers need a password to open it. */
@@ -463,7 +470,7 @@ export const VIEWER_CHUNK_SIZE = 24;
 /** One chunk of full pages, with the media library assets their hotspots use. */
 export type ViewerPagesChunk = { pages: ViewerPage[]; assets: Record<string, ViewerAsset> };
 
-export const viewerPagesQuery = z.object({
+export const viewer_pages_query = z.object({
   from: z.coerce.number().int().min(1),
   count: z.coerce.number().int().min(1).max(100).default(VIEWER_CHUNK_SIZE),
   preview: z.enum(["1"]).optional(),
@@ -581,7 +588,7 @@ export type Paged<T> = { items: T[]; nextCursor: string | null };
 export const API_KEY_ACCESS = ["read", "write"] as const;
 export type ApiKeyAccess = (typeof API_KEY_ACCESS)[number];
 
-export const createApiKeyBody = z.object({
+export const create_api_key_body = z.object({
   name: z.string().trim().min(1, "Give the key a name").max(80),
   access: z.enum(API_KEY_ACCESS).default("read"),
 });
@@ -604,9 +611,9 @@ export type CreatedApiKey = { apiKey: ApiKeySummary; key: string };
 // ---- short links + orders (reader checkout, Sales) ------------------------------
 
 /** POST /v/checkout/code: email a one-time code to the buyer. */
-export const checkoutCodeBody = z.object({
+export const checkout_code_body = z.object({
   publicationId: z.string().min(1),
-  email: emailField,
+  email: email_field,
 });
 export type CheckoutCodeResponse = {
   codeId: string;
@@ -614,17 +621,19 @@ export type CheckoutCodeResponse = {
   expiresInMinutes: number;
   /** Only in local and demo setups: the fixed code to use (see CHECKOUT_TEST_CODE). */
   testCode?: string;
+  /** Set when email codes are off (NEXT_PUBLIC_CHECKOUT_EMAIL_CODES=off): no code step, order straight away. */
+  verified?: CheckoutVerifyResponse;
 };
 
 /** POST /v/checkout/verify: the code from the email -> a checkout token. */
-export const checkoutVerifyBody = z.object({
+export const checkout_verify_body = z.object({
   codeId: z.string().min(1),
   code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from the email"),
 });
 export type CheckoutVerifyResponse = { token: string; email: string; expiresAt: string };
 
 /** POST /v/orders: place an order. Prices come from the product feed, never from the browser. */
-export const placeOrderBody = z.object({
+export const place_order_body = z.object({
   publicationId: z.string().min(1),
   token: z.string().min(20),
   items: z
@@ -667,9 +676,30 @@ export type PlacedOrder = { number: string; email: string; total: number; curren
 export type OrderListResponse = Paged<OrderSummary> & { counts: Record<OrderStatus, number> };
 
 /** PATCH /orders/:id: the team moves an order along; an integration records where it copied it. */
-export const updateOrderBody = z.object({
+export const update_order_body = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   externalId: z.string().trim().max(200).nullable().optional(),
   /** true: mark synced now; false: clear (sync again). */
   synced: z.boolean().optional(),
 });
+
+/** GET /admin/jobs (platform admins): the job queue and the server's memory. */
+export type JobsStatusResponse = {
+  counts: { status: string; type: string; n: number }[];
+  jobs: {
+    id: string;
+    type: string;
+    status: string;
+    attempts: number;
+    maxAttempts: number;
+    workspace: string | null;
+    publication: string | null;
+    pagesDone: number | null;
+    pageCount: number | null;
+    /** Seconds since it started running (running) or became due (queued). */
+    seconds: number | null;
+    lastError: string | null;
+  }[];
+  memory: { rssMb: number; peakRssMb: number; heapMb: number };
+  time: string;
+};

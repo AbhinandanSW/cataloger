@@ -4,14 +4,14 @@
  * Moves the `moving` ids to `dropIndex` (a gap in the current order: 0 = before the first
  * page, order.length = after the last). Moved pages keep their relative order.
  */
-export function moveIds(order: string[], moving: ReadonlySet<string>, dropIndex: number): string[] {
-  const before = order.slice(0, dropIndex).filter((id) => !moving.has(id));
-  const after = order.slice(dropIndex).filter((id) => !moving.has(id));
+export function move_ids(order: string[], moving: ReadonlySet<string>, drop_index: number): string[] {
+  const before = order.slice(0, drop_index).filter((id) => !moving.has(id));
+  const after = order.slice(drop_index).filter((id) => !moving.has(id));
   return [...before, ...order.filter((id) => moving.has(id)), ...after];
 }
 
 /** Click selection like a file manager: plain click, Ctrl/Cmd toggles, Shift selects a range. */
-export function clickSelect(
+export function click_select(
   order: string[],
   selected: ReadonlySet<string>,
   anchor: string | null,
@@ -32,4 +32,4 @@ export function clickSelect(
   return { selected: new Set([id]), anchor: id };
 }
 
-export const sameOrder = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+export const same_order = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);

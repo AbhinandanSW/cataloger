@@ -9,7 +9,7 @@ import { PlanNotice } from "@/components/plan_notice";
 import { SectionCard } from "@/components/section_card";
 import { StudioPage } from "@/components/studio_page";
 import { can } from "@/common/roles";
-import { uploadFile } from "@/common/upload";
+import { upload_file } from "@/common/upload";
 import { useCreateFeed, usePreviewFeed, type FeedSourceInput } from "@/hooks/queries/use_feeds";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
 import type { FeedSourceType } from "@/types/enums";
@@ -23,7 +23,7 @@ import { StepList } from "./step_list";
 const REQUIRED: (keyof FeedFieldMapping)[] = ["sku", "title", "price", "url"];
 
 /** Guesses the format from the file name; TSV unless it says otherwise. */
-function formatOf(file: File): FeedSourceType {
+function format_of(file: File): FeedSourceType {
   if (/\.xml$/i.test(file.name)) return "xml";
   if (/\.csv$/i.test(file.name)) return "csv";
   return "tsv";
@@ -60,7 +60,7 @@ export function NewFeedScreen() {
       if (!file) return;
       set_uploading(true);
       try {
-        key = await uploadFile(file, "text/feed");
+        key = await upload_file(file, "text/feed");
         set_upload_key(key);
       } catch (error) {
         set_upload_error(error as Error);
@@ -90,7 +90,7 @@ export function NewFeedScreen() {
 
   return (
     <StudioPage className="max-w-[1000px]">
-      <title>Connect a feed · Catorella</title>
+      <title>Connect a feed · WizCatalog</title>
       <PageHeader
         crumbs={
           <>
@@ -125,7 +125,7 @@ export function NewFeedScreen() {
         onFileChange={(next) => {
           set_file(next);
           set_upload_key(null);
-          set_format(formatOf(next));
+          set_format(format_of(next));
           preview.reset();
         }}
         format={format}

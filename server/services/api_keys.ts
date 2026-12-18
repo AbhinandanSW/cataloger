@@ -4,14 +4,14 @@ import { and, desc, eq } from "drizzle-orm";
 
 /** API keys of a workspace. Managing keys needs admin; keys themselves can never do it. */
 
-export const k = schema.apiKeys;
+export const k = schema.api_keys;
 
-export async function summaries(workspaceId: string, id?: string): Promise<ApiKeySummary[]> {
+export async function summaries(workspace_id: string, id?: string): Promise<ApiKeySummary[]> {
   const rows = await db
     .select({ key: k, creator: schema.users.name })
     .from(k)
     .leftJoin(schema.users, eq(schema.users.id, k.createdBy))
-    .where(and(eq(k.workspaceId, workspaceId), id ? eq(k.id, id) : undefined))
+    .where(and(eq(k.workspaceId, workspace_id), id ? eq(k.id, id) : undefined))
     .orderBy(desc(k.createdAt));
   return rows.map(({ key, creator }) => ({
     id: key.id,

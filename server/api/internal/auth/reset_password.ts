@@ -1,43 +1,43 @@
 import { db, schema } from "@/server/db/client";
-import { toPublicUser } from "@/server/services/auth";
-import { hashPassword, hashToken } from "@/server/services/password";
+import { to_public_user } from "@/server/services/auth";
+import { hash_password, hash_token } from "@/server/services/password";
 import {
-    resetPasswordBody,
+    reset_password_body,
 } from "@/types/api";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { HttpError, json, parseBody } from "@/server/http/responses";
+import { HttpError, json, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
-import { createSession } from "@/server/auth/session";
+import { create_session } from "@/server/auth/session";
 
 /**
  * POST /auth/reset — Set a new password with a link from /auth/forgot. The link works once;
  * every existing session is signed out and this browser is signed in.
  */
 export async function reset_password({ req }: HandlerContext): Promise<Response> {
-  const body = await parseBody(req, resetPasswordBody);
+  const body = await parse_body(req, reset_password_body);
   const [reset] = await db
     .select()
-    .from(schema.passwordResets)
+    .from(schema.password_resets)
     .where(
       and(
-        eq(schema.passwordResets.tokenHash, hashToken(body.token)),
-        isNull(schema.passwordResets.usedAt),
-        gt(schema.passwordResets.expiresAt, new Date()),
+        eq(schema.password_resets.tokenHash, hash_token(body.token)),
+        isNull(schema.password_resets.usedAt),
+        gt(schema.password_resets.expiresAt, new Date()),
       ),
     );
   if (!reset) throw new HttpError(400, "invalid_token", "This link has expired or was already used. Ask for a new one.");
 
-  const passwordHash = await hashPassword(body.password);
+  const password_hash = await hash_password(body.password);
   await db.transaction(async (tx) => {
-    await tx.update(schema.users).set({ passwordHash }).where(eq(schema.users.id, reset.userId));
+    await tx.update(schema.users).set({ passwordHash: password_hash }).where(eq(schema.users.id, reset.userId));
     // This link and any other open links for the account stop working.
     await tx
-      .update(schema.passwordResets)
+      .update(schema.password_resets)
       .set({ usedAt: new Date() })
-      .where(and(eq(schema.passwordResets.userId, reset.userId), isNull(schema.passwordResets.usedAt)));
+      .where(and(eq(schema.password_resets.userId, reset.userId), isNull(schema.password_resets.usedAt)));
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, reset.userId));
   });
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, reset.userId));
-  const cookie = await createSession(user.id);
-  return json({ user: toPublicUser(user) }, { headers: { "Set-Cookie": cookie } });
+  const cookie = await create_session(user.id);
+  return json({ user: to_public_user(user) }, { headers: { "Set-Cookie": cookie } });
 }

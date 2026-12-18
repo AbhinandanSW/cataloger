@@ -7,7 +7,7 @@ import { FormError } from "@/components/form_error";
 import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
 import { ApiRequestError } from "@/common/api_client";
-import { hasAdminRights, hasEditRights } from "@/common/roles";
+import { has_admin_rights, has_edit_rights } from "@/common/roles";
 import { useFeed, useSyncFeed } from "@/hooks/queries/use_feeds";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
 import { Button } from "@/ui";
@@ -24,7 +24,7 @@ export function FeedScreen() {
   const feed = useFeed(feed_id);
   const sync = useSyncFeed(ws, feed_id);
   const role = workspace.data?.role;
-  const is_admin = hasAdminRights(role);
+  const is_admin = has_admin_rights(role);
   const feeds_link = `/w/${ws}/products/feeds`;
 
   if (feed.error instanceof ApiRequestError && feed.error.status === 404) {
@@ -52,7 +52,7 @@ export function FeedScreen() {
         title={current.name}
         description={current.isFile ? "Uploaded file" : current.sourceUrl}
         actions={
-          hasEditRights(role) && (
+          has_edit_rights(role) && (
             <Button variant="primary" disabled={current.syncing || sync.isPending} onClick={() => sync.mutate()}>
               {current.syncing ? "Syncing…" : "↻ Sync now"}
             </Button>

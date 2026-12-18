@@ -1,8 +1,8 @@
-import { defineEndpoint } from "@/server/api/external/endpoint";
+import { define_endpoint } from "@/server/api/external/endpoint";
 import { get_publication_progress } from "@/server/api/internal/publications/progress";
 
 /** GET /api/v1/publications/:id/progress */
-export const get_publication_progress_endpoint = defineEndpoint({
+export const get_publication_progress_endpoint = define_endpoint({
   method: "GET",
   path: "/publications/:id/progress",
   tag: "Publications",

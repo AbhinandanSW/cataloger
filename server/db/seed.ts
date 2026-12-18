@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { atomic, closeDb, DATABASE_URL, db, DB_LABEL, schema } from "./client";
-import { runMigrations } from "./migrate";
-import { hashPassword } from "@/server/services/password";
-import { defaultPlan } from "@/server/services/plan";
+import { atomic, close_db, DATABASE_URL, db, DB_LABEL, schema } from "./client";
+import { run_migrations } from "./migrate";
+import { hash_password } from "@/server/services/password";
+import { default_plan } from "@/server/services/plan";
 
 /**
  * Local demo data: `npm run db:seed`. Safe to re-run (skips if the demo user exists).
@@ -16,38 +16,38 @@ async function main() {
     console.error("Refusing to seed a hosted database: the demo account's password is public. Sign up on the site instead.");
     process.exit(1);
   }
-  await runMigrations();
+  await run_migrations();
 
   const [existing] = await db.select().from(schema.users).where(eq(schema.users.email, DEMO_USER.email));
   if (existing) {
     console.log(`Demo user already exists (${DEMO_USER.email}).`);
-    await closeDb();
+    await close_db();
     return;
   }
 
-  const userId = crypto.randomUUID();
-  const wsId = crypto.randomUUID();
+  const user_id = crypto.randomUUID();
+  const ws_id = crypto.randomUUID();
   const catalogs = crypto.randomUUID();
 
-  const passwordHash = await hashPassword(DEMO_USER.password);
+  const password_hash = await hash_password(DEMO_USER.password);
   await atomic([
-    db.insert(schema.users).values({ id: userId, email: DEMO_USER.email, name: DEMO_USER.name, passwordHash }),
+    db.insert(schema.users).values({ id: user_id, email: DEMO_USER.email, name: DEMO_USER.name, passwordHash: password_hash }),
     db.insert(schema.workspaces).values({
-      id: wsId,
+      id: ws_id,
       name: "Northwind Home",
       slug: "northwind",
-      ownerId: userId,
+      ownerId: user_id,
       // The demo shows everything: DEFAULT_PLAN when set (npm run demo uses agency), else Commerce.
-      plan: process.env.DEFAULT_PLAN ? defaultPlan() : "commerce",
+      plan: process.env.DEFAULT_PLAN ? default_plan() : "commerce",
       settings: { currency: "EUR", language: "en" },
     }),
-    db.insert(schema.workspaceMembers).values({ workspaceId: wsId, userId, role: "owner" }),
+    db.insert(schema.workspace_members).values({ workspaceId: ws_id, userId: user_id, role: "owner" }),
     db.insert(schema.folders).values([
-      { id: catalogs, workspaceId: wsId, name: "Catalogs 2026", position: 0 },
-      { workspaceId: wsId, parentId: catalogs, name: "Spring", position: 0 },
-      { workspaceId: wsId, parentId: catalogs, name: "Autumn", position: 1 },
-      { workspaceId: wsId, name: "Weekly leaflets", position: 1 },
-      { workspaceId: wsId, name: "Brand books", position: 2 },
+      { id: catalogs, workspaceId: ws_id, name: "Catalogs 2026", position: 0 },
+      { workspaceId: ws_id, parentId: catalogs, name: "Spring", position: 0 },
+      { workspaceId: ws_id, parentId: catalogs, name: "Autumn", position: 1 },
+      { workspaceId: ws_id, name: "Weekly leaflets", position: 1 },
+      { workspaceId: ws_id, name: "Brand books", position: 2 },
     ]),
   ]);
 

@@ -1,8 +1,8 @@
-import { defineEndpoint } from "@/server/api/external/endpoint";
+import { define_endpoint } from "@/server/api/external/endpoint";
 import { get_product_facets } from "@/server/api/internal/products/facets";
 
 /** GET /api/v1/workspaces/:ws/products/facets */
-export const get_product_facets_endpoint = defineEndpoint({
+export const get_product_facets_endpoint = define_endpoint({
   method: "GET",
   path: "/workspaces/:ws/products/facets",
   tag: "Products",

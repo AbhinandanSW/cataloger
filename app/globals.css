@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /*
- * Design tokens for Tailwind. Catorella: a warm cream page, white rounded panels, deep forest
- * green with a mint accent, soft filled fields and Poppins (bundled, no network needed).
- * Gold is the hotspot dot of the logo. Light only.
+ * Design tokens for Tailwind. WizCatalog: black and white with a little orange. White panels on a
+ * light grey page, black for text and primary buttons, orange only for what should catch the eye
+ * (active items, counts, focus, the hotspot dot). Poppins (bundled, no network needed). Light only.
  *
  * The palette is replaced, not extended, so only these colours exist (bg-paper, text-ink …).
  * Styling lives in ui/; screens arrange ui/ pieces and rarely add classes of their own.
@@ -16,52 +16,57 @@
   --color-current: currentColor;
 
   /* surfaces */
-  --color-paper: #f6f1ec;
-  --color-desk: #ece8e1;
+  --color-paper: #f6f6f6;
+  --color-desk: #ececec;
   --color-surface: #ffffff;
-  --color-surface-2: #f1f4f2;
-  --color-field: #eef2f0;
+  --color-surface-2: #f4f4f4;
+  --color-field: #f2f2f2;
 
   /* text */
-  --color-ink: #10302a;
-  --color-muted: #5a6b65;
-  --color-faint: #8b9a94;
+  --color-ink: #0b0b0b;
+  --color-muted: #5e5e5e;
+  --color-faint: #9b9b9b;
 
   /* lines */
-  --color-line: #e7e1da;
-  --color-line-strong: #d5cec5;
+  --color-line: #e6e6e6;
+  --color-line-strong: #d2d2d2;
 
-  /* brand: forest green, mint for highlights, gold for the hotspot dot */
-  --color-accent: #1d4d43;
-  --color-accent-hover: #153b33;
+  /* brand: black for primary actions, orange for highlights (mint and gold are its aliases) */
+  --color-accent: #0b0b0b;
+  --color-accent-hover: #2a2a2a;
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e3eee9;
-  --color-accent-soft-2: #c7dfd4;
-  --color-mint: #3aa57a;
-  --color-gold: #f2a93b;
+  --color-accent-soft: #f0f0f0;
+  --color-accent-soft-2: #dadada;
+  --color-orange: #f26b1d;
+  --color-orange-soft: #fff0e6;
+  --color-mint: #f26b1d;
+  --color-gold: #f26b1d;
 
   /* states */
   --color-ok: #1f8a57;
-  --color-ok-soft: #e4f4eb;
-  --color-warn: #a65d00;
-  --color-warn-soft: #fdf2df;
-  --color-bad: #c02a2a;
+  --color-ok-soft: #e7f5ed;
+  --color-warn: #b45309;
+  --color-warn-soft: #fff4e5;
+  --color-bad: #c62828;
   --color-bad-soft: #fdecec;
-  --color-idle: #5a6b65;
-  --color-idle-soft: #eef1ef;
+  --color-idle: #5e5e5e;
+  --color-idle-soft: #f0f0f0;
 
   /* code samples */
-  --color-code: #0f1712;
-  --color-code-ink: #d8f3e2;
+  --color-code: #111111;
+  --color-code-ink: #f3f3f3;
 
   /* The public reader. Its accent follows the workspace's brand colour (set on the reader's root). */
-  --color-reader-bg: #f3f6f4;
+  --color-reader-bg: #f4f4f4;
   --color-reader-panel: #ffffff;
-  --color-reader-line: #e2e8e4;
-  --color-reader-ink: #0f241a;
-  --color-reader-muted: #5d6e65;
-  --color-reader-accent: #15803d;
-  --color-reader-accent-soft: #e7f5ec;
+  --color-reader-line: #e5e5e5;
+  --color-reader-ink: #0b0b0b;
+  --color-reader-muted: #646464;
+  --color-reader-accent: #f26b1d;
+  --color-reader-accent-soft: #fff0e6;
+  /* Buttons (add to cart, checkout) and the toolbar's grey. Not changed by the brand colour. */
+  --color-reader-button: #0b0b0b;
+  --color-reader-bar: #ececec;
 
   --font-sans: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -87,11 +92,11 @@
   --radius-md: 10px;
   --radius-lg: 16px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 48, 42, 0.05);
-  --shadow-md: 0 1px 2px rgba(16, 48, 42, 0.04), 0 10px 30px rgba(16, 48, 42, 0.07);
-  --shadow-lg: 0 24px 64px rgba(16, 48, 42, 0.18);
-  --shadow-float: 0 1px 2px rgba(16, 48, 42, 0.06), 0 12px 32px rgba(16, 48, 42, 0.12);
-  --shadow-focus: 0 0 0 3px var(--color-accent-soft-2);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.18);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.12);
+  --shadow-focus: 0 0 0 3px rgba(242, 107, 29, 0.3);
 
   /* menus open with a small drop (or rise, when they open upwards) */
   --animate-pop: pop 0.12s ease-out;
@@ -207,26 +212,24 @@
 }
 
 /*
- * Light-on-forest: re-maps the colour tokens so everything inside (workspace switcher, folder tree,
- * buttons) follows the studio sidebar without dark styles of its own.
+ * The studio sidebar: light grey. Re-maps the colour tokens so everything inside (workspace
+ * switcher, folder tree, buttons) follows it without styles of its own. Buttons stay black; the
+ * selected section is a white pill with an orange icon (see main_nav.tsx).
  */
-@utility theme-forest {
-  --color-ink: #ffffff;
-  --color-muted: rgba(255, 255, 255, 0.7);
-  --color-faint: rgba(255, 255, 255, 0.46);
-  --color-line: rgba(255, 255, 255, 0.12);
-  --color-line-strong: rgba(255, 255, 255, 0.22);
-  --color-surface: #1a4a40;
-  --color-surface-2: rgba(255, 255, 255, 0.08);
-  --color-field: rgba(255, 255, 255, 0.1);
-  --color-accent: #9ee3c1;
-  --color-accent-hover: #b6ecd1;
-  --color-accent-ink: #10302a;
-  --color-accent-soft: rgba(158, 227, 193, 0.14);
-  --color-accent-soft-2: rgba(158, 227, 193, 0.3);
-  --color-idle-soft: rgba(255, 255, 255, 0.08);
-  color-scheme: dark;
-  background: #133a32;
+@utility theme-sidebar {
+  --color-ink: #0b0b0b;
+  --color-muted: #555555;
+  --color-faint: #8f8f8f;
+  --color-line: rgba(0, 0, 0, 0.08);
+  --color-line-strong: rgba(0, 0, 0, 0.16);
+  --color-surface: #ffffff;
+  --color-surface-2: rgba(0, 0, 0, 0.05);
+  --color-field: #ffffff;
+  --color-idle-soft: rgba(0, 0, 0, 0.05);
+  /* Selected rows (folders, "All publications") and the account avatar: white on the grey. */
+  --color-accent-soft: #ffffff;
+  color-scheme: light;
+  background: #ededed;
   color: var(--color-ink);
 }
 

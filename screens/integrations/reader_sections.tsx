@@ -3,7 +3,7 @@ import { DocSection } from "@/components/doc_section";
 import { PlanNotice } from "@/components/plan_notice";
 import { SCRIPT_EVENTS, SCRIPT_METHODS } from "@/common/viewer_script";
 import { CopyCode } from "@/ui";
-import { CART_SCRIPT_EXAMPLE, embedExample } from "./examples";
+import { CART_SCRIPT_EXAMPLE, embed_example } from "./examples";
 
 /** Embedding the reader in an iframe, and the direct links. */
 export function EmbedSection({ ws, origin, name }: { ws: string; origin: string; name: string }) {
@@ -12,7 +12,7 @@ export function EmbedSection({ ws, origin, name }: { ws: string; origin: string;
       <p>
         Paste this where the flipbook should appear. Replace <code>your-publication</code> with the publication&apos;s address (shown on its page). Add <code>?page=4</code> to open on a page.
       </p>
-      <CopyCode title="HTML" code={embedExample(origin, ws, name)} />
+      <CopyCode title="HTML" code={embed_example(origin, ws, name)} />
       <p>
         Direct link: <code>{`${origin}/v/${ws}/your-publication`}</code>. All live catalogs of this workspace: <code>{`${origin}/v/${ws}`}</code>.
       </p>

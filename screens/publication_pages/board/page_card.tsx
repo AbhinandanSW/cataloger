@@ -56,7 +56,7 @@ export function PageCard(props: PageCardProps) {
       <div className="relative grid h-[166px] w-full flex-none place-items-center">
         {page.images && (
           // eslint-disable-next-line @next/next/no-img-element -- thumbnails from our API
-          <img src={page.images.thumb} alt="" draggable={false} loading="lazy" className="pointer-events-none max-h-full max-w-full bg-white shadow-[0_1px_2px_rgba(15,36,26,0.12),0_4px_12px_rgba(15,36,26,0.1)]" />
+          <img src={page.images.thumb} alt="" draggable={false} loading="lazy" className="pointer-events-none max-h-full max-w-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12),0_4px_12px_rgba(0,0,0,0.1)]" />
         )}
         {hotspots > 0 && (
           <span title={`${hotspots} hotspot${hotspots === 1 ? "" : "s"}`} className="absolute bottom-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-ink">

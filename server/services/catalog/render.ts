@@ -10,14 +10,14 @@ import type { ImageLoader, LoadedImage } from "./images";
  */
 
 type Mupdf = typeof import("mupdf");
-let mupdfPromise: Promise<Mupdf> | null = null;
-const loadMupdf = () => (mupdfPromise ??= import("mupdf"));
+let mupdf_promise: Promise<Mupdf> | null = null;
+const load_mupdf = () => (mupdf_promise ??= import("mupdf"));
 
 const FONT_NAMES: Record<FontName, string> = { regular: "Helvetica", bold: "Helvetica-Bold" };
 
 /** Text widths in the built-in fonts, for wrapping (results cached per character). */
-export async function createMeasure(): Promise<Measure> {
-  const mupdf = await loadMupdf();
+export async function create_measure(): Promise<Measure> {
+  const mupdf = await load_mupdf();
   const fonts = { regular: new mupdf.Font(FONT_NAMES.regular), bold: new mupdf.Font(FONT_NAMES.bold) };
   const widths = { regular: new Map<number, number>(), bold: new Map<number, number>() };
   return (text, font, size) => {
@@ -38,7 +38,7 @@ export async function createMeasure(): Promise<Measure> {
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
 /** Where a picture goes inside its box: fitted whole (contain) or filling it (cover, clipped). */
-export function placeImage(img: { width: number; height: number }, box: { x: number; y: number; w: number; h: number; pad?: number }, fit: "contain" | "cover") {
+export function place_image(img: { width: number; height: number }, box: { x: number; y: number; w: number; h: number; pad?: number }, fit: "contain" | "cover") {
   const pad = fit === "contain" ? (box.pad ?? 0) : 0;
   const bw = box.w - 2 * pad;
   const bh = box.h - 2 * pad;
@@ -49,7 +49,7 @@ export function placeImage(img: { width: number; height: number }, box: { x: num
 }
 
 /** The hotspot JSON a comment carries (see parseHotspotAnnotation). */
-export function hotspotJson(h: PageHotspot): string {
+export function hotspot_json(h: PageHotspot): string {
   const a = h.action;
   if (a.type === "product") return JSON.stringify({ type: "product", sku: a.skus, label: a.label, open: "overlay", ...(a.quickAdd ? { quickAdd: true } : {}) });
   if (a.type === "page") return JSON.stringify({ type: "page", page: a.page, label: a.label, icon: false });
@@ -60,28 +60,28 @@ export function hotspotJson(h: PageHotspot): string {
  * Renders pages to a PDF. `only` renders just those page indexes (for previews); hotspots
  * are added unless `hotspots` is false.
  */
-export async function renderCatalogPdf(
+export async function render_catalog_pdf(
   layout: CatalogLayoutResult,
-  loadImage: ImageLoader,
+  load_image: ImageLoader,
   { only, hotspots = true }: { only?: number[]; hotspots?: boolean } = {},
 ): Promise<Uint8Array> {
-  const mupdf = await loadMupdf();
+  const mupdf = await load_mupdf();
   const pages: LaidPage[] = only ? only.map((i) => layout.pages[i]).filter(Boolean) : layout.pages;
 
   // Load every picture first, a few at a time.
   const images = new Map<string, LoadedImage | null>();
-  const keyOf = (it: Extract<Item, { kind: "image" }>) => (it.src.kind === "url" ? `u:${it.src.url}` : `a:${it.src.assetId}`);
+  const key_of = (it: Extract<Item, { kind: "image" }>) => (it.src.kind === "url" ? `u:${it.src.url}` : `a:${it.src.assetId}`);
   const wanted = new Map<string, Extract<Item, { kind: "image" }>>();
-  for (const p of pages) for (const it of p.items) if (it.kind === "image") wanted.set(keyOf(it), it);
+  for (const p of pages) for (const it of p.items) if (it.kind === "image") wanted.set(key_of(it), it);
   const queue = [...wanted.entries()];
   await Promise.all(
     Array.from({ length: Math.min(6, queue.length) }, async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) images.set(next[0], await loadImage(next[1].src).catch(() => null));
+      for (let next = queue.shift(); next; next = queue.shift()) images.set(next[0], await load_image(next[1].src).catch(() => null));
     }),
   );
 
   const fonts = { regular: new mupdf.Font(FONT_NAMES.regular), bold: new mupdf.Font(FONT_NAMES.bold) };
-  const mupdfImages = new Map<string, InstanceType<Mupdf["Image"]>>();
+  const mupdf_images = new Map<string, InstanceType<Mupdf["Image"]>>();
   const cs = mupdf.ColorSpace.DeviceRGB;
   const identity = mupdf.Matrix.identity;
   const out = new mupdf.Buffer();
@@ -106,15 +106,15 @@ export async function renderCatalogPdf(
           break;
         }
         case "image": {
-          const key = keyOf(it);
+          const key = key_of(it);
           const img = images.get(key);
           if (!img) break; // the light box under it stays as a placeholder
-          let mi = mupdfImages.get(key);
+          let mi = mupdf_images.get(key);
           if (!mi) {
             mi = new mupdf.Image(img.data);
-            mupdfImages.set(key, mi);
+            mupdf_images.set(key, mi);
           }
-          const r = placeImage(img, it, it.fit);
+          const r = place_image(img, it, it.fit);
           const clip = it.fit === "cover";
           if (clip) {
             const path = new mupdf.Path();
@@ -128,7 +128,7 @@ export async function renderCatalogPdf(
         case "text": {
           if (!it.text) break;
           const text = new mupdf.Text();
-          const width = it.align && it.align !== "left" ? widthOf(fonts[it.font], it.text) * it.size : 0;
+          const width = it.align && it.align !== "left" ? width_of(fonts[it.font], it.text) * it.size : 0;
           const x = it.align === "right" ? it.x - width : it.align === "center" ? it.x - width / 2 : it.x;
           text.showString(fonts[it.font], [it.size, 0, 0, -it.size, x, it.y], it.text);
           dev.fillText(text, identity, cs, rgb(it.color), 1);
@@ -140,35 +140,35 @@ export async function renderCatalogPdf(
   }
   writer.close();
   // Copies: mupdf's arrays point into its own memory, which can move or be freed later.
-  const pdfBytes = out.asUint8Array().slice();
-  if (!hotspots || pages.every((p) => p.hotspots.length === 0)) return pdfBytes;
+  const pdf_bytes = out.asUint8Array().slice();
+  if (!hotspots || pages.every((p) => p.hotspots.length === 0)) return pdf_bytes;
 
   // Hotspots as hidden comments with hotspot JSON.
-  const doc = mupdf.Document.openDocument(pdfBytes, "application/pdf").asPDF()!;
+  const doc = mupdf.Document.openDocument(pdf_bytes, "application/pdf").asPDF()!;
   pages.forEach((page, i) => {
     if (!page.hotspots.length) return;
-    const pdfPage = doc.loadPage(i) as InstanceType<Mupdf["PDFPage"]>;
+    const pdf_page = doc.loadPage(i) as InstanceType<Mupdf["PDFPage"]>;
     for (const h of page.hotspots) {
-      const annot = pdfPage.createAnnotation("Square");
+      const annot = pdf_page.createAnnotation("Square");
       annot.setRect([h.x, h.y, h.x + h.w, h.y + h.h]);
-      annot.setContents(hotspotJson(h));
+      annot.setContents(hotspot_json(h));
       annot.setBorderWidth(0);
       annot.setFlags(2); // hidden in other PDF viewers
     }
-    pdfPage.update();
+    pdf_page.update();
   });
   return doc.saveToBuffer("compress").asUint8Array().slice();
 }
 
-function widthOf(font: InstanceType<Mupdf["Font"]>, s: string) {
+function width_of(font: InstanceType<Mupdf["Font"]>, s: string) {
   let w = 0;
   for (const ch of s) w += font.advanceGlyph(font.encodeCharacter(ch.codePointAt(0)!), 0);
   return w;
 }
 
 /** One page of a PDF as PNG, `width` pixels wide (for previews). */
-export async function pdfPagePng(pdf: Uint8Array, index: number, width: number): Promise<Buffer> {
-  const mupdf = await loadMupdf();
+export async function pdf_page_png(pdf: Uint8Array, index: number, width: number): Promise<Buffer> {
+  const mupdf = await load_mupdf();
   const doc = mupdf.Document.openDocument(pdf, "application/pdf");
   const page = doc.loadPage(index);
   const [x0, , x1] = page.getBounds();

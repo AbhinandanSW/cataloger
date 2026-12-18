@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { DetectHotspotsResult, EditorPage, FeedPreview, FeedSummary, JobResponse, PresignResponse, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { buildProductIndex, findProductMentions, mergeDetected } from "@/worker/jobs/hotspots/detect";
-import { drainJobs } from "@/worker/jobs";
+import { build_product_index, find_product_mentions, merge_detected } from "@/worker/jobs/hotspots/detect";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf, type TestPage } from "./fixtures/pdf";
+import { make_test_pdf, type TestPage } from "./fixtures/pdf";
 
 const TSV = [
   "id\ttitle\tprice\tlink\tgtin",
@@ -43,14 +43,14 @@ const PAGES: TestPage[] = [
 ];
 
 describe("hotspot detection (pure)", () => {
-  const index = buildProductIndex([
+  const index = build_product_index([
     { sku: "KT-2041", title: "Pour-over kettle", gtin: null, url: "https://shop.example/kt-2041" },
     { sku: "AB", title: "Too short sku", gtin: null, url: null },
     { sku: "MG-1100", title: "Stoneware mug set of four", gtin: null, url: null },
   ]);
 
   it("matches SKUs case-insensitively, ignores short SKUs and short titles", () => {
-    const hits = findProductMentions("Kettle (kt-2041), AB, Stoneware Mug Set Of Four", index);
+    const hits = find_product_mentions("Kettle (kt-2041), AB, Stoneware Mug Set Of Four", index);
     expect(hits.map((h) => [h.sku, h.why])).toEqual([
       ["KT-2041", "sku"],
       ["MG-1100", "title"],
@@ -58,7 +58,7 @@ describe("hotspot detection (pure)", () => {
   });
 
   it("matches product URLs with or without scheme and www", () => {
-    const hits = findProductMentions("Order at https://www.shop.example/kt-2041/", index);
+    const hits = find_product_mentions("Order at https://www.shop.example/kt-2041/", index);
     expect(hits).toEqual([expect.objectContaining({ sku: "KT-2041", why: "url" })]);
   });
 
@@ -74,10 +74,10 @@ describe("hotspot detection (pure)", () => {
       { id: "auto_url_1_1", zIndex: 0, shape: { kind: "rect", x: 0.15, y: 0.15, w: 0.1, h: 0.05 }, action: { type: "link", url: "https://a.example", newTab: true } }, // inside mine
       { id: "auto_url_1_2", zIndex: 0, shape: { kind: "rect", x: 0.5, y: 0.9, w: 0.3, h: 0.05 }, action: { type: "link", url: "https://b.example", newTab: true } },
     ];
-    const { overlays, added } = mergeDetected({ schemaVersion: 1, items: [mine] }, detected);
+    const { overlays, added } = merge_detected({ schemaVersion: 1, items: [mine] }, detected);
     expect(added).toBe(1);
     expect(overlays.items.map((h) => h.id)).toEqual(["mine", "auto_url_1_2"]);
-    expect(mergeDetected(overlays, detected).added).toBe(0); // running again adds nothing
+    expect(merge_detected(overlays, detected).added).toBe(0); // running again adds nothing
   });
 });
 
@@ -86,9 +86,9 @@ async function setup() {
   await c.signup("Editor");
   const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Auto" })).body.workspace.slug;
 
-  const feedBytes = new Uint8Array(Buffer.from(TSV));
-  const fpre = await c.post<PresignResponse>("/uploads/presign", { fileName: "feed.tsv", contentType: "text/feed", size: feedBytes.byteLength });
-  await c.request("PUT", `/uploads/${fpre.body.uploadKey}`, feedBytes);
+  const feed_bytes = new Uint8Array(Buffer.from(TSV));
+  const fpre = await c.post<PresignResponse>("/uploads/presign", { fileName: "feed.tsv", contentType: "text/feed", size: feed_bytes.byteLength });
+  await c.request("PUT", `/uploads/${fpre.body.uploadKey}`, feed_bytes);
   const preview = await c.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: fpre.body.uploadKey });
   const feed = await c.post<FeedSummary>(`/workspaces/${ws}/feeds`, {
     name: "Main",
@@ -98,7 +98,7 @@ async function setup() {
   });
   expect(feed.status).toBe(201);
 
-  const bytes = makeTestPdf(PAGES);
+  const bytes = make_test_pdf(PAGES);
   const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "c.pdf", contentType: "application/pdf", size: bytes.byteLength });
   await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
   return { c, ws, uploadKey: pre.body.uploadKey };
@@ -110,13 +110,13 @@ const kinds = (page: EditorPage) =>
 describe("auto-hotspotting", () => {
   it("adds URL, email and product hotspots on upload", async () => {
     const { c, ws, uploadKey } = await setup();
-    await drainJobs(); // feed sync
+    await drain_jobs(); // feed sync
     const pub = await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, {
       name: "Auto on upload",
       uploadKey,
       autoHotspots: { links: true, urls: true, products: true },
     });
-    await drainJobs();
+    await drain_jobs();
 
     const pages = (await c.get<EditorPage[]>(`/publications/${pub.body.id}/pages`)).body;
     expect(kinds(pages[0]).sort()).toEqual(["link:https://www.northwind.example/coffee", "link:mailto:hello@northwind.example", "product:KT-2041"]);
@@ -131,7 +131,7 @@ describe("auto-hotspotting", () => {
   it("runs on demand, keeps existing hotspots and reports what it added", async () => {
     const { c, ws, uploadKey } = await setup();
     const pub = await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Later", uploadKey });
-    await drainJobs(); // feed sync + conversion without auto-detect
+    await drain_jobs(); // feed sync + conversion without auto-detect
 
     const id = pub.body.id;
     let pages = (await c.get<EditorPage[]>(`/publications/${id}/pages`)).body;
@@ -145,7 +145,7 @@ describe("auto-hotspotting", () => {
     const started = await c.post<JobResponse>(`/publications/${id}/hotspots/detect`, { urls: true, products: true });
     expect(started.status).toBe(202);
     expect(started.body.status).toBe("queued");
-    await drainJobs();
+    await drain_jobs();
 
     const done = await c.get<JobResponse<DetectHotspotsResult>>(`/publications/${id}/jobs/${started.body.id}`);
     expect(done.body.status).toBe("done");
@@ -157,7 +157,7 @@ describe("auto-hotspotting", () => {
 
     // Running it again finds nothing new.
     const again = await c.post<JobResponse>(`/publications/${id}/hotspots/detect`, {});
-    await drainJobs();
+    await drain_jobs();
     expect((await c.get<JobResponse<DetectHotspotsResult>>(`/publications/${id}/jobs/${again.body.id}`)).body.result).toMatchObject({ pagesChanged: 0 });
 
     // Jobs are only visible to members of the workspace.

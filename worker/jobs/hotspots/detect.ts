@@ -2,7 +2,7 @@ import type { DetectOptions } from "@/types/api";
 import type { PageSplit } from "@/types/enums";
 import type { Hotspot, PageOverlays, RectShape } from "@/types/overlay";
 // Relative with .ts: this file also runs in worker threads, which have no "@/" paths (see pdfPage.ts).
-import { hotspotSchema } from "../../../types/overlay.ts";
+import { hotspot_schema } from "../../../types/overlay.ts";
 
 /**
  * Automatic hotspots ("auto-hotspotting").
@@ -46,7 +46,7 @@ export type PageInput = {
 // ---- hotspot annotations ------------------------------------------------------------
 
 type AnnotationHotspot = Omit<Hotspot, "id" | "shape">;
-const actionSchema = hotspotSchema.shape.action;
+const action_schema = hotspot_schema.shape.action;
 
 /**
  * Reads a comment's text as a hotspot, or null when it is not hotspot JSON.
@@ -60,7 +60,7 @@ const actionSchema = hotspotSchema.shape.action;
  * hotspot actions as stored in the editor (e.g. {"type":"image","assetId":"…"}).
  * Curly quotes from word processors are fixed; text around the JSON is ignored.
  */
-export function parseHotspotAnnotation(contents: string): AnnotationHotspot | null {
+export function parse_hotspot_annotation(contents: string): AnnotationHotspot | null {
   const text = contents.replace(/[“”„″]/g, '"').replace(/[‘’]/g, "'");
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
@@ -119,7 +119,7 @@ export function parseHotspotAnnotation(contents: string): AnnotationHotspot | nu
       action = d; // our own action JSON
   }
 
-  const parsed = actionSchema.safeParse(action);
+  const parsed = action_schema.safeParse(action);
   if (!parsed.success) return null;
   const label = str(d.label) ?? str(d.title);
   return {
@@ -137,12 +137,12 @@ const area = (r: Rect) => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]);
 const intersection = (a: Rect, b: Rect) => area([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
 
 /** Maps a rect (PDF points) into normalized coords of an output page (a whole page or one half of a spread). */
-export function toPageShape(rect: Rect, page: Rect, split: PageSplit): RectShape | null {
+export function to_page_shape(rect: Rect, page: Rect, split: PageSplit): RectShape | null {
   const [px0, py0, px1, py1] = page;
-  const fullW = px1 - px0;
+  const full_w = px1 - px0;
   const h = py1 - py0;
-  const offset = split === "right" ? fullW / 2 : 0;
-  const w = split === "full" ? fullW : fullW / 2;
+  const offset = split === "right" ? full_w / 2 : 0;
+  const w = split === "full" ? full_w : full_w / 2;
   const x0 = Math.max(0, (rect[0] - px0 - offset) / w);
   const x1 = Math.min(1, (rect[2] - px0 - offset) / w);
   const y0 = Math.max(0, (rect[1] - py0) / h);
@@ -153,11 +153,11 @@ export function toPageShape(rect: Rect, page: Rect, split: PageSplit): RectShape
 }
 
 /** Grows a small text rect to a comfortable click target (≥ minW × minH points), centred on the text. */
-function padRect(r: Rect, page: Rect, minW: number, minH: number): Rect {
+function pad_rect(r: Rect, page: Rect, min_w: number, min_h: number): Rect {
   const cx = (r[0] + r[2]) / 2;
   const cy = (r[1] + r[3]) / 2;
-  const w = Math.max(r[2] - r[0] + 8, minW);
-  const h = Math.max(r[3] - r[1] + 6, minH);
+  const w = Math.max(r[2] - r[0] + 8, min_w);
+  const h = Math.max(r[3] - r[1] + 6, min_h);
   return [Math.max(page[0], cx - w / 2), Math.max(page[1], cy - h / 2), Math.min(page[2], cx + w / 2), Math.min(page[3], cy + h / 2)];
 }
 
@@ -165,16 +165,16 @@ function padRect(r: Rect, page: Rect, minW: number, minH: number): Rect {
  * The product photo that belongs to a caption: an image block that overlaps the text
  * horizontally and sits just above/below it (or contains it). Returns the closest one.
  */
-function nearestImage(text: Rect, images: Rect[], page: Rect): Rect | null {
-  const pageH = page[3] - page[1];
+function nearest_image(text: Rect, images: Rect[], page: Rect): Rect | null {
+  const page_h = page[3] - page[1];
   let best: { r: Rect; d: number } | null = null;
   for (const img of images) {
     if (area(img) > area(page) * 0.6) continue; // full-page background, not a product photo
-    const overlapX = Math.min(text[2], img[2]) - Math.max(text[0], img[0]);
-    const minW = Math.min(text[2] - text[0], img[2] - img[0]);
-    if (overlapX < minW * 0.3) continue;
+    const overlap_x = Math.min(text[2], img[2]) - Math.max(text[0], img[0]);
+    const min_w = Math.min(text[2] - text[0], img[2] - img[0]);
+    if (overlap_x < min_w * 0.3) continue;
     const gap = text[1] >= img[3] ? text[1] - img[3] : img[1] >= text[3] ? img[1] - text[3] : 0;
-    if (gap > pageH * 0.08) continue;
+    if (gap > page_h * 0.08) continue;
     if (!best || gap < best.d) best = { r: img, d: gap };
   }
   return best?.r ?? null;
@@ -186,7 +186,7 @@ const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'()]+[^\s<>"'().,;:!?]/gi;
 const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 
 /** "https://www.Shop.com/a/?x" -> "shop.com/a/?x" (for comparing printed and feed URLs). */
-export const normalizeUrl = (u: string) =>
+export const normalize_url = (u: string) =>
   u
     .trim()
     .toLowerCase()
@@ -195,7 +195,7 @@ export const normalizeUrl = (u: string) =>
     .replace(/[#].*$/, "")
     .replace(/\/+$/, "");
 
-const normToken = (t: string) => t.toUpperCase().replace(/^[^\w]+|[^\w]+$/g, "");
+const norm_token = (t: string) => t.toUpperCase().replace(/^[^\w]+|[^\w]+$/g, "");
 
 export type IndexedProduct = { sku: string; title: string; gtin: string | null; url: string | null };
 
@@ -211,16 +211,16 @@ export type ProductIndex = {
 const MIN_SKU_LENGTH = 4; // shorter codes ("12", "A1") match too much ordinary text
 const MAX_TITLE_PRODUCTS = 5000; // title matching scans every title per page
 
-export function buildProductIndex(products: IndexedProduct[]): ProductIndex {
-  const bySku = new Map<string, string>();
-  const byGtin = new Map<string, string>();
-  const byUrl = new Map<string, string>();
+export function build_product_index(products: IndexedProduct[]): ProductIndex {
+  const by_sku = new Map<string, string>();
+  const by_gtin = new Map<string, string>();
+  const by_url = new Map<string, string>();
   const titles: { needle: string; sku: string }[] = [];
   for (const p of products) {
-    const k = normToken(p.sku);
-    if (k.length >= MIN_SKU_LENGTH) bySku.set(k, p.sku);
-    if (p.gtin && /^\d{8,14}$/.test(p.gtin)) byGtin.set(p.gtin, p.sku);
-    if (p.url) byUrl.set(normalizeUrl(p.url), p.sku);
+    const k = norm_token(p.sku);
+    if (k.length >= MIN_SKU_LENGTH) by_sku.set(k, p.sku);
+    if (p.gtin && /^\d{8,14}$/.test(p.gtin)) by_gtin.set(p.gtin, p.sku);
+    if (p.url) by_url.set(normalize_url(p.url), p.sku);
   }
   if (products.length <= MAX_TITLE_PRODUCTS) {
     for (const p of products) {
@@ -229,16 +229,16 @@ export function buildProductIndex(products: IndexedProduct[]): ProductIndex {
       if (t.length >= 12 && t.split(/\s+/).length >= 3) titles.push({ needle: t, sku: p.sku });
     }
   }
-  return { bySku, byGtin, byUrl, titles, size: products.length };
+  return { bySku: by_sku, byGtin: by_gtin, byUrl: by_url, titles, size: products.length };
 }
 
 type ProductHit = { sku: string; needle: string; why: "sku" | "gtin" | "url" | "title" };
 
 /** Which products are mentioned on the page, and the exact text to locate each one. */
-export function findProductMentions(text: string, index: ProductIndex): ProductHit[] {
+export function find_product_mentions(text: string, index: ProductIndex): ProductHit[] {
   const hits = new Map<string, ProductHit>();
   for (const raw of text.split(/[\s,;:()[\]"'|]+/)) {
-    const tok = normToken(raw);
+    const tok = norm_token(raw);
     if (!tok) continue;
     const sku = index.bySku.get(tok);
     if (sku && !hits.has(sku)) hits.set(sku, { sku, needle: raw.replace(/^[^\w]+|[^\w]+$/g, ""), why: "sku" });
@@ -248,7 +248,7 @@ export function findProductMentions(text: string, index: ProductIndex): ProductH
     }
   }
   for (const m of text.match(URL_RE) ?? []) {
-    const sku = index.byUrl.get(normalizeUrl(m));
+    const sku = index.byUrl.get(normalize_url(m));
     if (sku && !hits.has(sku)) hits.set(sku, { sku, needle: m, why: "url" });
   }
   if (index.titles.length) {
@@ -263,21 +263,21 @@ export function findProductMentions(text: string, index: ProductIndex): ProductH
 // ---- detection -----------------------------------------------------------------
 
 /** All automatic hotspots for one output page (ids start with "auto_"). */
-export function detectPage(input: PageInput, opts: DetectOptions, products?: ProductIndex): Hotspot[] {
+export function detect_page(input: PageInput, opts: DetectOptions, products?: ProductIndex): Hotspot[] {
   const { pageNumber, bounds, split } = input;
   const out: { rect: Rect; hotspot: Omit<Hotspot, "shape"> }[] = [];
-  const pageW = bounds[2] - bounds[0];
-  const pageH = bounds[3] - bounds[1];
+  const page_w = bounds[2] - bounds[0];
+  const page_h = bounds[3] - bounds[1];
   let n = 0;
   const id = (kind: string) => `auto_${kind}_${pageNumber}_${n++}`;
 
   // 0. Hotspot annotations: placed exactly where the designer drew them.
-  const annotatedSkus = new Set<string>();
+  const annotated_skus = new Set<string>();
   if (opts.annotations !== false) {
     for (const a of input.annotations ?? []) {
-      const h = parseHotspotAnnotation(a.contents);
+      const h = parse_hotspot_annotation(a.contents);
       if (!h) continue;
-      if (h.action.type === "product") h.action.skus.forEach((s) => annotatedSkus.add(s));
+      if (h.action.type === "product") h.action.skus.forEach((s) => annotated_skus.add(s));
       out.push({ rect: a.rect, hotspot: { ...h, id: id("annot") } });
     }
   }
@@ -298,7 +298,7 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
       }
     }
   }
-  const annotationRects = out.map((o) => o.rect);
+  const annotation_rects = out.map((o) => o.rect);
 
   // 2. Web addresses and emails printed as text (skipped where a PDF link already covers them).
   if (opts.urls) {
@@ -311,10 +311,10 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
       if (seen.has(m)) continue;
       seen.add(m);
       // A printed product URL becomes a product hotspot instead (step 3).
-      if (opts.products && products?.byUrl.has(normalizeUrl(m))) continue;
+      if (opts.products && products?.byUrl.has(normalize_url(m))) continue;
       for (const hit of input.search(m).slice(0, 3)) {
-        const r = padRect(hit, bounds, 0, pageH * 0.025);
-        if (annotationRects.some((a) => intersection(a, r) > area(r) * 0.3)) continue;
+        const r = pad_rect(hit, bounds, 0, page_h * 0.025);
+        if (annotation_rects.some((a) => intersection(a, r) > area(r) * 0.3)) continue;
         out.push({ rect: r, hotspot: { id: id("url"), zIndex: 0, label: m.slice(0, 200), action: { type: "link", url, newTab: true } } });
       }
     }
@@ -323,11 +323,11 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
   // 3. Products from the feed: SKU / GTIN / product URL / title -> product hotspot on the photo.
   if (opts.products && products && products.size > 0) {
     const groups: { rect: Rect; skus: string[]; label: string }[] = [];
-    for (const hit of findProductMentions(input.text, products)) {
-      const textRect = input.search(hit.needle)[0];
-      if (!textRect) continue;
-      const photo = nearestImage(textRect, input.imageBoxes, bounds);
-      const rect = photo ? union(photo, textRect) : padRect(textRect, bounds, pageW * 0.12, pageH * 0.06);
+    for (const hit of find_product_mentions(input.text, products)) {
+      const text_rect = input.search(hit.needle)[0];
+      if (!text_rect) continue;
+      const photo = nearest_image(text_rect, input.imageBoxes, bounds);
+      const rect = photo ? union(photo, text_rect) : pad_rect(text_rect, bounds, page_w * 0.12, page_h * 0.06);
       // Two products on the same photo (a set) share one hotspot.
       const same = groups.find((g) => intersection(g.rect, rect) > Math.min(area(g.rect), area(rect)) * 0.7);
       if (same) {
@@ -338,7 +338,7 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
       }
     }
     for (const g of groups) {
-      if (g.skus.every((s) => annotatedSkus.has(s))) continue; // the designer already placed these
+      if (g.skus.every((s) => annotated_skus.has(s))) continue; // the designer already placed these
       out.push({
         rect: g.rect,
         hotspot: {
@@ -352,7 +352,7 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
   }
 
   return out.flatMap(({ rect, hotspot }) => {
-    const shape = toPageShape(rect, bounds, split);
+    const shape = to_page_shape(rect, bounds, split);
     return shape ? [{ ...hotspot, shape } as Hotspot] : [];
   });
 }
@@ -362,21 +362,21 @@ export function detectPage(input: PageInput, opts: DetectOptions, products?: Pro
  * what is there: same link / product, or an area mostly covered by an existing hotspot.
  * Existing (hand-made) hotspots are never changed.
  */
-export function mergeDetected(existing: PageOverlays, detected: Hotspot[]): { overlays: PageOverlays; added: number } {
+export function merge_detected(existing: PageOverlays, detected: Hotspot[]): { overlays: PageOverlays; added: number } {
   const items = [...existing.items];
-  const shapeRect = (h: Hotspot): Rect => [h.shape.x, h.shape.y, h.shape.x + h.shape.w, h.shape.y + h.shape.h];
+  const shape_rect = (h: Hotspot): Rect => [h.shape.x, h.shape.y, h.shape.x + h.shape.w, h.shape.y + h.shape.h];
   const ids = new Set(items.map((h) => h.id));
   let added = 0;
 
   for (const d of detected) {
-    const r = shapeRect(d);
+    const r = shape_rect(d);
     const duplicate = items.some((h) => {
-      const sameTarget =
+      const same_target =
         (h.action.type === "link" && d.action.type === "link" && h.action.url === d.action.url) ||
         (h.action.type === "page" && d.action.type === "page" && h.action.page === d.action.page) ||
         (h.action.type === "product" && d.action.type === "product" && d.action.skus.every((s) => h.action.type === "product" && h.action.skus.includes(s)));
-      const covered = intersection(shapeRect(h), r) > area(r) * 0.5;
-      return (sameTarget && intersection(shapeRect(h), r) > 0) || covered || (sameTarget && h.action.type === "product");
+      const covered = intersection(shape_rect(h), r) > area(r) * 0.5;
+      return (same_target && intersection(shape_rect(h), r) > 0) || covered || (same_target && h.action.type === "product");
     });
     if (duplicate) continue;
     let hid = d.id;

@@ -1,12 +1,12 @@
 import { type PlanResponse } from "@/types/plans";
-import { requireWorkspaceRole } from "@/server/auth/session";
+import { require_workspace_role } from "@/server/auth/session";
 import { json } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { isPlatformAdmin, planOf, usageAll } from "@/server/services/plan";
+import { is_platform_admin, plan_of, usage_all } from "@/server/services/plan";
 
 /** GET /workspaces/:ws/plan — The workspace's plan, its limits and current usage (any member). */
 export async function get_plan({ user, params }: AuthedContext): Promise<Response> {
-  const { workspace } = await requireWorkspaceRole(user.id, params.ws, "viewer");
-  const body: PlanResponse = { plan: planOf(workspace), usage: await usageAll(workspace.id), canChangePlan: isPlatformAdmin(user.email) };
+  const { workspace } = await require_workspace_role(user.id, params.ws, "viewer");
+  const body: PlanResponse = { plan: plan_of(workspace), usage: await usage_all(workspace.id), canChangePlan: is_platform_admin(user.email) };
   return json(body);
 }

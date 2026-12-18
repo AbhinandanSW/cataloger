@@ -25,7 +25,7 @@ const FLUSH_EVERY_MS = 5000;
 const BATCH_SIZE = 50;
 
 /** One id per browser tab, so a reader's events group into a visit. */
-function sessionId() {
+function session_id() {
   try {
     const existing = sessionStorage.getItem("fb_sid");
     if (existing) return existing;
@@ -64,7 +64,7 @@ function useGoogleAnalytics(measurement_id: string | undefined, enabled: boolean
 /** Returns `track(event)`. Does nothing in draft previews (`enabled` false). */
 export function useReaderAnalytics(publication_id: string, enabled: boolean, ga?: { measurementId?: string; publicationName: string }) {
   const queue = useRef<ReaderEvent[]>([]);
-  const session = useMemo(() => sessionId(), []);
+  const session = useMemo(() => session_id(), []);
 
   const flush = useCallback(() => {
     if (!enabled || queue.current.length === 0) return;

@@ -1,4 +1,4 @@
-import { putFile } from "./storage";
+import { put_file } from "./storage";
 
 /**
  * Outgoing email, sent by the first one configured:
@@ -7,17 +7,17 @@ import { putFile } from "./storage";
  *  - RESEND_API_KEY: Resend's API. Needs a verified domain to send to anyone but yourself.
  *  - Neither (development): nothing is sent; each message is printed in the server console
  *    and saved to outbox/ in storage so you can open the links.
- * MAIL_FROM is the sender, e.g. "Catorella <you@gmail.com>". SERVER ONLY.
+ * MAIL_FROM is the sender, e.g. "WizCatalog <you@gmail.com>". SERVER ONLY.
  */
 export type Mail = { to: string; subject: string; text: string };
 
-export async function sendMail(mail: Mail): Promise<void> {
-  if (process.env.SMTP_HOST) return sendWithSmtp(mail);
-  if (process.env.RESEND_API_KEY) return sendWithResend(process.env.RESEND_API_KEY, mail);
+export async function send_mail(mail: Mail): Promise<void> {
+  if (process.env.SMTP_HOST) return send_with_smtp(mail);
+  if (process.env.RESEND_API_KEY) return send_with_resend(process.env.RESEND_API_KEY, mail);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const file = `To: ${mail.to}\nSubject: ${mail.subject}\nDate: ${new Date().toUTCString()}\n\n${mail.text}`;
-  await putFile(`outbox/${stamp}-${crypto.randomUUID().slice(0, 8)}.txt`, Buffer.from(file));
+  await put_file(`outbox/${stamp}-${crypto.randomUUID().slice(0, 8)}.txt`, Buffer.from(file));
   if (process.env.NODE_ENV !== "test") console.log(`[mail] to ${mail.to}: ${mail.subject}\n${mail.text}`);
 }
 
@@ -28,13 +28,13 @@ function sender() {
 }
 
 type Transport = { sendMail: (m: { from: string; to: string; subject: string; text: string }) => Promise<unknown> };
-const globalForMail = globalThis as unknown as { __smtp?: Transport };
+const global_for_mail = globalThis as unknown as { __smtp?: Transport };
 
-async function sendWithSmtp(mail: Mail) {
-  if (!globalForMail.__smtp) {
+async function send_with_smtp(mail: Mail) {
+  if (!global_for_mail.__smtp) {
     const { createTransport } = await import("nodemailer");
     const port = Number(process.env.SMTP_PORT ?? 465);
-    globalForMail.__smtp = createTransport({
+    global_for_mail.__smtp = createTransport({
       host: process.env.SMTP_HOST,
       port,
       secure: port === 465, // 587 upgrades with STARTTLS
@@ -42,10 +42,10 @@ async function sendWithSmtp(mail: Mail) {
       connectionTimeout: 10_000,
     });
   }
-  await globalForMail.__smtp.sendMail({ from: sender(), to: mail.to, subject: mail.subject, text: mail.text });
+  await global_for_mail.__smtp.sendMail({ from: sender(), to: mail.to, subject: mail.subject, text: mail.text });
 }
 
-async function sendWithResend(key: string, mail: Mail) {
+async function send_with_resend(key: string, mail: Mail) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },

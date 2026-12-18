@@ -2,6 +2,7 @@ import {
   pgTable,
   text,
   integer,
+  smallint,
   bigint,
   boolean,
   doublePrecision,
@@ -23,11 +24,13 @@ import type {
   SyncRunStatus,
   JobType,
   JobStatus,
+  PdfRunStatus,
   OrderStatus,
   AnalyticsEventType,
 } from "@/types/enums";
 import type { PageOverlays, TocEntry } from "@/types/overlay";
 import type { CatalogRecipe } from "@/types/catalog";
+import type { DetectOptions } from "@/types/api";
 import type { PlanId, PlanOverrides } from "@/types/plans";
 import type {
   WorkspaceSettings,
@@ -47,9 +50,9 @@ const id = () =>
 /** Moments in time: timestamptz, read and written as JS Dates. */
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
-const createdAt = () => ts("created_at").notNull().defaultNow();
+const created_at = () => ts("created_at").notNull().defaultNow();
 
-const updatedAt = () =>
+const updated_at = () =>
   ts("updated_at")
     .notNull()
     .defaultNow()
@@ -70,8 +73,8 @@ export const users = pgTable("users", {
   totpEnabledAt: ts("totp_enabled_at"),
   totpLastStep: integer("totp_last_step"),
   recoveryCodes: json<string[]>("recovery_codes"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
+  createdAt: created_at(),
+  updatedAt: updated_at(),
 });
 
 export const sessions = pgTable(
@@ -83,13 +86,13 @@ export const sessions = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: ts("expires_at").notNull(),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
 /** One-time links for "forgot password" (only the token's hash is stored). */
-export const passwordResets = pgTable(
+export const password_resets = pgTable(
   "password_resets",
   {
     id: id(),
@@ -99,13 +102,13 @@ export const passwordResets = pgTable(
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: ts("expires_at").notNull(),
     usedAt: ts("used_at"),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("password_resets_user_idx").on(t.userId)],
 );
 
 /** Password checked, waiting for the two-step code. The token goes to the browser once. */
-export const loginChallenges = pgTable(
+export const login_challenges = pgTable(
   "login_challenges",
   {
     id: id(),
@@ -115,7 +118,7 @@ export const loginChallenges = pgTable(
     tokenHash: text("token_hash").notNull().unique(),
     attempts: integer("attempts").notNull().default(0),
     expiresAt: ts("expires_at").notNull(),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("login_challenges_user_idx").on(t.userId)],
 );
@@ -134,8 +137,8 @@ export const workspaces = pgTable("workspaces", {
   /** Plan id (types/plans.ts) and per-workspace overrides set by a platform admin. */
   plan: text("plan").$type<PlanId>().notNull().default("free"),
   planOverrides: json<PlanOverrides>("plan_overrides").notNull().default({}),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
+  createdAt: created_at(),
+  updatedAt: updated_at(),
 });
 
 /**
@@ -143,7 +146,7 @@ export const workspaces = pgTable("workspaces", {
  * first characters) lets people recognise a key. Access is "read" (viewer) or "write" (editor),
  * always limited to the key's own workspace.
  */
-export const apiKeys = pgTable(
+export const api_keys = pgTable(
   "api_keys",
   {
     id: id(),
@@ -157,12 +160,12 @@ export const apiKeys = pgTable(
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     lastUsedAt: ts("last_used_at"),
     revokedAt: ts("revoked_at"),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("api_keys_workspace_idx").on(t.workspaceId)],
 );
 
-export const workspaceMembers = pgTable(
+export const workspace_members = pgTable(
   "workspace_members",
   {
     workspaceId: text("workspace_id")
@@ -172,7 +175,7 @@ export const workspaceMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: text("role").$type<WorkspaceRole>().notNull(),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
 );
@@ -190,8 +193,8 @@ export const folders = pgTable(
     name: text("name").notNull(),
     position: integer("position").notNull().default(0),
     settings: json<FolderSettings>("settings").notNull().default({}),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
+    createdAt: created_at(),
+    updatedAt: updated_at(),
   },
   (t) => [index("folders_workspace_idx").on(t.workspaceId, t.parentId)],
 );
@@ -224,6 +227,8 @@ export const publications = pgTable(
     pageCount: integer("page_count").notNull().default(0),
     currentSourceId: text("current_source_id"),
     publishedSnapshotId: text("published_snapshot_id"),
+    /** The PDF conversion that is current; chunks of older runs stop (a newer upload supersedes them). */
+    currentPdfRunId: text("current_pdf_run_id"),
     /** Bumped on every hotspot save; compared with publishedDraftVersion to show "unpublished changes". */
     draftVersion: integer("draft_version").notNull().default(0),
     publishedDraftVersion: integer("published_draft_version"),
@@ -237,8 +242,8 @@ export const publications = pgTable(
     unpublishAt: ts("unpublish_at"),
     publishedAt: ts("published_at"),
     archivedAt: ts("archived_at"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
+    createdAt: created_at(),
+    updatedAt: updated_at(),
   },
   (t) => [
     uniqueIndex("publications_workspace_slug_uq").on(t.workspaceId, t.slug),
@@ -247,7 +252,7 @@ export const publications = pgTable(
 );
 
 /** Every uploaded PDF version. "Replace PDF" adds a row; pages keep their hotspots. */
-export const publicationSources = pgTable("publication_sources", {
+export const publication_sources = pgTable("publication_sources", {
   id: id(),
   publicationId: text("publication_id")
     .notNull()
@@ -259,10 +264,10 @@ export const publicationSources = pgTable("publication_sources", {
   uploadedBy: text("uploaded_by")
     .notNull()
     .references(() => users.id),
-  createdAt: createdAt(),
+  createdAt: created_at(),
 });
 
-export const publicationPages = pgTable(
+export const publication_pages = pgTable(
   "publication_pages",
   {
     id: id(),
@@ -270,7 +275,7 @@ export const publicationPages = pgTable(
       .notNull()
       .references(() => publications.id, { onDelete: "cascade" }),
     pageNumber: integer("page_number").notNull(),
-    sourceId: text("source_id").references(() => publicationSources.id),
+    sourceId: text("source_id").references(() => publication_sources.id),
     sourcePage: integer("source_page").notNull(), // 0-based page index in the PDF
     split: text("split").$type<PageSplit>().notNull().default("full"),
     width: integer("width").notNull(),
@@ -282,13 +287,13 @@ export const publicationPages = pgTable(
       .default({ schemaVersion: 1, items: [] }),
     overlaysVersion: integer("overlays_version").notNull().default(0),
     updatedBy: text("updated_by").references(() => users.id),
-    updatedAt: updatedAt(),
+    updatedAt: updated_at(),
   },
   (t) => [uniqueIndex("pages_publication_number_uq").on(t.publicationId, t.pageNumber)],
 );
 
 /** Frozen copy of all pages + hotspots; this is what the viewer reads. */
-export const publicationSnapshots = pgTable(
+export const publication_snapshots = pgTable(
   "publication_snapshots",
   {
     id: id(),
@@ -300,7 +305,7 @@ export const publicationSnapshots = pgTable(
     publishedBy: text("published_by")
       .notNull()
       .references(() => users.id),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [uniqueIndex("snapshots_publication_version_uq").on(t.publicationId, t.version)],
 );
@@ -325,14 +330,14 @@ export const assets = pgTable(
     createdBy: text("created_by")
       .notNull()
       .references(() => users.id),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("assets_workspace_idx").on(t.workspaceId)],
 );
 
 // ---- products & feeds ------------------------------------------------------
 
-export const productFeeds = pgTable("product_feeds", {
+export const product_feeds = pgTable("product_feeds", {
   id: id(),
   workspaceId: text("workspace_id")
     .notNull()
@@ -347,8 +352,8 @@ export const productFeeds = pgTable("product_feeds", {
   syncIntervalMinutes: integer("sync_interval_minutes").notNull().default(60),
   lastSyncedAt: ts("last_synced_at"),
   lastError: text("last_error"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
+  createdAt: created_at(),
+  updatedAt: updated_at(),
 });
 
 export const products = pgTable(
@@ -360,7 +365,7 @@ export const products = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     feedId: text("feed_id")
       .notNull()
-      .references(() => productFeeds.id, { onDelete: "cascade" }),
+      .references(() => product_feeds.id, { onDelete: "cascade" }),
     sku: text("sku").notNull(),
     title: text("title").notNull(),
     description: text("description"),
@@ -375,8 +380,8 @@ export const products = pgTable(
     active: boolean("active").notNull().default(true),
     extra: json<Record<string, string>>("extra").notNull().default({}),
     lastSeenAt: ts("last_seen_at"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
+    createdAt: created_at(),
+    updatedAt: updated_at(),
   },
   (t) => [
     uniqueIndex("products_feed_sku_uq").on(t.feedId, t.sku),
@@ -384,26 +389,26 @@ export const products = pgTable(
   ],
 );
 
-export const feedSyncRuns = pgTable(
+export const feed_sync_runs = pgTable(
   "feed_sync_runs",
   {
     id: id(),
     feedId: text("feed_id")
       .notNull()
-      .references(() => productFeeds.id, { onDelete: "cascade" }),
+      .references(() => product_feeds.id, { onDelete: "cascade" }),
     status: text("status").$type<SyncRunStatus>().notNull().default("running"),
     added: integer("added").notNull().default(0),
     updated: integer("updated").notNull().default(0),
     deactivated: integer("deactivated").notNull().default(0),
     errors: json<{ row?: number; message: string }[]>("errors").notNull().default([]),
-    startedAt: createdAt(),
+    startedAt: created_at(),
     finishedAt: ts("finished_at"),
   },
   (t) => [index("sync_runs_feed_idx").on(t.feedId, t.startedAt)],
 );
 
 /** Reverse index: which pages/hotspots reference a SKU. Rebuilt on overlay save. */
-export const publicationProductRefs = pgTable(
+export const publication_product_refs = pgTable(
   "publication_product_refs",
   {
     publicationId: text("publication_id")
@@ -421,7 +426,7 @@ export const publicationProductRefs = pgTable(
 
 // ---- analytics -------------------------------------------------------------
 
-export const analyticsEvents = pgTable(
+export const analytics_events = pgTable(
   "analytics_events",
   {
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
@@ -436,7 +441,7 @@ export const analyticsEvents = pgTable(
     device: text("device"),
     country: text("country"),
     referrer: text("referrer"),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("events_publication_time_idx").on(t.publicationId, t.createdAt)],
 );
@@ -447,7 +452,7 @@ export const analyticsEvents = pgTable(
  * A one-time code emailed to a reader at checkout. After the right code the reader gets a
  * checkout token (only its hash is stored) that lets them place orders for a while.
  */
-export const checkoutCodes = pgTable(
+export const checkout_codes = pgTable(
   "checkout_codes",
   {
     id: id(),
@@ -461,7 +466,7 @@ export const checkoutCodes = pgTable(
     verifiedAt: ts("verified_at"),
     tokenHash: text("token_hash").unique(),
     tokenExpiresAt: ts("token_expires_at"),
-    createdAt: createdAt(),
+    createdAt: created_at(),
   },
   (t) => [index("checkout_codes_email_idx").on(t.email, t.createdAt)],
 );
@@ -499,8 +504,8 @@ export const orders = pgTable(
     /** Set by an integration that copied the order to another system (shop, ERP, CRM). */
     externalId: text("external_id"),
     syncedAt: ts("synced_at"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
+    createdAt: created_at(),
+    updatedAt: updated_at(),
   },
   (t) => [index("orders_workspace_time_idx").on(t.workspaceId, t.createdAt)],
 );
@@ -523,8 +528,58 @@ export const jobs = pgTable(
       .notNull()
       .defaultNow(),
     lockedAt: ts("locked_at"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
+    /** For fair sharing: a workspace runs at most JOB_MAX_PER_WORKSPACE jobs at once. */
+    workspaceId: text("workspace_id"),
+    /** 0 interactive, 1 normal, 2 bulk (JOB_PRIORITY); lower runs first. */
+    priority: smallint("priority").notNull().default(1),
+    createdAt: created_at(),
+    updatedAt: updated_at(),
   },
-  (t) => [index("jobs_pick_idx").on(t.status, t.runAt)],
+  (t) => [index("jobs_claim_idx").on(t.status, t.priority, t.runAt), index("jobs_workspace_status_idx").on(t.workspaceId, t.status)],
+);
+
+// ---- PDF conversion runs (one per upload, converted in chunks) ---------------
+
+/** One output page planned by pdf.process: a PDF page, or half of a spread. */
+export type PlannedPage = { sourcePage: number; split: PageSplit; width: number; height: number };
+
+export const pdf_runs = pgTable(
+  "pdf_runs",
+  {
+    id: id(),
+    publicationId: text("publication_id")
+      .notNull()
+      .references(() => publications.id, { onDelete: "cascade" }),
+    sourceId: text("source_id").notNull(),
+    /** full: the publication's pages; insert: staged pages placed after insertAfter. */
+    mode: text("mode").$type<"full" | "insert">().notNull(),
+    insertAfter: integer("insert_after"),
+    detect: json<DetectOptions>("detect").notNull(),
+    /** Output pages in order (spreads already split). */
+    pages: json<PlannedPage[]>("pages").notNull(),
+    /** Page numbers whose existing hotspots are kept (re-processing, replacing the PDF). */
+    keptPages: json<number[]>("kept_pages").notNull().default([]),
+    sourcePageCount: integer("source_page_count").notNull(),
+    chunksTotal: integer("chunks_total").notNull(),
+    chunksDone: integer("chunks_done").notNull().default(0),
+    /** Chunk numbers already counted in chunksDone, so a retried chunk is never counted twice. */
+    doneChunks: json<number[]>("done_chunks").notNull().default([]),
+    status: text("status").$type<PdfRunStatus>().notNull().default("converting"),
+    createdAt: created_at(),
+    updatedAt: updated_at(),
+  },
+  (t) => [index("pdf_runs_publication_idx").on(t.publicationId)],
+);
+
+// ---- rate limits (shared by every server instance) ---------------------------
+
+/** Calls per key in the current window: see server/http/rate_limit.ts. */
+export const rate_limits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    resetAt: ts("reset_at").notNull(),
+  },
+  (t) => [index("rate_limits_reset_idx").on(t.resetAt)],
 );

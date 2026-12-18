@@ -2,7 +2,7 @@
  * Plain-language reason for a database failure, for health checks and logs. Never includes
  * the connection string or password.
  */
-export function describeDbError(err: unknown): string {
+export function describe_db_error(err: unknown): string {
   const e = err as { message?: string; code?: string; cause?: { message?: string; code?: string } };
   const code = e.cause?.code ?? e.code;
   const msg = e.cause?.message ?? e.message ?? String(err);

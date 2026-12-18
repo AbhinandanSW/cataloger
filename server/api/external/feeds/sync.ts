@@ -1,8 +1,8 @@
-import { defineEndpoint } from "@/server/api/external/endpoint";
+import { define_endpoint } from "@/server/api/external/endpoint";
 import { sync_feed } from "@/server/api/internal/feeds/sync";
 
 /** POST /api/v1/feeds/:id/sync */
-export const sync_feed_endpoint = defineEndpoint({
+export const sync_feed_endpoint = define_endpoint({
   method: "POST",
   path: "/feeds/:id/sync",
   tag: "Feeds",

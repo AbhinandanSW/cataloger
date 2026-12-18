@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { PublicationAnalytics, PublicationSummary, PresignResponse, WorkspaceAnalytics, WorkspaceResponse } from "@/types/api";
-import { resolveSidebar } from "@/types/settings";
-import { buildScriptDocument } from "@/common/viewer_script";
+import { resolve_sidebar } from "@/types/settings";
+import { build_script_document } from "@/common/viewer_script";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
-async function workspaceWithAdmin() {
+async function workspace_with_admin() {
   const c = new TestClient();
   await c.signup("Admin");
   const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Brand" })).body.workspace.slug;
@@ -14,7 +14,7 @@ async function workspaceWithAdmin() {
 
 describe("viewer settings", () => {
   it("validates the sidebar and supports merge and replace", async () => {
-    const { c, ws } = await workspaceWithAdmin();
+    const { c, ws } = await workspace_with_admin();
 
     const dup = await c.patch(`/workspaces/${ws}`, {
       settings: { sidebar: [{ key: "pages", enabled: true }, { key: "pages", enabled: false }] },
@@ -29,18 +29,18 @@ describe("viewer settings", () => {
     });
     expect(merged.body.workspace.settings.codeInjection).toContain("viewerReady");
     // Items added after the sidebar was saved appear too: Products goes after Pages.
-    expect(resolveSidebar(merged.body.workspace.settings)).toEqual(["contents", "search", "pages", "overview", "products"]); // contents is added to sidebars saved before it existed
+    expect(resolve_sidebar(merged.body.workspace.settings)).toEqual(["contents", "search", "pages", "overview", "products"]); // contents is added to sidebars saved before it existed
 
     const replaced = await c.patch<WorkspaceResponse>(`/workspaces/${ws}`, {
       settings: { defaultView: "single" },
       settingsMode: "replace",
     });
     expect(replaced.body.workspace.settings).toEqual({ defaultView: "single" });
-    expect(resolveSidebar(replaced.body.workspace.settings)).toEqual(["contents", "pages", "overview", "products", "search", "saved", "share", "cart"]);
+    expect(resolve_sidebar(replaced.body.workspace.settings)).toEqual(["contents", "pages", "overview", "products", "search", "saved", "share", "cart"]);
   });
 
   it("escapes </script> in custom code so it cannot break out of the sandbox document", () => {
-    const html = buildScriptDocument('console.log("</script><script>alert(1)</script>")', {
+    const html = build_script_document('console.log("</script><script>alert(1)</script>")', {
       publication: { id: "p", slug: "s", name: "</script>", pageCount: 1 },
       workspace: { slug: "w", name: "W" },
       platform: "desktop",
@@ -52,14 +52,14 @@ describe("viewer settings", () => {
 
 describe("analytics", () => {
   it("counts reader events per publication and workspace", async () => {
-    const { c, ws } = await workspaceWithAdmin();
-    const bytes = makeTestPdf();
+    const { c, ws } = await workspace_with_admin();
+    const bytes = make_test_pdf();
     const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "a.pdf", contentType: "application/pdf", size: bytes.byteLength });
     await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
     const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Stats", uploadKey: pre.body.uploadKey })).body;
 
     const reader = new TestClient();
-    const send = (sessionId: string, events: unknown[]) => reader.post("/v/events", { publicationId: pub.id, sessionId, events });
+    const send = (session_id: string, events: unknown[]) => reader.post("/v/events", { publicationId: pub.id, sessionId: session_id, events });
     await send("session-aaaa", [{ type: "view" }, { type: "page", page: 1 }, { type: "page", page: 2 }, { type: "hotspot", page: 2, hotspotId: "h1" }]);
     await send("session-bbbb", [{ type: "view" }, { type: "page", page: 2 }, { type: "product", page: 2, sku: "KT-1" }, { type: "cta", sku: "KT-1" }]);
 

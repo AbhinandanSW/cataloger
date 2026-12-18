@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
  * A tiny in-memory Supabase Storage API (the endpoints the app uses), for testing
  * server/services/supabaseStorage.ts. Requires the secret key except on signed links.
  */
-export async function startFakeSupabase(secretKey: string) {
+export async function start_fake_supabase(secret_key: string) {
   const buckets = new Map<string, { public: boolean }>();
   const objects = new Map<string, { body: Buffer; type: string }>(); // "<bucket>/<key>"
   const requests: string[] = [];
@@ -31,7 +31,13 @@ export async function startFakeSupabase(secretKey: string) {
       const obj = objects.get(path.slice("/object/public/".length));
       return obj ? void res.writeHead(200, { "content-type": obj.type }).end(obj.body) : send(400, { error: "not_found" });
     }
-    if (req.headers.authorization !== `Bearer ${secretKey}`) return send(403, { error: "unauthorized" });
+    // Signed download link (any file, no secret key).
+    if (req.method === "GET" && path.startsWith("/object/sign/")) {
+      if (url.searchParams.get("token") !== "t") return send(400, { error: "invalid token" });
+      const obj = objects.get(path.slice("/object/sign/".length));
+      return obj ? void res.writeHead(200, { "content-type": obj.type }).end(obj.body) : send(400, { error: "not_found" });
+    }
+    if (req.headers.authorization !== `Bearer ${secret_key}`) return send(403, { error: "unauthorized" });
 
     if (req.method === "GET" && path.startsWith("/bucket/")) {
       return buckets.has(path.slice(8)) ? send(200, { id: path.slice(8) }) : send(400, { statusCode: "404", error: "Bucket not found" });
@@ -67,7 +73,7 @@ export async function startFakeSupabase(secretKey: string) {
         const [first, ...more] = rest.split("/");
         names.set(first, more.length === 0);
       }
-      const items = [...names].sort().map(([name, isFile]) => ({ name, id: isFile ? `id-${name}` : null }));
+      const items = [...names].sort().map(([name, is_file]) => ({ name, id: is_file ? `id-${name}` : null }));
       return send(200, items.slice(offset, offset + limit));
     }
     if (req.method === "DELETE" && path.startsWith("/object/")) {

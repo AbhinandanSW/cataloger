@@ -2,8 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { apiFetch } from "@/common/api_client";
-import { uploadFile } from "@/common/upload";
+import { api_fetch } from "@/common/api_client";
+import { upload_file } from "@/common/upload";
 import type {
   DetectHotspotsResult,
   DetectOptions,
@@ -17,11 +17,11 @@ import type {
 import type { PublicationLayout, PublicationStatus } from "@/types/enums";
 import type { PageOverlays } from "@/types/overlay";
 import type { ViewerSettings } from "@/types/settings";
-import { foldersKey } from "./use_folders";
+import { folders_key } from "./use_folders";
 
 export type PublicationFilters = { folder?: string; status?: PublicationStatus; q?: string };
 
-export const publicationKeys = {
+export const publication_keys = {
   all: (ws: string) => ["publications", ws] as const,
   list: (ws: string, filters: PublicationFilters) => ["publications", ws, filters] as const,
   one: (id: string) => ["publication", id] as const,
@@ -29,25 +29,25 @@ export const publicationKeys = {
   versions: (id: string) => ["publication", id, "versions"] as const,
 };
 
-export const isConverting = (p: Pick<PublicationSummary, "processingStatus">) =>
+export const is_converting = (p: Pick<PublicationSummary, "processingStatus">) =>
   p.processingStatus === "queued" || p.processingStatus === "processing";
 
 /** Publication list. Polls every 2 s while any item is still converting. */
 export function usePublications(ws: string, filters: PublicationFilters = {}) {
   const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]);
   return useQuery({
-    queryKey: publicationKeys.list(ws, filters),
-    queryFn: () => apiFetch<PublicationListResponse>(`/workspaces/${ws}/publications?${qs}`),
-    refetchInterval: (q) => (q.state.data?.items.some(isConverting) ? 2000 : false),
+    queryKey: publication_keys.list(ws, filters),
+    queryFn: () => api_fetch<PublicationListResponse>(`/workspaces/${ws}/publications?${qs}`),
+    refetchInterval: (q) => (q.state.data?.items.some(is_converting) ? 2000 : false),
   });
 }
 
 export function usePublication(id: string) {
   return useQuery({
-    queryKey: publicationKeys.one(id),
-    queryFn: () => apiFetch<PublicationDetail>(`/publications/${id}`),
+    queryKey: publication_keys.one(id),
+    queryFn: () => api_fetch<PublicationDetail>(`/publications/${id}`),
     retry: false,
-    refetchInterval: (q) => (q.state.data && isConverting(q.state.data) ? 2000 : false),
+    refetchInterval: (q) => (q.state.data && is_converting(q.state.data) ? 2000 : false),
   });
 }
 
@@ -55,9 +55,9 @@ export function usePublication(id: string) {
 function useRefreshPublications(ws: string) {
   const qc = useQueryClient();
   return (id?: string) => {
-    qc.invalidateQueries({ queryKey: publicationKeys.all(ws) });
-    qc.invalidateQueries({ queryKey: foldersKey(ws) }); // folder counts
-    if (id) qc.invalidateQueries({ queryKey: publicationKeys.one(id) });
+    qc.invalidateQueries({ queryKey: publication_keys.all(ws) });
+    qc.invalidateQueries({ queryKey: folders_key(ws) }); // folder counts
+    if (id) qc.invalidateQueries({ queryKey: publication_keys.one(id) });
   };
 }
 
@@ -65,7 +65,7 @@ export function useChangePublicationStatus(ws: string) {
   const refresh = useRefreshPublications(ws);
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: PublicationStatus }) =>
-      apiFetch<PublicationDetail>(`/publications/${id}/status`, { method: "POST", body: { status } }),
+      api_fetch<PublicationDetail>(`/publications/${id}/status`, { method: "POST", body: { status } }),
     onSuccess: (_d, v) => refresh(v.id),
   });
 }
@@ -75,7 +75,7 @@ export function useSchedulePublication(ws: string) {
   const refresh = useRefreshPublications(ws);
   return useMutation({
     mutationFn: ({ id, status, at }: { id: string; status: "live" | "draft"; at: string | null }) =>
-      apiFetch<PublicationDetail>(`/publications/${id}/status`, { method: "POST", body: { status, at } }),
+      api_fetch<PublicationDetail>(`/publications/${id}/status`, { method: "POST", body: { status, at } }),
     onSuccess: (_d, v) => refresh(v.id),
   });
 }
@@ -84,7 +84,7 @@ export function useUpdatePublication(ws: string) {
   const refresh = useRefreshPublications(ws);
   return useMutation({
     mutationFn: ({ id, ...body }: { id: string; name?: string; slug?: string; folderId?: string | null; layout?: PublicationLayout; password?: string | null; settings?: ViewerSettings; alias?: string | null }) =>
-      apiFetch<PublicationDetail>(`/publications/${id}`, { method: "PATCH", body }),
+      api_fetch<PublicationDetail>(`/publications/${id}`, { method: "PATCH", body }),
     onSuccess: (_d, v) => refresh(v.id),
   });
 }
@@ -92,7 +92,7 @@ export function useUpdatePublication(ws: string) {
 export function useDeletePublication(ws: string) {
   const refresh = useRefreshPublications(ws);
   return useMutation({
-    mutationFn: (id: string) => apiFetch<void>(`/publications/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => api_fetch<void>(`/publications/${id}`, { method: "DELETE" }),
     onSuccess: () => refresh(),
   });
 }
@@ -100,15 +100,15 @@ export function useDeletePublication(ws: string) {
 export function usePublishPublication(ws: string) {
   const refresh = useRefreshPublications(ws);
   return useMutation({
-    mutationFn: (id: string) => apiFetch<PublicationDetail>(`/publications/${id}/publish`, { method: "POST" }),
+    mutationFn: (id: string) => api_fetch<PublicationDetail>(`/publications/${id}/publish`, { method: "POST" }),
     onSuccess: (_d, id) => refresh(id),
   });
 }
 
 export function useVersions(id: string) {
   return useQuery({
-    queryKey: publicationKeys.versions(id),
-    queryFn: () => apiFetch<VersionSummary[]>(`/publications/${id}/versions`),
+    queryKey: publication_keys.versions(id),
+    queryFn: () => api_fetch<VersionSummary[]>(`/publications/${id}/versions`),
   });
 }
 
@@ -126,14 +126,14 @@ export type UploadInput = {
 /** presign -> PUT file (with progress) -> create publication (conversion is queued). */
 export function useUploadPublication(ws: string) {
   const refresh = useRefreshPublications(ws);
-  const [progress, setProgress] = useState(0);
+  const [progress, set_progress] = useState(0);
   const mutation = useMutation({
     mutationFn: async ({ file, name, folderId, layout, autoHotspots }: UploadInput) => {
-      setProgress(0);
-      const uploadKey = await uploadFile(file, "application/pdf", setProgress);
-      return apiFetch<PublicationSummary>(`/workspaces/${ws}/publications`, {
+      set_progress(0);
+      const upload_key = await upload_file(file, "application/pdf", set_progress);
+      return api_fetch<PublicationSummary>(`/workspaces/${ws}/publications`, {
         method: "POST",
-        body: { name, folderId, layout, uploadKey, ...(autoHotspots ? { autoHotspots } : {}) },
+        body: { name, folderId, layout, uploadKey: upload_key, ...(autoHotspots ? { autoHotspots } : {}) },
       });
     },
     onSuccess: () => refresh(),
@@ -145,16 +145,16 @@ export function useUploadPublication(ws: string) {
 
 export function usePages(id: string, enabled = true) {
   return useQuery({
-    queryKey: publicationKeys.pages(id),
-    queryFn: () => apiFetch<EditorPage[]>(`/publications/${id}/pages`),
+    queryKey: publication_keys.pages(id),
+    queryFn: () => api_fetch<EditorPage[]>(`/publications/${id}/pages`),
     enabled,
     staleTime: Infinity, // the editor owns this data while open
   });
 }
 
-export async function saveOverlays(id: string, pageNumber: number, version: number, overlays: PageOverlays) {
-  return apiFetch<{ pageNumber: number; overlaysVersion: number }>(
-    `/publications/${id}/pages/${pageNumber}/overlays`,
+export async function save_overlays(id: string, page_number: number, version: number, overlays: PageOverlays) {
+  return api_fetch<{ pageNumber: number; overlaysVersion: number }>(
+    `/publications/${id}/pages/${page_number}/overlays`,
     { method: "PUT", body: { version, overlays } },
   );
 }
@@ -171,15 +171,15 @@ export function useDetectHotspots(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (opts: DetectOptions & { pages?: number[] }) => {
-      let job = await apiFetch<JobResponse<DetectHotspotsResult>>(`/publications/${id}/hotspots/detect`, { method: "POST", body: opts });
+      let job = await api_fetch<JobResponse<DetectHotspotsResult>>(`/publications/${id}/hotspots/detect`, { method: "POST", body: opts });
       while (job.status === "queued" || job.status === "running") {
         await sleep(1000);
-        job = await apiFetch<JobResponse<DetectHotspotsResult>>(`/publications/${id}/jobs/${job.id}`);
+        job = await api_fetch<JobResponse<DetectHotspotsResult>>(`/publications/${id}/jobs/${job.id}`);
       }
       if (job.status === "failed" || !job.result) throw new Error(job.error ?? "Detection failed. Try again.");
-      const pages = await apiFetch<EditorPage[]>(`/publications/${id}/pages`);
-      qc.setQueryData(publicationKeys.pages(id), pages);
-      void qc.invalidateQueries({ queryKey: publicationKeys.one(id) });
+      const pages = await api_fetch<EditorPage[]>(`/publications/${id}/pages`);
+      qc.setQueryData(publication_keys.pages(id), pages);
+      void qc.invalidateQueries({ queryKey: publication_keys.one(id) });
       return { result: job.result, pages };
     },
   });

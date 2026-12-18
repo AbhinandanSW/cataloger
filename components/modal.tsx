@@ -38,7 +38,7 @@ export function Modal({ open, title, onClose, children, footer, width = 480 }: M
       onClick={(event) => {
         if (event.target === dialog_ref.current) onClose();
       }}
-      className="m-auto max-w-[calc(100vw-32px)] rounded-[14px] border border-line bg-surface p-0 text-ink shadow-lg backdrop:bg-[rgba(15,36,26,0.4)] backdrop:backdrop-blur-[2px]"
+      className="m-auto max-w-[calc(100vw-32px)] rounded-[14px] border border-line bg-surface p-0 text-ink shadow-lg backdrop:bg-[rgba(0,0,0,0.4)] backdrop:backdrop-blur-[2px]"
     >
       {open && (
         <div className="flex flex-col">

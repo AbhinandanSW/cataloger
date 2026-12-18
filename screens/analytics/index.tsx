@@ -22,7 +22,7 @@ export function AnalyticsScreen() {
 
   return (
     <StudioPage>
-      <title>{`Analytics · ${workspace.data?.workspace.name ?? "Catorella"}`}</title>
+      <title>{`Analytics · ${workspace.data?.workspace.name ?? "WizCatalog"}`}</title>
       <PageHeader
         crumbs={workspace.data?.workspace.name}
         title="Analytics"

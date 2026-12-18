@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { FeedPreview, FeedSummary, PresignResponse, ProductCard, ProductListItem, PublicationSummary, WorkspaceResponse } from "@/types/api";
-import { mapRow, parseFeed, parsePrice, suggestMapping } from "@/server/services/feed_parser";
-import { drainJobs } from "@/worker/jobs";
+import { map_row, parse_feed, parse_price, suggest_mapping } from "@/server/services/feed_parser";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 const TSV = [
   "id\ttitle\tprice\tsale_price\tlink\timage_link\tavailability\tbrand",
@@ -20,8 +20,8 @@ const XML = `<?xml version="1.0"?>
 </channel></rss>`;
 
 /** Runs queued jobs in-process. */
-async function runWorker() {
-  await drainJobs();
+async function run_worker() {
+  await drain_jobs();
 }
 
 async function upload(c: TestClient, text: string) {
@@ -33,22 +33,22 @@ async function upload(c: TestClient, text: string) {
 
 describe("feed parsing", () => {
   it("parses TSV and Google Shopping XML and suggests a mapping", () => {
-    const tsv = parseFeed(TSV, "tsv");
+    const tsv = parse_feed(TSV, "tsv");
     expect(tsv.columns).toContain("sale_price");
-    expect(suggestMapping(tsv.columns)).toMatchObject({ sku: "id", title: "title", price: "price", salePrice: "sale_price", url: "link", images: "image_link" });
+    expect(suggest_mapping(tsv.columns)).toMatchObject({ sku: "id", title: "title", price: "price", salePrice: "sale_price", url: "link", images: "image_link" });
 
-    const xml = parseFeed(XML, "xml");
+    const xml = parse_feed(XML, "xml");
     expect(xml.rows).toHaveLength(2);
-    const mapping = suggestMapping(xml.columns);
-    const first = mapRow(xml.rows[0], mapping);
+    const mapping = suggest_mapping(xml.columns);
+    const first = map_row(xml.rows[0], mapping);
     expect(first).toMatchObject({ sku: "A-1", price: 34, images: ["https://img.example/a1.jpg"] });
   });
 
   it("reads prices in both decimal styles", () => {
-    expect(parsePrice("1.299,50 EUR")).toBe(1299.5);
-    expect(parsePrice("1,299.50 USD")).toBe(1299.5);
-    expect(parsePrice("89.95")).toBe(89.95);
-    expect(parsePrice("")).toBeNull();
+    expect(parse_price("1.299,50 EUR")).toBe(1299.5);
+    expect(parse_price("1,299.50 USD")).toBe(1299.5);
+    expect(parse_price("89.95")).toBe(89.95);
+    expect(parse_price("")).toBeNull();
   });
 });
 
@@ -75,7 +75,7 @@ describe("feeds API + sync", () => {
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ isFile: true, syncing: true });
 
-    await runWorker();
+    await run_worker();
 
     const feed = await c.get<FeedSummary>(`/feeds/${created.body.id}`);
     expect(feed.body).toMatchObject({ productCount: 2, activeCount: 2, syncing: false });
@@ -90,7 +90,7 @@ describe("feeds API + sync", () => {
     const pub = await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, {
       name: "Book",
       uploadKey: await (async () => {
-        const bytes = makeTestPdf();
+        const bytes = make_test_pdf();
         const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "b.pdf", contentType: "application/pdf", size: bytes.byteLength });
         await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
         return pre.body.uploadKey;
@@ -103,7 +103,7 @@ describe("feeds API + sync", () => {
     // Re-sync with one product removed: it is switched off, not deleted.
     const key2 = await upload(c, TSV.split("\n").slice(0, 2).join("\n"));
     await c.patch(`/feeds/${created.body.id}`, { uploadKey: key2 });
-    await runWorker();
+    await run_worker();
     const after = await c.get<FeedSummary>(`/feeds/${created.body.id}`);
     expect(after.body).toMatchObject({ productCount: 2, activeCount: 1 });
     expect(after.body.lastRun).toMatchObject({ added: 0, updated: 1, deactivated: 1 });

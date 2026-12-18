@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { apiFetch } from "@/common/api_client";
+import { api_fetch } from "@/common/api_client";
 import { Button, Input } from "@/ui";
 
 type UnlockFormProps = {
@@ -19,7 +19,7 @@ type UnlockFormProps = {
 export function UnlockForm({ ws, slug, name, workspace, onUnlocked }: UnlockFormProps) {
   const [password, set_password] = useState("");
   const unlock = useMutation({
-    mutationFn: () => apiFetch<void>(`/v/${ws}/${slug}/unlock`, { method: "POST", body: { password } }),
+    mutationFn: () => api_fetch<void>(`/v/${ws}/${slug}/unlock`, { method: "POST", body: { password } }),
     onSuccess: onUnlocked,
   });
 
@@ -29,7 +29,7 @@ export function UnlockForm({ ws, slug, name, workspace, onUnlocked }: UnlockForm
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[linear-gradient(160deg,#f1f7f3,#e3efe7)] p-6">
+    <div className="grid min-h-screen place-items-center bg-[linear-gradient(160deg,#f6f6f6,#e9e9e9)] p-6">
       <title>{name ? `${name} · Password required` : "Password required"}</title>
 
       <form onSubmit={submit} className="flex w-[min(400px,100%)] flex-col gap-2.5 rounded-lg bg-surface px-7 py-8 shadow-lg">

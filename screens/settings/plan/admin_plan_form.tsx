@@ -5,12 +5,12 @@ import { FormError } from "@/components/form_error";
 import { useUpdatePlan } from "@/hooks/queries/use_plan";
 import { FEATURE_KEYS, FEATURE_LABELS, LIMIT_KEYS, LIMIT_LABELS, PLAN_IDS, PLANS, type FeatureKey, type LimitKey, type PlanId, type PlanOverrides, type PlanResponse } from "@/types/plans";
 import { Box, Button, Eyebrow, Select, TextField } from "@/ui";
-import { formatLimit } from "./format";
+import { format_limit } from "./format";
 
 type FeatureChoice = "default" | "on" | "off";
 
 /** Limits that differ from the plan, shown as typed overrides. */
-function initialLimits(data: PlanResponse) {
+function initial_limits(data: PlanResponse) {
   const limits: Partial<Record<LimitKey, string>> = {};
   for (const key of LIMIT_KEYS) {
     const value = data.plan.limits[key];
@@ -19,7 +19,7 @@ function initialLimits(data: PlanResponse) {
   return limits;
 }
 
-function initialFeatures(data: PlanResponse) {
+function initial_features(data: PlanResponse) {
   const features: Partial<Record<FeatureKey, FeatureChoice>> = {};
   for (const key of FEATURE_KEYS) {
     if (data.plan.features[key] !== PLANS[data.plan.id].features[key]) features[key] = data.plan.features[key] ? "on" : "off";
@@ -31,8 +31,8 @@ function initialFeatures(data: PlanResponse) {
 export function AdminPlanForm({ ws, data }: { ws: string; data: PlanResponse }) {
   const update = useUpdatePlan(ws);
   const [plan_id, set_plan_id] = useState<PlanId>(data.plan.id);
-  const [limits, set_limits] = useState(() => initialLimits(data));
-  const [features, set_features] = useState(() => initialFeatures(data));
+  const [limits, set_limits] = useState(() => initial_limits(data));
+  const [features, set_features] = useState(() => initial_features(data));
   const [saved, set_saved] = useState(false);
 
   const bad_limit = LIMIT_KEYS.find((key) => {
@@ -81,7 +81,7 @@ export function AdminPlanForm({ ws, data }: { ws: string; data: PlanResponse }) 
             key={key}
             label={LIMIT_LABELS[key].label}
             value={limits[key] ?? ""}
-            placeholder={`Plan: ${formatLimit(key, PLANS[plan_id].limits[key])}`}
+            placeholder={`Plan: ${format_limit(key, PLANS[plan_id].limits[key])}`}
             inputMode="numeric"
             onChange={(event) => change(set_limits)({ ...limits, [key]: event.target.value })}
           />

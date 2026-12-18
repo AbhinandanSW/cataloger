@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import sharp from "sharp";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
-import { getFile } from "../storage";
+import { get_file } from "../storage";
 import type { ImageSrc } from "./layout";
 
 /**
@@ -20,7 +20,7 @@ const MAX_BYTES = 12 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 
 /** True for loopback, private, link-local, carrier-grade NAT, multicast and other non-public addresses. */
-export function isPrivateAddress(ip: string): boolean {
+export function is_private_address(ip: string): boolean {
   const v4 = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
   if (isIP(v4) === 4) {
     const [a, b] = v4.split(".").map(Number);
@@ -40,24 +40,24 @@ export function isPrivateAddress(ip: string): boolean {
   return x === "::" || x === "::1" || x.startsWith("fc") || x.startsWith("fd") || /^fe[89ab]/.test(x) || x.startsWith("ff");
 }
 
-async function assertPublicUrl(raw: string): Promise<URL> {
+async function assert_public_url(raw: string): Promise<URL> {
   const url = new URL(raw);
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Only web addresses can be fetched");
   if (url.username || url.password) throw new Error("Addresses with a login are not fetched");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-  if (addresses.length === 0 || addresses.some((a) => isPrivateAddress(a.address))) throw new Error("That address is not on the public internet");
+  if (addresses.length === 0 || addresses.some((a) => is_private_address(a.address))) throw new Error("That address is not on the public internet");
   return url;
 }
 
 /** Fetches a public image (see the rules above); null when it cannot be had. */
-export async function fetchPublicImage(raw: string): Promise<Buffer | null> {
+export async function fetch_public_image(raw: string): Promise<Buffer | null> {
   try {
-    let url = await assertPublicUrl(raw);
+    let url = await assert_public_url(raw);
     for (let hop = 0; hop <= 3; hop++) {
       const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "image/*" } });
       if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-        url = await assertPublicUrl(new URL(res.headers.get("location")!, url).toString());
+        url = await assert_public_url(new URL(res.headers.get("location")!, url).toString());
         continue;
       }
       if (!res.ok || !res.body) return null;
@@ -80,7 +80,7 @@ export async function fetchPublicImage(raw: string): Promise<Buffer | null> {
 }
 
 /** Shrinks to fit `max` pixels on the long edge, on white, as JPEG. */
-export async function toPrintImage(input: Buffer, max: number): Promise<LoadedImage | null> {
+export async function to_print_image(input: Buffer, max: number): Promise<LoadedImage | null> {
   try {
     const { data, info } = await sharp(input, { limitInputPixels: 60_000_000 })
       .rotate()
@@ -112,19 +112,19 @@ function cached(key: string, load: () => Promise<LoadedImage | null>) {
 }
 
 /** The loader for one workspace: feed pictures from the web, cover pictures from its Media. */
-export function imageLoader(workspaceId: string): ImageLoader {
+export function image_loader(workspace_id: string): ImageLoader {
   return (src) => {
     if (src.kind === "url") return cached(`url:${src.url}`, async () => {
-      const bytes = await fetchPublicImage(src.url);
-      return bytes ? toPrintImage(bytes, 1000) : null;
+      const bytes = await fetch_public_image(src.url);
+      return bytes ? to_print_image(bytes, 1000) : null;
     });
-    return cached(`asset:${workspaceId}:${src.assetId}`, async () => {
+    return cached(`asset:${workspace_id}:${src.assetId}`, async () => {
       const [asset] = await db
         .select({ fileKey: schema.assets.fileKey, kind: schema.assets.kind })
         .from(schema.assets)
-        .where(and(eq(schema.assets.id, src.assetId), eq(schema.assets.workspaceId, workspaceId)));
+        .where(and(eq(schema.assets.id, src.assetId), eq(schema.assets.workspaceId, workspace_id)));
       if (!asset || asset.kind !== "image") return null;
-      return toPrintImage(await getFile(asset.fileKey), 1800);
+      return to_print_image(await get_file(asset.fileKey), 1800);
     });
   };
 }

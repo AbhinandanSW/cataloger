@@ -20,7 +20,7 @@ export class ApiRequestError extends Error {
 type Options = Omit<RequestInit, "body"> & { body?: unknown };
 
 /** Fetch wrapper used by hooks: JSON in/out, cookies included, typed errors. */
-export async function apiFetch<T>(path: string, { body, headers, ...init }: Options = {}): Promise<T> {
+export async function api_fetch<T>(path: string, { body, headers, ...init }: Options = {}): Promise<T> {
   const res = await fetch(`${INTERNAL_API_BASE}${path}`, {
     credentials: "same-origin",
     ...init,
@@ -47,13 +47,13 @@ export async function apiFetch<T>(path: string, { body, headers, ...init }: Opti
 }
 
 /** Downloads a file from the API (e.g. an Excel report) and saves it under the server's file name. */
-export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+export async function api_download(path: string, fallback_name: string): Promise<void> {
   const res = await fetch(`${INTERNAL_API_BASE}${path}`, { credentials: "same-origin" });
   if (!res.ok) {
     const err = ((await res.json().catch(() => null)) as ApiError | null)?.error;
     throw new ApiRequestError(res.status, err?.code ?? "unknown_error", err?.message ?? res.statusText, err?.details);
   }
-  const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName;
+  const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? fallback_name;
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;

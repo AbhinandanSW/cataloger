@@ -11,7 +11,7 @@ import { DEVICES, DeviceFrame, FRAME_PADDING, type Device } from "./device_frame
 const STAGE_MARGIN = 48;
 
 const TOOL_CLASS =
-  "h-[30px] cursor-pointer rounded-lg border border-[#2a3a31] bg-transparent px-3 text-[12.5px] font-semibold text-[#c9d8cf] disabled:cursor-default disabled:opacity-40 aria-pressed:border-[#22c55e] aria-pressed:text-[#86efac]";
+  "h-[30px] cursor-pointer rounded-lg border border-[#333333] bg-transparent px-3 text-[12.5px] font-semibold text-[#d6d6d6] disabled:cursor-default disabled:opacity-40 aria-pressed:border-[#22c55e] aria-pressed:text-[#f26b1d]";
 
 /** The draft in desktop, tablet and phone frames: the real reader in an iframe, scaled to fit. */
 export function PreviewScreen() {
@@ -34,24 +34,24 @@ export function PreviewScreen() {
   const reader_url = publication.data && `/v/${ws}/${publication.data.slug}?preview=1`;
 
   return (
-    <div className="flex h-screen flex-col bg-[#0d1210] text-[#e6efe9]">
+    <div className="flex h-screen flex-col bg-[#0d0d0d] text-[#ededed]">
       <title>{publication.data ? `${publication.data.name} · Preview` : "Preview"}</title>
 
-      <header className="flex flex-wrap items-center gap-3 border-b border-[#1f2a24] bg-[#111814] px-4 py-2.5 text-sm">
-        <Link href={`/w/${ws}/p/${id}/edit`} className="font-semibold text-[#9fd5b4] no-underline">
+      <header className="flex flex-wrap items-center gap-3 border-b border-[#262626] bg-[#141414] px-4 py-2.5 text-sm">
+        <Link href={`/w/${ws}/p/${id}/edit`} className="font-semibold text-[#f26b1d] no-underline">
           ← Editor
         </Link>
         <b className="text-sm">{publication.data?.name}</b>
         <span className="rounded-full bg-[rgba(234,179,8,0.16)] px-2 py-0.5 text-[11.5px] font-semibold text-[#facc15]">Draft preview</span>
 
-        <div role="group" aria-label="Device" className="ml-auto flex overflow-hidden rounded-lg border border-[#2a3a31]">
+        <div role="group" aria-label="Device" className="ml-auto flex overflow-hidden rounded-lg border border-[#333333]">
           {(Object.keys(DEVICES) as Device[]).map((key) => (
             <button
               key={key}
               type="button"
               aria-pressed={device === key}
               onClick={() => set_device(key)}
-              className="h-[30px] cursor-pointer border-0 bg-transparent px-3 text-[12.5px] font-semibold text-[#c9d8cf] not-first:border-l not-first:border-[#2a3a31] aria-pressed:bg-[#15803d] aria-pressed:text-white"
+              className="h-[30px] cursor-pointer border-0 bg-transparent px-3 text-[12.5px] font-semibold text-[#d6d6d6] not-first:border-l not-first:border-[#333333] aria-pressed:bg-[#f26b1d] aria-pressed:text-white"
             >
               {DEVICES[key].label}
             </button>
@@ -63,11 +63,11 @@ export function PreviewScreen() {
         <button type="button" className={TOOL_CLASS} onClick={() => set_reloads(reloads + 1)} title="Reload with the latest draft">
           ↻ Reload
         </button>
-        <span className="text-[#7d8f85] tabular-nums">
+        <span className="text-[#8a8a8a] tabular-nums">
           {width} × {height}
         </span>
         {reader_url && (
-          <a href={reader_url} target="_blank" rel="noreferrer" className="font-semibold text-[#86efac] no-underline">
+          <a href={reader_url} target="_blank" rel="noreferrer" className="font-semibold text-[#f26b1d] no-underline">
             Open in new tab ↗
           </a>
         )}

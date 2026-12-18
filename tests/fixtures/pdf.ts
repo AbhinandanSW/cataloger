@@ -19,9 +19,9 @@ export const DEFAULT_PAGES: TestPage[] = [
   { w: 1190, h: 842, text: "Spread Living room", link: "https://shop.example/living" },
 ];
 
-const escapePdf = (s: string) => s.replace(/[\()]/g, (c) => "\\" + c);
+const escape_pdf = (s: string) => s.replace(/[\()]/g, (c) => "\\" + c);
 
-export function makeTestPdf(pages: TestPage[] = DEFAULT_PAGES): Uint8Array<ArrayBuffer> {
+export function make_test_pdf(pages: TestPage[] = DEFAULT_PAGES): Uint8Array<ArrayBuffer> {
   const objs: string[] = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "PAGES",
@@ -30,12 +30,12 @@ export function makeTestPdf(pages: TestPage[] = DEFAULT_PAGES): Uint8Array<Array
   ];
   const kids: number[] = [];
   for (const p of pages) {
-    let stream = "BT /F1 32 Tf 60 " + (p.h - 90) + " Td (" + escapePdf(p.text) + ") Tj ET";
+    let stream = "BT /F1 32 Tf 60 " + (p.h - 90) + " Td (" + escape_pdf(p.text) + ") Tj ET";
     if (!p.images) stream += " 0.3 0.5 0.6 rg 60 120 " + (p.w - 120) + " " + (p.h - 300) + " re f";
     for (const [x, y, w, h] of p.images ?? []) stream += " q " + w + " 0 0 " + h + " " + x + " " + y + " cm /Im1 Do Q";
-    for (const l of p.lines ?? []) stream += " BT /F1 " + (l.size ?? 12) + " Tf " + l.x + " " + l.y + " Td (" + escapePdf(l.text) + ") Tj ET";
+    for (const l of p.lines ?? []) stream += " BT /F1 " + (l.size ?? 12) + " Tf " + l.x + " " + l.y + " Td (" + escape_pdf(l.text) + ") Tj ET";
     objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
-    const contentId = objs.length;
+    const content_id = objs.length;
     let annots = "";
     if (p.link) {
       objs.push(
@@ -44,7 +44,7 @@ export function makeTestPdf(pages: TestPage[] = DEFAULT_PAGES): Uint8Array<Array
       annots = " /Annots [" + objs.length + " 0 R]";
     }
     objs.push(
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + p.w + " " + p.h + "] /Contents " + contentId +
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + p.w + " " + p.h + "] /Contents " + content_id +
         " 0 R /Resources << /Font << /F1 3 0 R >> /XObject << /Im1 4 0 R >> >>" + annots + " >>",
     );
     kids.push(objs.length);

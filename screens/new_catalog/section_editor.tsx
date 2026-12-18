@@ -5,7 +5,7 @@ import { cn } from "@/common/cn";
 import type { ProductFacets } from "@/types/api";
 import { CATALOG_LAYOUT_LABELS, CATALOG_LAYOUTS, type CatalogLayout } from "@/types/catalog";
 import { Chip, IconButton, Select, TextAreaField, TextField } from "@/ui";
-import { lastCategoryPart, type ProductSource, type SectionDraft } from "./draft";
+import { last_category_part, type ProductSource, type SectionDraft } from "./draft";
 
 const LAYOUT_ICONS: Record<CatalogLayout, LucideIcon> = { grid4: LayoutGrid, grid9: Grid3x3, hero: PanelTop, list: LayoutList };
 
@@ -74,7 +74,7 @@ export function SectionEditor({ section, index, total, count, facets, onChange, 
               label={value_label}
               value={section.value}
               placeholder="Choose…"
-              onChange={(value) => onChange({ value, ...(has_default_title && { title: lastCategoryPart(value) }) })}
+              onChange={(value) => onChange({ value, ...(has_default_title && { title: last_category_part(value) }) })}
               options={choices.map((choice) => ({ value: choice.name, label: `${choice.name} (${choice.count})` }))}
             />
           ) : (

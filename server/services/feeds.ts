@@ -4,22 +4,22 @@ import type { FeedRunSummary, FeedSummary } from "@/types/api";
 import type { WorkspaceRole } from "@/types/enums";
 import type { ProductFeed } from "@/types/models";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
-import { requireWorkspaceRoleById } from "@/server/auth/session";
-import { badRequest, notFound } from "@/server/http/responses";
+import { require_workspace_role_by_id } from "@/server/auth/session";
+import { bad_request, not_found } from "@/server/http/responses";
 
-export const f = schema.productFeeds;
+export const f = schema.product_feeds;
 
 /** Loads a feed and checks the caller's role in its workspace (404 "Feed" for non-members). */
-export async function requireFeed(userId: string, id: string, minRole: WorkspaceRole) {
+export async function require_feed(user_id: string, id: string, min_role: WorkspaceRole) {
   const [feed] = await db.select().from(f).where(eq(f.id, id));
-  if (!feed) throw notFound("Feed");
-  const access = await requireWorkspaceRoleById(userId, feed.workspaceId, minRole, "Feed");
+  if (!feed) throw not_found("Feed");
+  const access = await require_workspace_role_by_id(user_id, feed.workspaceId, min_role, "Feed");
   return { feed, ...access };
 }
 
-type RunRow = typeof schema.feedSyncRuns.$inferSelect;
+type RunRow = typeof schema.feed_sync_runs.$inferSelect;
 
-export const toRunSummary = (r: RunRow): FeedRunSummary => ({
+export const to_run_summary = (r: RunRow): FeedRunSummary => ({
   id: r.id,
   status: r.status,
   added: r.added,
@@ -31,7 +31,7 @@ export const toRunSummary = (r: RunRow): FeedRunSummary => ({
 });
 
 /** API shape for several feeds at once (counts, last run, whether a sync is queued). */
-export async function toFeedSummaries(feeds: ProductFeed[]): Promise<FeedSummary[]> {
+export async function to_feed_summaries(feeds: ProductFeed[]): Promise<FeedSummary[]> {
   if (feeds.length === 0) return [];
   const ids = feeds.map((x) => x.id);
   const [counts, runs, jobs] = await Promise.all([
@@ -42,9 +42,9 @@ export async function toFeedSummaries(feeds: ProductFeed[]): Promise<FeedSummary
       .groupBy(schema.products.feedId, schema.products.active),
     db
       .select()
-      .from(schema.feedSyncRuns)
-      .where(inArray(schema.feedSyncRuns.feedId, ids))
-      .orderBy(desc(schema.feedSyncRuns.startedAt))
+      .from(schema.feed_sync_runs)
+      .where(inArray(schema.feed_sync_runs.feedId, ids))
+      .orderBy(desc(schema.feed_sync_runs.startedAt))
       .limit(ids.length * 5),
     db
       .select({ feedId: sql<string>`${schema.jobs.payload}->>'feedId'` })
@@ -55,7 +55,7 @@ export async function toFeedSummaries(feeds: ProductFeed[]): Promise<FeedSummary
 
   return feeds.map((feed) => {
     const mine = counts.filter((c) => c.feedId === feed.id);
-    const lastRun = runs.find((r) => r.feedId === feed.id);
+    const last_run = runs.find((r) => r.feedId === feed.id);
     return {
       id: feed.id,
       name: feed.name,
@@ -69,7 +69,7 @@ export async function toFeedSummaries(feeds: ProductFeed[]): Promise<FeedSummary
       lastError: feed.lastError,
       productCount: mine.reduce((n, c) => n + c.n, 0),
       activeCount: mine.filter((c) => c.active).reduce((n, c) => n + c.n, 0),
-      lastRun: lastRun ? toRunSummary(lastRun) : null,
+      lastRun: last_run ? to_run_summary(last_run) : null,
       syncing: syncing.has(feed.id),
     };
   });
@@ -77,9 +77,9 @@ export async function toFeedSummaries(feeds: ProductFeed[]): Promise<FeedSummary
 
 
 
-export const feedFileKey = (feedId: string) => `feeds/${feedId}/source.txt`;
+export const feed_file_key = (feed_id: string) => `feeds/${feed_id}/source.txt`;
 
-export function assertRequiredMapped(mapping: Record<string, string | undefined>) {
+export function assert_required_mapped(mapping: Record<string, string | undefined>) {
   const missing = REQUIRED_FIELDS.filter((k) => !mapping[k]);
-  if (missing.length) throw badRequest(`Map these fields first: ${missing.join(", ")}`, { fieldMapping: missing });
+  if (missing.length) throw bad_request(`Map these fields first: ${missing.join(", ")}`, { fieldMapping: missing });
 }

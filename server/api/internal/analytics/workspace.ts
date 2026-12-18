@@ -2,13 +2,13 @@ import { db, schema } from "@/server/db/client";
 import { daily, e, range, totals } from "@/server/services/analytics";
 import type { AnalyticsTotals, WorkspaceAnalytics } from "@/types/api";
 import { and, countDistinct, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { requireWorkspaceRole } from "@/server/auth/session";
+import { require_workspace_role } from "@/server/auth/session";
 import { json } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
 
 /** GET /workspaces/:ws/analytics — Totals and a per-publication comparison. */
 export async function get_workspace_analytics({ user, params, query }: AuthedContext): Promise<Response> {
-  const { workspace: w } = await requireWorkspaceRole(user.id, params.ws, "viewer");
+  const { workspace: w } = await require_workspace_role(user.id, params.ws, "viewer");
   const r = range(query);
   const pubs = await db
     .select({ id: schema.publications.id, name: schema.publications.name, status: schema.publications.status })
@@ -23,7 +23,7 @@ export async function get_workspace_analytics({ user, params, query }: AuthedCon
   }
 
   const where = and(inArray(e.publicationId, ids), gte(e.createdAt, r.from), lt(e.createdAt, r.end))!;
-  const [t, d, perPub] = await Promise.all([
+  const [t, d, per_pub] = await Promise.all([
     totals(where),
     daily(where, r.from, r.end),
     db
@@ -40,7 +40,7 @@ export async function get_workspace_analytics({ user, params, query }: AuthedCon
       .where(where)
       .groupBy(e.publicationId),
   ]);
-  const byId = new Map(perPub.map((x) => [x.id, x]));
+  const by_id = new Map(per_pub.map((x) => [x.id, x]));
 
   const body: WorkspaceAnalytics = {
     ...r.label,
@@ -48,7 +48,7 @@ export async function get_workspace_analytics({ user, params, query }: AuthedCon
     daily: d,
     publications: pubs
       .map((p) => {
-        const x = byId.get(p.id);
+        const x = by_id.get(p.id);
         return {
           ...p,
           views: Number(x?.views ?? 0),

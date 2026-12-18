@@ -1,6 +1,6 @@
 import { cn } from "@/common/cn";
 import type { RectShape } from "@/types/overlay";
-import { colorVar } from "../hotspot_types";
+import { color_var } from "../hotspot_types";
 
 export type Corner = "tl" | "tr" | "bl" | "br";
 
@@ -12,7 +12,7 @@ const CORNERS: Record<Corner, string> = {
 };
 
 /** Places a box by its shape, in percent of the page. */
-export const shapeStyle = (shape: RectShape) => ({
+export const shape_style = (shape: RectShape) => ({
   left: `${shape.x * 100}%`,
   top: `${shape.y * 100}%`,
   width: `${shape.w * 100}%`,
@@ -39,7 +39,7 @@ export function HotspotBox({ id, shape, color, label, title, thumb, selected, dr
     <div
       data-hotspot={id}
       title={title}
-      style={{ ...shapeStyle(shape), ...colorVar(color), pointerEvents: interactive && !draft ? "auto" : "none" }}
+      style={{ ...shape_style(shape), ...color_var(color), pointerEvents: interactive && !draft ? "auto" : "none" }}
       className={cn(
         "absolute cursor-move rounded-md border-[1.5px] border-dashed border-(--c) bg-[color-mix(in_srgb,var(--c)_12%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--c)_22%,transparent)]",
         selected && "z-2 border-2 border-solid shadow-[0_0_0_4px_color-mix(in_srgb,var(--c)_18%,transparent)]",

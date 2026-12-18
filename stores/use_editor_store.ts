@@ -27,7 +27,7 @@ type EditorState = {
   tool: Tool;
   spread: number;
 
-  load: (publicationId: string, pages: EditorPage[], layout: "booklet" | "single") => void;
+  load: (publication_id: string, pages: EditorPage[], layout: "booklet" | "single") => void;
   setTool: (tool: Tool) => void;
   setSpread: (index: number) => void;
   select: (sel: { page: number; id: string } | null) => void;
@@ -40,10 +40,10 @@ type EditorState = {
   replaceFromServer: (page: number, overlays: PageOverlays, version: number) => void;
 };
 
-const newId = () => `hs_${Math.random().toString(36).slice(2, 10)}`;
+const new_id = () => `hs_${Math.random().toString(36).slice(2, 10)}`;
 
 /** Starting action for each tool. Some are incomplete on purpose (the editor flags them). */
-export function defaultAction(type: HotspotActionType): HotspotAction {
+export function default_action(type: HotspotActionType): HotspotAction {
   switch (type) {
     case "link":
       return { type, url: "https://", newTab: true };
@@ -64,7 +64,7 @@ export function defaultAction(type: HotspotActionType): HotspotAction {
   }
 }
 
-const withItems = (o: PageOverlays | undefined, fn: (items: Hotspot[]) => Hotspot[]): PageOverlays => ({
+const with_items = (o: PageOverlays | undefined, fn: (items: Hotspot[]) => Hotspot[]): PageOverlays => ({
   schemaVersion: 1,
   items: fn(o?.items ?? []),
 });
@@ -82,7 +82,7 @@ export const useEditorStore = create<EditorState>()(
       tool: "select",
       spread: 0,
 
-      load: (publicationId, pages, layout) => {
+      load: (publication_id, pages, layout) => {
         const overlays: Record<number, PageOverlays> = {};
         const versions: Record<number, number> = {};
         for (const p of pages) {
@@ -90,7 +90,7 @@ export const useEditorStore = create<EditorState>()(
           versions[p.pageNumber] = p.overlaysVersion;
         }
         set({
-          publicationId,
+          publicationId: publication_id,
           layout,
           pages: pages.map((p) => ({ id: p.id, pageNumber: p.pageNumber, width: p.width, height: p.height, images: p.images })),
           overlays,
@@ -108,15 +108,15 @@ export const useEditorStore = create<EditorState>()(
       select: (selected) => set({ selected }),
 
       addHotspot: (page, shape, type) => {
-        const id = newId();
+        const id = new_id();
         const items = get().overlays[page]?.items ?? [];
         const z = items.reduce((m, h) => Math.max(m, h.zIndex), 0) + 1;
         set((s) => ({
           overlays: {
             ...s.overlays,
-            [page]: withItems(s.overlays[page], (list) => [
+            [page]: with_items(s.overlays[page], (list) => [
               ...list,
-              { id, shape, zIndex: z, style: { icon: "pulse" }, action: defaultAction(type) },
+              { id, shape, zIndex: z, style: { icon: "pulse" }, action: default_action(type) },
             ]),
           },
           selected: { page, id },
@@ -129,7 +129,7 @@ export const useEditorStore = create<EditorState>()(
         set((s) => ({
           overlays: {
             ...s.overlays,
-            [page]: withItems(s.overlays[page], (list) => list.map((h) => (h.id === id ? { ...h, ...patch } : h))),
+            [page]: with_items(s.overlays[page], (list) => list.map((h) => (h.id === id ? { ...h, ...patch } : h))),
           },
         })),
 
@@ -137,7 +137,7 @@ export const useEditorStore = create<EditorState>()(
 
       removeHotspot: (page, id) =>
         set((s) => ({
-          overlays: { ...s.overlays, [page]: withItems(s.overlays[page], (list) => list.filter((h) => h.id !== id)) },
+          overlays: { ...s.overlays, [page]: with_items(s.overlays[page], (list) => list.filter((h) => h.id !== id)) },
           selected: s.selected?.id === id ? null : s.selected,
         })),
 
@@ -146,7 +146,7 @@ export const useEditorStore = create<EditorState>()(
         if (!src || src.shape.kind !== "rect") return;
         const copy: Hotspot = {
           ...structuredClone(src),
-          id: newId(),
+          id: new_id(),
           shape: {
             ...src.shape,
             x: Math.min(src.shape.x + 0.02, 1 - src.shape.w),
@@ -154,7 +154,7 @@ export const useEditorStore = create<EditorState>()(
           },
         };
         set((s) => ({
-          overlays: { ...s.overlays, [page]: withItems(s.overlays[page], (list) => [...list, copy]) },
+          overlays: { ...s.overlays, [page]: with_items(s.overlays[page], (list) => [...list, copy]) },
           selected: { page, id: copy.id },
         }));
       },

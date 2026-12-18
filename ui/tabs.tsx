@@ -3,18 +3,22 @@ import { cn } from "@/common/cn";
 
 export type TabLink = { href: string; label: string; active: boolean };
 
-/** Underlined section links under a page title. */
+/**
+ * Underlined section links under a page title. The bottom line is drawn inside the bar (not a
+ * border the tabs overlap), so nothing overflows; on narrow screens it swipes sideways without
+ * showing a scrollbar.
+ */
 export function TabLinks({ tabs, label = "Sections" }: { tabs: TabLink[]; label?: string }) {
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
           className={cn(
-            "-mb-px flex h-10 items-center whitespace-nowrap border-b-2 px-3.5 font-medium no-underline",
-            tab.active ? "border-accent font-semibold text-accent" : "border-transparent text-muted hover:text-ink",
+            "flex h-10 flex-none items-center whitespace-nowrap border-b-2 px-3.5 font-medium no-underline",
+            tab.active ? "border-orange font-semibold text-ink" : "border-transparent text-muted hover:text-ink",
           )}
         >
           {tab.label}

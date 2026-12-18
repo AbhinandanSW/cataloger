@@ -15,14 +15,21 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
-        "dev"
+        "dev:local"
       ],
-      "port": 3000,
-      "env": {
-        "DATABASE_URL": "",
-        "DEFAULT_PLAN": "free",
-        "PLATFORM_ADMIN_EMAILS": "demo@flipbook.local"
-      }
+      "port": 3000
+    },
+    {
+      "name": "flipbook-product",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start:local",
+        "--",
+        "--port",
+        "3300"
+      ],
+      "port": 3300
     },
     {
       "name": "flipbook-demo",

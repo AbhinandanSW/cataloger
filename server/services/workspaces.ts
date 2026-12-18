@@ -10,7 +10,7 @@ import { eq, like, or } from "drizzle-orm";
 export const RESERVED_SLUGS = new Set(["api", "app", "admin", "login", "signup", "settings", "new", "v", "w", "www"]);
 
 /** Existing (or reserved) slugs equal to `root` or starting with `root-`. */
-export const takenSlugs = async (root: string) => [
+export const taken_slugs = async (root: string) => [
   ...[...RESERVED_SLUGS].filter((r) => r === root || r.startsWith(`${root}-`)),
   ...(
     await db
@@ -20,7 +20,7 @@ export const takenSlugs = async (root: string) => [
   ).map((r) => r.slug),
 ];
 
-export const toResponse = (workspace: Workspace, role: WorkspaceRole): WorkspaceResponse => ({
+export const to_response = (workspace: Workspace, role: WorkspaceRole): WorkspaceResponse => ({
   workspace: {
     id: workspace.id,
     name: workspace.name,

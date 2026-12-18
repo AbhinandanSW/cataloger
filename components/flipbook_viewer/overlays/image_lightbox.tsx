@@ -44,7 +44,7 @@ export function ImageLightbox({ images, start, onClose }: ImageLightboxProps) {
           <button type="button" onClick={() => step(1)} aria-label="Next image" className={cn(ROUND_BUTTON_CLASS, "right-4 top-1/2 -mt-6 size-12 text-[30px]")}>
             ›
           </button>
-          <span className="absolute bottom-[18px] text-sm text-[#d8e6dd]">
+          <span className="absolute bottom-[18px] text-sm text-[#e6e6e6]">
             {index + 1} / {count}
           </span>
         </>

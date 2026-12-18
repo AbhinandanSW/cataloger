@@ -2,20 +2,20 @@ import { db, schema } from "@/server/db/client";
 import type { AnalyticsTotals } from "@/types/api";
 import { countDistinct, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { parseParams } from "@/server/http/responses";
+import { parse_params } from "@/server/http/responses";
 
-export const e = schema.analyticsEvents;
+export const e = schema.analytics_events;
 
 export const DAY = 86_400_000;
 
-export const rangeQuery = z.object({
+export const range_query = z.object({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
 });
 
 /** ?from=YYYY-MM-DD&to=YYYY-MM-DD (inclusive), default: the last 30 days. */
 export function range(query: URLSearchParams) {
-  const q = parseParams(Object.fromEntries(query), rangeQuery);
+  const q = parse_params(Object.fromEntries(query), range_query);
   const to = q.to ? new Date(`${q.to}T00:00:00Z`) : new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
   const asked = q.from ? new Date(`${q.from}T00:00:00Z`) : new Date(to.getTime() - 29 * DAY);
   const from = new Date(Math.max(asked.getTime(), to.getTime() - 365 * DAY)); // at most a year of daily rows
@@ -60,11 +60,11 @@ export async function daily(where: SQL, from: Date, end: Date) {
     .from(e)
     .where(where)
     .groupBy(day);
-  const byDate = new Map(rows.map((r) => [r.date, r]));
+  const by_date = new Map(rows.map((r) => [r.date, r]));
   const out: { date: string; views: number; clicks: number }[] = [];
   for (let t = from.getTime(); t < end.getTime(); t += DAY) {
     const d = new Date(t).toISOString().slice(0, 10);
-    const r = byDate.get(d);
+    const r = by_date.get(d);
     out.push({ date: d, views: Number(r?.views ?? 0), clicks: Number(r?.clicks ?? 0) });
   }
   return out;

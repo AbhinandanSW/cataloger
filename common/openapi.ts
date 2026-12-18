@@ -37,7 +37,7 @@ export type ApiOperation = {
 };
 
 /** Every operation in the order the spec lists them, which is the order of the docs. */
-export function listOperations(spec: OpenapiSpec): ApiOperation[] {
+export function list_operations(spec: OpenapiSpec): ApiOperation[] {
   return Object.entries(spec.paths).flatMap(([path, methods]) =>
     Object.entries(methods).map(([method, operation]) => ({
       method: method.toUpperCase(),
@@ -54,13 +54,13 @@ export function listOperations(spec: OpenapiSpec): ApiOperation[] {
 }
 
 /** Operations grouped under their tag, keeping the spec's order of tags. */
-export function groupByTag(spec: OpenapiSpec) {
-  const operations = listOperations(spec);
+export function group_by_tag(spec: OpenapiSpec) {
+  const operations = list_operations(spec);
   return spec.tags.map((tag) => ({ tag: tag.name, operations: operations.filter((operation) => operation.tag === tag.name) }));
 }
 
 /** A stable anchor for an operation on /docs/api, e.g. "get-publications-id". */
-export function operationAnchor(operation: Pick<ApiOperation, "method" | "path">) {
+export function operation_anchor(operation: Pick<ApiOperation, "method" | "path">) {
   return `${operation.method}-${operation.path}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

@@ -25,7 +25,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 /** Every button-shaped control: style comes from `variant` and `size`. */
-export function buttonClass({ variant = "secondary", size = "md" }: { variant?: Variant; size?: Size } = {}) {
+export function button_class({ variant = "secondary", size = "md" }: { variant?: Variant; size?: Size } = {}) {
   return cn(
     "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium leading-none no-underline shadow-sm transition-colors",
     "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none",
@@ -35,7 +35,7 @@ export function buttonClass({ variant = "secondary", size = "md" }: { variant?: 
 }
 
 export function Button({ variant, size, className, type = "button", ...rest }: ButtonProps) {
-  return <button type={type} className={cn(buttonClass({ variant, size }), className)} {...rest} />;
+  return <button type={type} className={cn(button_class({ variant, size }), className)} {...rest} />;
 }
 
 /** Square button holding only an icon; `label` is read out by screen readers. */

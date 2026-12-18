@@ -9,7 +9,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const STEP_SECONDS = 30;
 
-export function base32Encode(bytes: Uint8Array): string {
+export function base32_encode(bytes: Uint8Array): string {
   let bits = 0;
   let value = 0;
   let out = "";
@@ -25,7 +25,7 @@ export function base32Encode(bytes: Uint8Array): string {
   return out;
 }
 
-export function base32Decode(text: string): Buffer {
+export function base32_decode(text: string): Buffer {
   const clean = text.toUpperCase().replace(/[\s=-]/g, "");
   let bits = 0;
   let value = 0;
@@ -44,40 +44,40 @@ export function base32Decode(text: string): Buffer {
 }
 
 /** A new random secret (160 bits), base32 as authenticator apps expect. */
-export const newTotpSecret = () => base32Encode(randomBytes(20));
+export const new_totp_secret = () => base32_encode(randomBytes(20));
 
 /** The code for a given time step. */
-export function totpAt(secret: string, step: number): string {
+export function totp_at(secret: string, step: number): string {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
-  const mac = createHmac("sha1", base32Decode(secret)).update(counter).digest();
+  const mac = createHmac("sha1", base32_decode(secret)).update(counter).digest();
   const offset = mac[mac.length - 1] & 15;
   const n = (mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return String(n).padStart(6, "0");
 }
 
-export const currentStep = (now = Date.now()) => Math.floor(now / 1000 / STEP_SECONDS);
+export const current_step = (now = Date.now()) => Math.floor(now / 1000 / STEP_SECONDS);
 
 /**
  * The time step a code belongs to, allowing one step either side for clock drift, or null.
  * Callers store the step so the same code cannot be used twice.
  */
-export function matchTotp(secret: string, code: string, now = Date.now()): number | null {
+export function match_totp(secret: string, code: string, now = Date.now()): number | null {
   const given = code.replace(/\s/g, "");
   if (!/^\d{6}$/.test(given)) return null;
-  const step = currentStep(now);
+  const step = current_step(now);
   for (const s of [step, step - 1, step + 1]) {
-    if (timingSafeEqual(Buffer.from(totpAt(secret, s)), Buffer.from(given))) return s;
+    if (timingSafeEqual(Buffer.from(totp_at(secret, s)), Buffer.from(given))) return s;
   }
   return null;
 }
 
 /** The link authenticator apps read from the QR code. */
-export const otpauthUrl = (secret: string, account: string, issuer = "Catorella") =>
+export const otpauth_url = (secret: string, account: string, issuer = "WizCatalog") =>
   `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
 
 /** Ten one-time recovery codes like "k7m2-9qpx-4hfd", for when the phone is lost. */
-export function newRecoveryCodes(count = 10): string[] {
+export function new_recovery_codes(count = 10): string[] {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
   return Array.from({ length: count }, () => {
     const b = randomBytes(12);
@@ -86,4 +86,4 @@ export function newRecoveryCodes(count = 10): string[] {
   });
 }
 
-export const normalizeRecoveryCode = (code: string) => code.toLowerCase().replace(/[^a-z0-9]/g, "");
+export const normalize_recovery_code = (code: string) => code.toLowerCase().replace(/[^a-z0-9]/g, "");

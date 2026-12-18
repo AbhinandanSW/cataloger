@@ -22,8 +22,8 @@ export function TocRow({ entry, index, total, page, pageCount, editable, autoFoc
   const action_class = "size-7 text-sm not-disabled:hover:bg-accent-soft not-disabled:hover:text-accent";
 
   return (
-    <li style={{ marginLeft: entry.level * 28 }} className="flex items-center gap-3 rounded-md border border-line bg-surface px-2.5 py-2 focus-within:border-accent">
-      <span className="grid h-[46px] w-[34px] flex-none place-items-center bg-surface-2 shadow-[0_1px_2px_rgba(15,36,26,0.12)]">
+    <li style={{ marginLeft: entry.level * 28 }} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-line bg-surface px-2.5 py-2 focus-within:border-accent">
+      <span className="grid h-[46px] w-[34px] flex-none place-items-center bg-surface-2 shadow-[0_1px_2px_rgba(0,0,0,0.12)]">
         {page?.images && (
           // eslint-disable-next-line @next/next/no-img-element -- thumbnails from our API
           <img src={page.images.thumb} alt="" className="max-h-full max-w-full" />
@@ -39,7 +39,7 @@ export function TocRow({ entry, index, total, page, pageCount, editable, autoFoc
         disabled={!editable}
         onChange={(event) => onChange({ title: event.target.value })}
         className={cn(
-          "h-[34px] min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2.5 text-ink hover:border-line-strong hover:bg-surface-2 focus:border-line-strong focus:bg-surface-2 focus:outline-none",
+          "h-[34px] min-w-0 flex-1 basis-[160px] rounded-md border border-transparent bg-transparent px-2.5 text-ink hover:border-line-strong hover:bg-surface-2 focus:border-line-strong focus:bg-surface-2 focus:outline-none",
           entry.level === 0 && "font-semibold",
         )}
       />
@@ -59,7 +59,7 @@ export function TocRow({ entry, index, total, page, pageCount, editable, autoFoc
       </label>
 
       {editable && (
-        <span className="flex gap-0.5">
+        <span className="ml-auto flex gap-0.5">
           <IconButton label="Outdent" size="sm" className={action_class} disabled={entry.level === 0} onClick={() => onChange({ level: entry.level - 1 })}>
             ⇤
           </IconButton>

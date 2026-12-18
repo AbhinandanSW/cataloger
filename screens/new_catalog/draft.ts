@@ -1,4 +1,4 @@
-import { catalogRecipeSchema, type CatalogLayout, type CatalogPageSize, type CatalogRecipe } from "@/types/catalog";
+import { catalog_recipe_schema, type CatalogLayout, type CatalogPageSize, type CatalogRecipe } from "@/types/catalog";
 import type { PublicationLayout } from "@/types/enums";
 
 /**
@@ -41,7 +41,7 @@ export const STEPS = ["Products", "Look", "Cover & back", "Review"] as const;
 
 export const MAX_SECTIONS = 30;
 
-export function newSection(fields: Partial<SectionDraft> = {}): SectionDraft {
+export function new_section(fields: Partial<SectionDraft> = {}): SectionDraft {
   return { id: crypto.randomUUID().slice(0, 8), title: "All products", intro: "", layout: "grid4", source: "all", value: "", skus: "", limit: 48, ...fields };
 }
 
@@ -59,13 +59,13 @@ export const INITIAL_DRAFT: Draft = {
   layout: "booklet",
   backText: "",
   backUrl: "",
-  sections: [newSection()],
+  sections: [new_section()],
 };
 
 /** "Home > Kitchen > Mugs" → "Mugs", as a section title. */
-export const lastCategoryPart = (category: string) => category.split(/[>/]/).pop()!.trim().slice(0, 80);
+export const last_category_part = (category: string) => category.split(/[>/]/).pop()!.trim().slice(0, 80);
 
-function sectionProducts(section: SectionDraft) {
+function section_products(section: SectionDraft) {
   if (section.source === "skus") return { mode: "skus", skus: section.skus.split(/[\s,;]+/).filter(Boolean) };
 
   return {
@@ -78,11 +78,11 @@ function sectionProducts(section: SectionDraft) {
 }
 
 /** The recipe the server gets, or the first problem with the draft in words. */
-export function toRecipe(draft: Draft): { recipe: CatalogRecipe } | { error: string } {
+export function to_recipe(draft: Draft): { recipe: CatalogRecipe } | { error: string } {
   const back_text = draft.backText.trim();
   const back_url = draft.backUrl.trim();
 
-  const parsed = catalogRecipeSchema.safeParse({
+  const parsed = catalog_recipe_schema.safeParse({
     pageSize: draft.pageSize,
     accentColor: draft.accentColor,
     show: draft.show,
@@ -95,7 +95,7 @@ export function toRecipe(draft: Draft): { recipe: CatalogRecipe } | { error: str
       title: section.title,
       intro: section.intro.trim() || undefined,
       layout: section.layout,
-      products: sectionProducts(section),
+      products: section_products(section),
     })),
     backPage: back_text || back_url ? { text: back_text || undefined, url: back_url || undefined } : undefined,
   });

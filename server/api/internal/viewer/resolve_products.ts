@@ -1,25 +1,25 @@
 import { db, schema } from "@/server/db/client";
 import {
-    resolveProductsBody,
+    resolve_products_body,
     type ProductCard,
 } from "@/types/api";
 import { and, eq, inArray } from "drizzle-orm";
-import { json, notFound, parseBody } from "@/server/http/responses";
+import { json, not_found, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 
 /** POST /v/products/resolve — SKUs in, live price, stock and photos out. */
 export async function resolve_products({ req }: HandlerContext): Promise<Response> {
-  const body = await parseBody(req, resolveProductsBody);
+  const body = await parse_body(req, resolve_products_body);
   const [pub] = await db
     .select({ workspaceId: schema.publications.workspaceId })
     .from(schema.publications)
     .where(eq(schema.publications.id, body.publicationId));
-  if (!pub) throw notFound("Publication");
+  if (!pub) throw not_found("Publication");
 
   const rows = await db
-    .select({ p: schema.products, currency: schema.productFeeds.currency })
+    .select({ p: schema.products, currency: schema.product_feeds.currency })
     .from(schema.products)
-    .innerJoin(schema.productFeeds, eq(schema.productFeeds.id, schema.products.feedId))
+    .innerJoin(schema.product_feeds, eq(schema.product_feeds.id, schema.products.feedId))
     .where(
       and(
         eq(schema.products.workspaceId, pub.workspaceId),
@@ -28,9 +28,9 @@ export async function resolve_products({ req }: HandlerContext): Promise<Respons
       ),
     );
 
-  const bySku = new Map(rows.map((r) => [r.p.sku, r]));
+  const by_sku = new Map(rows.map((r) => [r.p.sku, r]));
   const cards: ProductCard[] = body.skus.flatMap((sku) => {
-    const r = bySku.get(sku);
+    const r = by_sku.get(sku);
     if (!r) return [];
     return [
       {

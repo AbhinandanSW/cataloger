@@ -10,7 +10,7 @@ import { z } from "zod";
 
 const unit = z.number().min(0).max(1);
 
-const rectShapeSchema = z.object({
+const rect_shape_schema = z.object({
   kind: z.literal("rect"),
   x: unit,
   y: unit,
@@ -21,7 +21,7 @@ const rectShapeSchema = z.object({
 // ---- field rules (messages are shown to editors as-is) -----------------------
 
 /** Web address, email (mailto:) or phone (tel:). Blocks javascript: and friends. */
-const linkUrl = z
+const link_url = z
   .string()
   .trim()
   .regex(
@@ -29,12 +29,12 @@ const linkUrl = z
     "Enter a web address, email (mailto:) or phone (tel:)",
   );
 
-const webUrl = z
+const web_url = z
   .string()
   .trim()
   .regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, "Enter the address of the page to show");
 
-const videoUrl = z
+const video_url = z
   .string()
   .trim()
   .regex(/(youtube\.com\/watch\?v=|youtu\.be\/|vimeo\.com\/\d+|\.mp4($|\?))/i, "Paste a YouTube, Vimeo or .mp4 link");
@@ -43,8 +43,8 @@ export const ACTION_KEY_RE = /^[a-z0-9_]+$/;
 
 // ---- actions -------------------------------------------------------------
 
-const hotspotActionSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("link"), url: linkUrl, newTab: z.boolean().default(true) }),
+const hotspot_action_schema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("link"), url: link_url, newTab: z.boolean().default(true) }),
   z.object({ type: z.literal("page"), page: z.number().int().min(1, "Choose a page") }),
   z.object({
     type: z.literal("product"),
@@ -64,13 +64,13 @@ const hotspotActionSchema = z.discriminatedUnion("type", [
     type: z.literal("video"),
     source: z.enum(["upload", "youtube", "vimeo"]),
     assetId: z.string().optional(), // when source = upload
-    url: videoUrl.optional(), // when source = youtube / vimeo
+    url: video_url.optional(), // when source = youtube / vimeo
     display: z.enum(["inline", "popup"]).default("popup"),
     autoplay: z.boolean().default(false),
   }),
   z.object({
     type: z.literal("external"),
-    url: webUrl,
+    url: web_url,
     maxWidth: z.number().int().positive().optional(),
     maxHeight: z.number().int().positive().optional(),
   }),
@@ -86,9 +86,9 @@ const hotspotActionSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export const hotspotSchema = z.object({
+export const hotspot_schema = z.object({
   id: z.string().min(1),
-  shape: rectShapeSchema,
+  shape: rect_shape_schema,
   style: z
     .object({
       icon: z.enum(["pulse", "tag", "hidden"]).default("pulse"),
@@ -98,30 +98,30 @@ export const hotspotSchema = z.object({
     .optional(),
   label: z.string().max(200).optional(),
   zIndex: z.number().int().default(0),
-  action: hotspotActionSchema,
+  action: hotspot_action_schema,
 });
 
-export const pageOverlaysSchema = z.object({
+export const page_overlays_schema = z.object({
   schemaVersion: z.literal(1),
-  items: z.array(hotspotSchema),
+  items: z.array(hotspot_schema),
 });
 
-export type RectShape = z.infer<typeof rectShapeSchema>;
-export type HotspotAction = z.infer<typeof hotspotActionSchema>;
+export type RectShape = z.infer<typeof rect_shape_schema>;
+export type HotspotAction = z.infer<typeof hotspot_action_schema>;
 export type HotspotActionType = HotspotAction["type"];
-export type Hotspot = z.infer<typeof hotspotSchema>;
-export type PageOverlays = z.infer<typeof pageOverlaysSchema>;
+export type Hotspot = z.infer<typeof hotspot_schema>;
+export type PageOverlays = z.infer<typeof page_overlays_schema>;
 
 export const EMPTY_OVERLAYS: PageOverlays = { schemaVersion: 1, items: [] };
 
 // ---- table of contents ----------------------------------------------------------
 
 /** One line in a publication's table of contents; `level` indents it (0 = chapter). */
-export const tocEntrySchema = z.object({
+export const toc_entry_schema = z.object({
   id: z.string().min(1).max(64),
   title: z.string().trim().min(1).max(200),
   page: z.number().int().min(1),
   level: z.number().int().min(0).max(2),
 });
-export const tocSchema = z.array(tocEntrySchema).max(500);
-export type TocEntry = z.infer<typeof tocEntrySchema>;
+export const toc_schema = z.array(toc_entry_schema).max(500);
+export type TocEntry = z.infer<typeof toc_entry_schema>;

@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { scrollParent } from "@/hooks/use_windowing";
+import { scroll_parent } from "@/hooks/use_windowing";
 
 /** How far the pointer must travel before a press becomes a drag. */
 const DRAG_THRESHOLD = 6;
@@ -31,7 +31,7 @@ export function usePageDrag({ grid, order, selected, enabled, onSelect, onDrop }
   const just_dropped = useRef(false);
 
   /** The gap index under a point: before the card's middle is before it, else after. */
-  function gapAt(x: number, y: number, current: number | null): number | null {
+  function gap_at(x: number, y: number, current: number | null): number | null {
     const card = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-index]");
     if (card) {
       const index = Number(card.dataset.index);
@@ -48,12 +48,12 @@ export function usePageDrag({ grid, order, selected, enabled, onSelect, onDrop }
     return current;
   }
 
-  function onPointerDown(event: ReactPointerEvent, id: string) {
+  function on_pointer_down(event: ReactPointerEvent, id: string) {
     if (!enabled || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
     const start_x = event.clientX;
     const start_y = event.clientY;
-    const scroller = scrollParent(grid.current);
+    const scroller = scroll_parent(grid.current);
     let moving: Set<string> | null = null;
     let gap: number | null = null;
     let last_y = start_y;
@@ -80,7 +80,7 @@ export function usePageDrag({ grid, order, selected, enabled, onSelect, onDrop }
       }
       move_event.preventDefault();
       last_y = move_event.clientY;
-      gap = gapAt(move_event.clientX, move_event.clientY, gap);
+      gap = gap_at(move_event.clientX, move_event.clientY, gap);
       set_drop_gap(gap);
       set_ghost({ x: move_event.clientX, y: move_event.clientY, id: moving.has(id) ? id : [...moving][0], count: moving.size });
     };
@@ -111,11 +111,11 @@ export function usePageDrag({ grid, order, selected, enabled, onSelect, onDrop }
   }
 
   /** True once for the click that ends a drag. */
-  function consumeDropClick() {
+  function consume_drop_click() {
     if (!just_dropped.current) return false;
     just_dropped.current = false;
     return true;
   }
 
-  return { dragging, dropGap: drop_gap, ghost, onPointerDown, consumeDropClick };
+  return { dragging, dropGap: drop_gap, ghost, onPointerDown: on_pointer_down, consumeDropClick: consume_drop_click };
 }

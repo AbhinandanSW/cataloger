@@ -8,7 +8,7 @@ import { FormError } from "@/components/form_error";
 import { PageHeader } from "@/components/page_header";
 import { StudioPage } from "@/components/studio_page";
 import { BRAND } from "@/common/brand";
-import { hasEditRights } from "@/common/roles";
+import { has_edit_rights } from "@/common/roles";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import { useOrders } from "@/hooks/queries/use_orders";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
@@ -74,7 +74,7 @@ export function SalesScreen() {
         </>
       )}
 
-      {open_id && <OrderDialog ws={ws} id={open_id} canEdit={hasEditRights(workspace.data?.role)} onClose={() => set_open_id(null)} />}
+      {open_id && <OrderDialog ws={ws} id={open_id} canEdit={has_edit_rights(workspace.data?.role)} onClose={() => set_open_id(null)} />}
     </StudioPage>
   );
 }

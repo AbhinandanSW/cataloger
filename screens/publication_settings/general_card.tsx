@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { FormError, fieldErrors } from "@/components/form_error";
+import { FormError, field_errors } from "@/components/form_error";
 import { SectionCard } from "@/components/section_card";
-import { folderOptions } from "@/common/folder_tree";
+import { folder_options } from "@/common/folder_tree";
 import { useFolders } from "@/hooks/queries/use_folders";
 import { useUpdatePublication } from "@/hooks/queries/use_publications";
 import type { PublicationDetail } from "@/types/api";
@@ -17,7 +17,7 @@ const LAYOUT_OPTIONS = [
   { value: "single", label: "Single pages", description: "One page at a time, also on desktop" },
 ] as const;
 
-const toSlug = (text: string) =>
+const to_slug = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, "-")
@@ -33,7 +33,7 @@ export function GeneralCard({ ws, publication, canEdit }: { ws: string; publicat
   const [layout, set_layout] = useState<PublicationLayout>(publication.layout);
   const [saved, set_saved] = useState(false);
 
-  const errors = fieldErrors(update.error);
+  const errors = field_errors(update.error);
   const slug_valid = SLUG_PATTERN.test(slug);
   const changes = {
     ...(name.trim() !== publication.name && { name: name.trim() }),
@@ -66,7 +66,7 @@ export function GeneralCard({ ws, publication, canEdit }: { ws: string; publicat
           <TextField
             label="Address"
             value={slug}
-            onChange={(event) => edit(set_slug)(toSlug(event.target.value))}
+            onChange={(event) => edit(set_slug)(to_slug(event.target.value))}
             error={slug_valid ? errors.slug : "Use 2–120 lowercase letters, numbers and dashes"}
             hint={
               <>
@@ -75,7 +75,7 @@ export function GeneralCard({ ws, publication, canEdit }: { ws: string; publicat
             }
           />
           <div className="grid gap-3.5 min-[861px]:grid-cols-2">
-            <Select label="Folder" value={folder_id} disabled={!canEdit} onChange={edit(set_folder_id)} options={folderOptions(folders.data ?? [])} />
+            <Select label="Folder" value={folder_id} disabled={!canEdit} onChange={edit(set_folder_id)} options={folder_options(folders.data ?? [])} />
             <Select label="Page layout" value={layout} disabled={!canEdit} onChange={edit(set_layout)} options={[...LAYOUT_OPTIONS]} />
           </div>
         </fieldset>

@@ -67,7 +67,7 @@ Password-reset and two-step emails. Without it the app still works; the emails j
 
 1. Google Account > **Security** > turn on **2-Step Verification**.
 2. Search the account settings for **App passwords** > create "Flipbook" > copy the 16 characters.
-3. `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=you@gmail.com`, `SMTP_PASS=<app password>`, `MAIL_FROM=Catorella <you@gmail.com>`
+3. `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=you@gmail.com`, `SMTP_PASS=<app password>`, `MAIL_FROM=WizCatalog <you@gmail.com>`
 
 ### 5. Try the demo
 

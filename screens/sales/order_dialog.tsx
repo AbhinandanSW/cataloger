@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { FormError } from "@/components/form_error";
 import { Modal } from "@/components/modal";
-import { formatPrice, timeAgo } from "@/common/format";
+import { format_price, time_ago } from "@/common/format";
 import { useOrder, useUpdateOrder } from "@/hooks/queries/use_orders";
 import type { OrderDetail } from "@/types/api";
 import { ORDER_STATUSES } from "@/types/enums";
@@ -76,10 +76,10 @@ function OrderLines({ order }: { order: OrderDetail }) {
                 )}
               </b>
               <small className="text-muted">
-                <code>{item.sku}</code> · {item.qty} × {formatPrice(item.price, order.currency)}
+                <code>{item.sku}</code> · {item.qty} × {format_price(item.price, order.currency)}
               </small>
             </span>
-            <b className="whitespace-nowrap tabular-nums">{formatPrice((item.price ?? 0) * item.qty, order.currency)}</b>
+            <b className="whitespace-nowrap tabular-nums">{format_price((item.price ?? 0) * item.qty, order.currency)}</b>
           </li>
         ))}
       </ul>
@@ -87,7 +87,7 @@ function OrderLines({ order }: { order: OrderDetail }) {
         <span className="text-sm text-muted">
           Total · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
         </span>
-        <b>{formatPrice(order.total, order.currency)}</b>
+        <b>{format_price(order.total, order.currency)}</b>
       </div>
     </>
   );
@@ -105,7 +105,7 @@ function OrderContact({ order }: { order: OrderDetail }) {
   if (order.name) rows.push(["Name", order.name]);
   if (order.phone) rows.push(["Phone", <a key="phone" href={`tel:${order.phone}`}>{order.phone}</a>]);
   if (order.note) rows.push(["Note", <span key="note" className="whitespace-pre-wrap">{order.note}</span>]);
-  rows.push(["Synced", order.syncedAt ? `${timeAgo(new Date(order.syncedAt))}${order.externalId ? ` · ${order.externalId}` : ""}` : "Not copied to another system yet"]);
+  rows.push(["Synced", order.syncedAt ? `${time_ago(new Date(order.syncedAt))}${order.externalId ? ` · ${order.externalId}` : ""}` : "Not copied to another system yet"]);
 
   return (
     <dl className="m-0 grid gap-2 rounded-md bg-surface-2 p-3">

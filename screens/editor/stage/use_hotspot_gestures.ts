@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
-import { clamp01, normalizeRect, rectFromPoints } from "@/common/geometry";
+import { clamp01, normalize_rect, rect_from_points } from "@/common/geometry";
 import { useEditorStore } from "@/stores/use_editor_store";
 import type { Hotspot, RectShape } from "@/types/overlay";
 import type { Corner } from "./hotspot_box";
@@ -16,7 +16,7 @@ export type GesturePreview = { id: string | null; shape: RectShape };
 const MIN_DRAWN = 0.02;
 const DEFAULT_BOX = { w: 0.2, h: 0.1 };
 
-const sameRect = (a: RectShape, b: RectShape) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+const same_rect = (a: RectShape, b: RectShape) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 /** A corner drag: the dragged corner follows the pointer, the opposite one stays. */
 function resized(original: RectShape, corner: Corner, x: number, y: number) {
@@ -24,7 +24,7 @@ function resized(original: RectShape, corner: Corner, x: number, y: number) {
   const right = corner === "tr" || corner === "br" ? x : original.x + original.w;
   const top = corner === "tl" || corner === "tr" ? y : original.y;
   const bottom = corner === "bl" || corner === "br" ? y : original.y + original.h;
-  return rectFromPoints(left, top, right, bottom);
+  return rect_from_points(left, top, right, bottom);
 }
 
 /**
@@ -32,7 +32,7 @@ function resized(original: RectShape, corner: Corner, x: number, y: number) {
  * press a hotspot to select it, drag to move it, or drag a corner to resize it. Changes reach
  * the store once, on release, so each gesture is one undo step.
  */
-export function useHotspotGestures(page: RefObject<HTMLDivElement | null>, pageNumber: number, items: Hotspot[]) {
+export function useHotspotGestures(page: RefObject<HTMLDivElement | null>, page_number: number, items: Hotspot[]) {
   const gesture = useRef<Gesture | null>(null);
   const [preview, set_preview_state] = useState<GesturePreview | null>(null);
   // Mirrors the preview synchronously, so pointer-up never reads a stale render on fast drags.
@@ -49,7 +49,7 @@ export function useHotspotGestures(page: RefObject<HTMLDivElement | null>, pageN
     return { x: clamp01((event.clientX - box.left) / box.width), y: clamp01((event.clientY - box.top) / box.height) };
   }
 
-  function onPointerDown(event: PointerEvent) {
+  function on_pointer_down(event: PointerEvent) {
     if (event.button !== 0) return;
     const { x, y } = point(event);
     const target = event.target as HTMLElement;
@@ -63,7 +63,7 @@ export function useHotspotGestures(page: RefObject<HTMLDivElement | null>, pageN
     } else if (hotspot_id) {
       const hotspot = items.find((item) => item.id === hotspot_id);
       if (!hotspot || hotspot.shape.kind !== "rect") return;
-      state.select({ page: pageNumber, id: hotspot_id });
+      state.select({ page: page_number, id: hotspot_id });
       gesture.current = corner
         ? { kind: "resize", id: hotspot_id, corner, original: hotspot.shape }
         : { kind: "move", id: hotspot_id, start_x: x, start_y: y, original: hotspot.shape };
@@ -76,22 +76,22 @@ export function useHotspotGestures(page: RefObject<HTMLDivElement | null>, pageN
     event.preventDefault();
   }
 
-  function onPointerMove(event: PointerEvent) {
+  function on_pointer_move(event: PointerEvent) {
     const current = gesture.current;
     if (!current) return;
     const { x, y } = point(event);
 
     if (current.kind === "draw") {
-      set_preview({ id: null, shape: rectFromPoints(current.start_x, current.start_y, x, y) });
+      set_preview({ id: null, shape: rect_from_points(current.start_x, current.start_y, x, y) });
     } else if (current.kind === "move") {
       const { original } = current;
-      set_preview({ id: current.id, shape: normalizeRect({ ...original, x: original.x + x - current.start_x, y: original.y + y - current.start_y }) });
+      set_preview({ id: current.id, shape: normalize_rect({ ...original, x: original.x + x - current.start_x, y: original.y + y - current.start_y }) });
     } else {
       set_preview({ id: current.id, shape: resized(current.original, current.corner, x, y) });
     }
   }
 
-  function onPointerUp() {
+  function on_pointer_up() {
     const current = gesture.current;
     const shown = preview_ref.current;
     gesture.current = null;
@@ -103,18 +103,18 @@ export function useHotspotGestures(page: RefObject<HTMLDivElement | null>, pageN
       if (state.tool === "select") return;
       const clicked = shown.shape.w < MIN_DRAWN || shown.shape.h < MIN_DRAWN;
       const shape = clicked
-        ? normalizeRect({ kind: "rect", x: current.start_x - DEFAULT_BOX.w / 2, y: current.start_y - DEFAULT_BOX.h / 2, ...DEFAULT_BOX })
+        ? normalize_rect({ kind: "rect", x: current.start_x - DEFAULT_BOX.w / 2, y: current.start_y - DEFAULT_BOX.h / 2, ...DEFAULT_BOX })
         : shown.shape;
-      state.addHotspot(pageNumber, shape, state.tool);
-    } else if (!sameRect(current.original, shown.shape)) {
-      state.updateHotspot(pageNumber, current.id, { shape: shown.shape });
+      state.addHotspot(page_number, shape, state.tool);
+    } else if (!same_rect(current.original, shown.shape)) {
+      state.updateHotspot(page_number, current.id, { shape: shown.shape });
     }
   }
 
-  function onPointerCancel() {
+  function on_pointer_cancel() {
     gesture.current = null;
     set_preview(null);
   }
 
-  return { preview, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } };
+  return { preview, handlers: { onPointerDown: on_pointer_down, onPointerMove: on_pointer_move, onPointerUp: on_pointer_up, onPointerCancel: on_pointer_cancel } };
 }

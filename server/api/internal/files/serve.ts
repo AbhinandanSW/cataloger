@@ -1,6 +1,6 @@
-import { fileInfo, mimeFor, remote, signedGetUrl, streamFile } from "@/server/services/storage";
+import { file_info, mime_for, remote, signed_get_url, stream_file } from "@/server/services/storage";
 import { Readable } from "node:stream";
-import { notFound } from "@/server/http/responses";
+import { not_found } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 
 /**
@@ -14,19 +14,19 @@ export async function serve_file({ req, params }: HandlerContext): Promise<Respo
     // Object storage serves the bytes (and ranges) itself; send the browser there.
     let url: string;
     try {
-      url = await signedGetUrl(key, 3600);
+      url = await signed_get_url(key, 3600);
     } catch {
-      throw notFound("File");
+      throw not_found("File");
     }
     return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "private, max-age=600" } });
   }
   let info: { size: number } | null = null;
   try {
-    info = await fileInfo(key);
+    info = await file_info(key);
   } catch {
-    throw notFound("File"); // invalid key
+    throw not_found("File"); // invalid key
   }
-  if (!info) throw notFound("File");
+  if (!info) throw not_found("File");
 
   // Page image and asset keys contain ids, so a key's bytes never change.
   const cache = key.startsWith("pages/") || key.startsWith("assets/") ? "public, max-age=31536000, immutable" : "private, max-age=60";
@@ -40,11 +40,11 @@ export async function serve_file({ req, params }: HandlerContext): Promise<Respo
       return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${info.size}` } });
     }
     start = Math.max(0, start);
-    const body = Readable.toWeb(streamFile(key, { start, end })) as ReadableStream;
+    const body = Readable.toWeb(stream_file(key, { start, end })) as ReadableStream;
     return new Response(body, {
       status: 206,
       headers: {
-        "Content-Type": mimeFor(key),
+        "Content-Type": mime_for(key),
         "Content-Length": String(end - start + 1),
         "Content-Range": `bytes ${start}-${end}/${info.size}`,
         "Accept-Ranges": "bytes",
@@ -52,10 +52,10 @@ export async function serve_file({ req, params }: HandlerContext): Promise<Respo
       },
     });
   }
-  const body = Readable.toWeb(streamFile(key)) as ReadableStream;
+  const body = Readable.toWeb(stream_file(key)) as ReadableStream;
   return new Response(body, {
     headers: {
-      "Content-Type": mimeFor(key),
+      "Content-Type": mime_for(key),
       "Content-Length": String(info.size),
       "Accept-Ranges": "bytes",
       "Cache-Control": cache,

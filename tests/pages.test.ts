@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { EditorPage, PresignResponse, PublicationDetail, PublicationSummary, ViewerPagesChunk, WorkspaceResponse } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
-import { drainJobs } from "@/worker/jobs";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 const portrait = (text: string) => ({ w: 595, h: 842, text });
 
 async function upload(c: TestClient, pages: string[]) {
-  const bytes = makeTestPdf(pages.map(portrait));
+  const bytes = make_test_pdf(pages.map(portrait));
   const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: "x.pdf", contentType: "application/pdf", size: bytes.byteLength });
   await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes);
   return pre.body.uploadKey;
@@ -19,18 +19,18 @@ async function setup() {
   await c.signup("Editor");
   const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Pages" })).body.workspace.slug;
   const pub = (await c.post<PublicationSummary>(`/workspaces/${ws}/publications`, { name: "Book", uploadKey: await upload(c, ["A", "B", "C", "D"]) })).body;
-  await drainJobs();
+  await drain_jobs();
   return { c, ws, id: pub.id };
 }
 
-const getPages = async (c: TestClient, id: string) => (await c.get<EditorPage[]>(`/publications/${id}/pages`)).body;
+const get_pages = async (c: TestClient, id: string) => (await c.get<EditorPage[]>(`/publications/${id}/pages`)).body;
 const jump = (id: string, page: number): Hotspot => ({ id, zIndex: 0, shape: { kind: "rect", x: 0.1, y: 0.1, w: 0.2, h: 0.2 }, action: { type: "page", page } });
 const product = (id: string, skus: string[]): Hotspot => ({ id, zIndex: 0, shape: { kind: "rect", x: 0.5, y: 0.5, w: 0.2, h: 0.2 }, action: { type: "product", skus, open: "overlay" } });
 
 describe("page manager", () => {
   it("reorders and deletes pages; jumps, contents and product refs follow", async () => {
     const { c, id } = await setup();
-    let pages = await getPages(c, id);
+    let pages = await get_pages(c, id);
     const [a, b, cc] = pages; // page D is left out of the new order below
     await c.put(`/publications/${id}/pages/1/overlays`, { overlays: { schemaVersion: 1, items: [jump("to-c", 3), jump("to-d", 4), product("multi", ["SKU-1", "SKU-2"])] }, version: a.overlaysVersion });
     expect(
@@ -69,14 +69,14 @@ describe("page manager", () => {
 
   it("inserts the pages of another PDF at a position", async () => {
     const { c, id } = await setup();
-    const before = await getPages(c, id);
+    const before = await get_pages(c, id);
     expect((await c.post(`/publications/${id}/pages/insert`, { uploadKey: await upload(c, ["X", "Y"]), after: 9 })).status).toBe(400);
     const res = await c.post<PublicationDetail>(`/publications/${id}/pages/insert`, { uploadKey: await upload(c, ["X", "Y"]), after: 1 });
     expect(res.status).toBe(202);
     expect(res.body.processingStatus).toBe("queued");
-    await drainJobs();
+    await drain_jobs();
 
-    const after = await getPages(c, id);
+    const after = await get_pages(c, id);
     expect(after).toHaveLength(6);
     expect(after[0].id).toBe(before[0].id);
     expect(after[3].id).toBe(before[1].id);
@@ -86,33 +86,33 @@ describe("page manager", () => {
 
   it("replaces the PDF keeping hotspots by page number", async () => {
     const { c, id } = await setup();
-    const pages = await getPages(c, id);
+    const pages = await get_pages(c, id);
     await c.put(`/publications/${id}/pages/2/overlays`, { overlays: { schemaVersion: 1, items: [product("p", ["SKU-9"])] }, version: pages[1].overlaysVersion });
     const res = await c.post<PublicationDetail>(`/publications/${id}/replace-pdf`, { uploadKey: await upload(c, ["N1", "N2"]) });
     expect(res.status).toBe(202);
-    await drainJobs();
-    const now = await getPages(c, id);
+    await drain_jobs();
+    const now = await get_pages(c, id);
     expect(now).toHaveLength(2);
     expect(now[1].overlays.items.map((h) => h.id)).toEqual(["p"]);
   });
 
   it("duplicates, restores a version and imports hotspots", async () => {
     const { c, ws, id } = await setup();
-    let pages = await getPages(c, id);
+    let pages = await get_pages(c, id);
     await c.put(`/publications/${id}/pages/1/overlays`, { overlays: { schemaVersion: 1, items: [product("v1", ["A-1", "A-2"])] }, version: pages[0].overlaysVersion });
     await c.post(`/publications/${id}/publish`);
-    pages = await getPages(c, id);
+    pages = await get_pages(c, id);
     await c.put(`/publications/${id}/pages/1/overlays`, { overlays: { schemaVersion: 1, items: [] }, version: pages[0].overlaysVersion });
 
     const restored = await c.post(`/publications/${id}/versions/1/restore`);
     expect(restored.status).toBe(200);
-    pages = await getPages(c, id);
+    pages = await get_pages(c, id);
     expect(pages[0].overlays.items.map((h) => h.id)).toEqual(["v1"]);
 
     const copy = await c.post<PublicationSummary>(`/publications/${id}/duplicate`, {});
     expect(copy.status).toBe(201);
     expect(copy.body).toMatchObject({ name: "Book (copy)", slug: "book-copy", status: "draft", pageCount: 4, processingStatus: "ready" });
-    const copied = await getPages(c, copy.body.id);
+    const copied = await get_pages(c, copy.body.id);
     expect(copied[0].overlays.items.map((h) => h.id)).toEqual(["v1"]);
     // The copy has its own image files.
     expect(copied[0].images?.md).toContain(copy.body.id);

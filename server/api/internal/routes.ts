@@ -41,6 +41,7 @@ import { create_folder } from "./folders/create";
 import { delete_folder } from "./folders/delete";
 import { get_folder_tree } from "./folders/tree";
 import { update_folder } from "./folders/update";
+import { get_jobs_status } from "./admin/jobs";
 import { check_health } from "./health/check";
 import { invite_member } from "./members/invite";
 import { list_members } from "./members/list";
@@ -76,6 +77,13 @@ import { update_publication } from "./publications/update";
 import { list_publication_versions } from "./publications/versions";
 import { presign_upload } from "./uploads/presign";
 import { receive_upload } from "./uploads/receive";
+import {
+  abort_multipart_upload,
+  complete_multipart_upload,
+  list_upload_parts,
+  receive_upload_part,
+  start_multipart_upload,
+} from "./uploads/multipart";
 import { list_archive } from "./viewer/archive";
 import { track_events } from "./viewer/events";
 import { get_manifest } from "./viewer/manifest";
@@ -95,6 +103,7 @@ import { update_workspace } from "./workspaces/update";
  */
 export const internal_routes: Route[] = [  // Health
   { method: "GET", path: "/health", auth: "public", handler: check_health },
+  { method: "GET", path: "/admin/jobs", auth: "user", handler: get_jobs_status },
 
   // Auth
   { method: "POST", path: "/auth/signup", auth: "public", handler: sign_up },
@@ -135,6 +144,11 @@ export const internal_routes: Route[] = [  // Health
   // Uploads (local stand-in for signed S3 URLs)
   { method: "POST", path: "/uploads/presign", auth: "user", handler: presign_upload },
   { method: "PUT", path: "/uploads/:key", auth: "user", handler: receive_upload },
+  { method: "POST", path: "/uploads/multipart", auth: "user", handler: start_multipart_upload },
+  { method: "GET", path: "/uploads/:key/parts", auth: "user", handler: list_upload_parts },
+  { method: "PUT", path: "/uploads/:key/parts/:n", auth: "user", handler: receive_upload_part },
+  { method: "POST", path: "/uploads/:key/complete", auth: "user", handler: complete_multipart_upload },
+  { method: "DELETE", path: "/uploads/:key", auth: "user", handler: abort_multipart_upload },
 
   // Publications
   { method: "GET", path: "/workspaces/:ws/publications", auth: "user", handler: list_publications },

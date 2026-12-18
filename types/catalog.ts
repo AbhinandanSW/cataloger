@@ -27,13 +27,13 @@ export const PAGE_SIZE_POINTS: Record<CatalogPageSize, { w: number; h: number; l
 };
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #1d4d43");
-const webUrl = z
+const web_url = z
   .string()
   .trim()
   .regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, "Enter a web address starting with https://");
 
 /** Which products a section shows: picked by SKU (in that order), or by filter. */
-export const catalogProductsSchema = z.discriminatedUnion("mode", [
+export const catalog_products_schema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("skus"),
     skus: z.array(z.string().trim().min(1)).min(1, "Add at least one SKU").max(300),
@@ -46,18 +46,18 @@ export const catalogProductsSchema = z.discriminatedUnion("mode", [
     limit: z.number().int().min(1).max(300).default(48),
   }),
 ]);
-export type CatalogProducts = z.infer<typeof catalogProductsSchema>;
+export type CatalogProducts = z.infer<typeof catalog_products_schema>;
 
-export const catalogSectionSchema = z.object({
+export const catalog_section_schema = z.object({
   id: z.string().min(1).max(64),
   title: z.string().trim().min(1, "Give the section a title").max(80),
   intro: z.string().trim().max(600).optional(),
   layout: z.enum(CATALOG_LAYOUTS).default("grid4"),
-  products: catalogProductsSchema,
+  products: catalog_products_schema,
 });
-export type CatalogSection = z.infer<typeof catalogSectionSchema>;
+export type CatalogSection = z.infer<typeof catalog_section_schema>;
 
-export const catalogRecipeSchema = z.object({
+export const catalog_recipe_schema = z.object({
   pageSize: z.enum(CATALOG_PAGE_SIZES).default("a4"),
   accentColor: hex.default("#1d4d43"),
   /** What each product card shows. */
@@ -81,13 +81,13 @@ export const catalogRecipeSchema = z.object({
     /** An image from Media; without one the cover shows the first products. */
     imageAssetId: z.string().optional(),
   }),
-  sections: z.array(catalogSectionSchema).min(1, "Add at least one section").max(30),
+  sections: z.array(catalog_section_schema).min(1, "Add at least one section").max(30),
   backPage: z
     .object({
       text: z.string().trim().max(300).optional(),
-      url: webUrl.optional(),
+      url: web_url.optional(),
     })
     .optional(),
 });
-export type CatalogRecipe = z.infer<typeof catalogRecipeSchema>;
-export type CatalogRecipeInput = z.input<typeof catalogRecipeSchema>;
+export type CatalogRecipe = z.infer<typeof catalog_recipe_schema>;
+export type CatalogRecipeInput = z.input<typeof catalog_recipe_schema>;

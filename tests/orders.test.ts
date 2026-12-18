@@ -13,9 +13,9 @@ import type {
   PublicationDetail,
   WorkspaceResponse,
 } from "@/types/api";
-import { drainJobs } from "@/worker/jobs";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 const TSV = [
   "id\ttitle\tprice\tsale_price\tlink\timage_link\tavailability",
@@ -24,8 +24,8 @@ const TSV = [
   "LP-0912\tLinen pillow\t39.00 EUR\t\thttps://shop.example/lp\t\tout of stock",
 ].join("\n");
 
-async function upload(c: TestClient, bytes: Uint8Array, fileName: string, contentType: string) {
-  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName, contentType, size: bytes.byteLength });
+async function upload(c: TestClient, bytes: Uint8Array, file_name: string, contentType: string) {
+  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: file_name, contentType, size: bytes.byteLength });
   expect((await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes, { "content-type": contentType })).status).toBe(200);
   return pre.body.uploadKey;
 }
@@ -36,19 +36,19 @@ async function shop() {
   await team.signup("Owner");
   const ws = (await team.post<WorkspaceResponse>("/workspaces", { name: "Order shop" })).body.workspace.slug;
 
-  const feedKey = await upload(team, new Uint8Array(Buffer.from(TSV)), "feed.tsv", "text/feed");
-  const preview = await team.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: feedKey });
-  await team.post<FeedSummary>(`/workspaces/${ws}/feeds`, { name: "Main", sourceType: "tsv", uploadKey: feedKey, fieldMapping: preview.body.suggested });
+  const feed_key = await upload(team, new Uint8Array(Buffer.from(TSV)), "feed.tsv", "text/feed");
+  const preview = await team.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: feed_key });
+  await team.post<FeedSummary>(`/workspaces/${ws}/feeds`, { name: "Main", sourceType: "tsv", uploadKey: feed_key, fieldMapping: preview.body.suggested });
 
-  const pdfKey = await upload(team, makeTestPdf(), "book.pdf", "application/pdf");
-  const pub = await team.post<PublicationDetail>(`/workspaces/${ws}/publications`, { name: "Spring book", uploadKey: pdfKey });
-  await drainJobs();
+  const pdf_key = await upload(team, make_test_pdf(), "book.pdf", "application/pdf");
+  const pub = await team.post<PublicationDetail>(`/workspaces/${ws}/publications`, { name: "Spring book", uploadKey: pdf_key });
+  await drain_jobs();
   expect((await team.post(`/publications/${pub.body.id}/status`, { status: "live" })).status).toBe(200);
   return { team, ws, publicationId: pub.body.id, slug: pub.body.slug };
 }
 
 /** The code from the newest checkout email to this address (development mail goes to storage/outbox). */
-function lastCode(email: string) {
+function last_code(email: string) {
   const dir = path.join(process.env.STORAGE_DIR!, "outbox");
   const mails = readdirSync(dir)
     .sort()
@@ -71,12 +71,12 @@ describe("short links", () => {
     expect(taken.status).toBe(409);
     expect((await other.team.patch(`/publications/${other.publicationId}`, { alias: "x" })).status).toBe(400);
 
-    const { resolveAlias } = await import("@/server/services/seo");
-    expect(await resolveAlias("spring-sale")).toMatchObject({ slug: expect.any(String) });
+    const { resolve_alias } = await import("@/server/services/seo");
+    expect(await resolve_alias("spring-sale")).toMatchObject({ slug: expect.any(String) });
 
     const removed = await team.patch<PublicationDetail>(`/publications/${publicationId}`, { alias: null });
     expect(removed.body.alias).toBeNull();
-    expect(await resolveAlias("spring-sale")).toBeNull();
+    expect(await resolve_alias("spring-sale")).toBeNull();
   });
 });
 
@@ -87,13 +87,13 @@ describe("checkout and sales", () => {
     const email = `buyer.${crypto.randomUUID().slice(0, 6)}@example.com`;
 
     // Without a confirmed email there is no order.
-    const noToken = await buyer.post("/v/orders", { publicationId, token: "x".repeat(40), items: [{ sku: "KT-2041", qty: 1 }] });
-    expect(noToken.status).toBe(401);
+    const no_token = await buyer.post("/v/orders", { publicationId, token: "x".repeat(40), items: [{ sku: "KT-2041", qty: 1 }] });
+    expect(no_token.status).toBe(401);
 
     const sent = await buyer.post<CheckoutCodeResponse>("/v/checkout/code", { publicationId, email: email.toUpperCase() });
     expect(sent.status).toBe(201);
     expect(sent.body.email).toBe(email);
-    const code = lastCode(email);
+    const code = last_code(email);
     expect(code).toMatch(/^\d{6}$/);
 
     const wrong = await buyer.post("/v/checkout/verify", { codeId: sent.body.codeId, code: code === "000000" ? "111111" : "000000" });
@@ -169,6 +169,23 @@ describe("checkout and sales", () => {
     } finally {
       delete process.env.CHECKOUT_TEST_CODE;
       delete process.env.VERCEL;
+    }
+  });
+
+  it("orders without an email code when codes are off (the local product)", async () => {
+    const { publicationId } = await shop();
+    const buyer = new TestClient();
+    process.env.NEXT_PUBLIC_CHECKOUT_EMAIL_CODES = "off";
+    try {
+      const sent = await buyer.post<CheckoutCodeResponse>("/v/checkout/code", { publicationId, email: "no.code@example.com" });
+      expect(sent.status).toBe(201);
+      expect(sent.body.verified?.email).toBe("no.code@example.com");
+      const order = await buyer.post("/v/orders", { publicationId, token: sent.body.verified!.token, items: [{ sku: "KT-2041", qty: 1 }] });
+      expect(order.status).toBe(201);
+      // The token is not a code: the verify step still refuses it.
+      expect((await buyer.post("/v/checkout/verify", { codeId: sent.body.codeId, code: "000000" })).status).toBe(400);
+    } finally {
+      delete process.env.NEXT_PUBLIC_CHECKOUT_EMAIL_CODES;
     }
   });
 

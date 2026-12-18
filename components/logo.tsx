@@ -2,15 +2,15 @@ import { BRAND } from "@/common/brand";
 import { cn } from "@/common/cn";
 
 /**
- * The Catorella mark: a green tile with a "C" drawn like an open catalog page and a gold
- * hotspot dot in its opening. Same drawing as assets/brand/catorella-mark.svg and the favicons.
+ * The WizCatalog mark: a black tile with a white "W" and an orange hotspot dot over its middle
+ * peak. Same drawing as assets/brand/wizcatalog-mark.svg and the favicons.
  */
 export function LogoMark({ size = 28, inverted = false, className }: { size?: number; inverted?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false" className={cn("flex-none", className)}>
       <rect width="64" height="64" rx="15" fill={inverted ? "rgba(255,255,255,0.14)" : BRAND.color} />
-      <path d="M42.5 22.4A15 15 0 1 0 42.5 41.6" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
-      <circle cx="46.5" cy="32" r="5.5" fill={BRAND.gold} />
+      <path d="M13.5 23 L22.5 45 L32 29 L41.5 45 L50.5 23" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="32" cy="16.5" r="5.5" fill={BRAND.gold} />
     </svg>
   );
 }

@@ -1,10 +1,10 @@
 import { db, schema } from "@/server/db/client";
-import { fileUrl } from "@/server/services/storage";
+import { file_url } from "@/server/services/storage";
 import { type AssetItem, type ViewerAsset } from "@/types/api";
 import type { AssetKind } from "@/types/enums";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
-import { requireWorkspaceRoleById } from "@/server/auth/session";
-import { notFound } from "@/server/http/responses";
+import { require_workspace_role_by_id } from "@/server/auth/session";
+import { not_found } from "@/server/http/responses";
 
 /**
  * Media library: images and videos a workspace uses in hotspots.
@@ -25,50 +25,50 @@ export const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "
 export const folder = (row: { workspaceId: string; id: string }) => `assets/${row.workspaceId}/${row.id}`;
 
 /** Public URLs for an asset row. */
-export function assetUrls(row: { workspaceId: string; id: string; kind: AssetKind; fileKey: string }) {
-  if (row.kind === "video") return { url: fileUrl(row.fileKey), thumbUrl: null };
-  return { url: fileUrl(`${folder(row)}/display.webp`), thumbUrl: fileUrl(`${folder(row)}/thumb.webp`) };
+export function asset_urls(row: { workspaceId: string; id: string; kind: AssetKind; fileKey: string }) {
+  if (row.kind === "video") return { url: file_url(row.fileKey), thumbUrl: null };
+  return { url: file_url(`${folder(row)}/display.webp`), thumbUrl: file_url(`${folder(row)}/thumb.webp`) };
 }
 
-export const toItem = (row: typeof a.$inferSelect): AssetItem => ({
+export const to_item = (row: typeof a.$inferSelect): AssetItem => ({
   id: row.id,
   kind: row.kind,
   fileName: row.fileName,
-  ...assetUrls(row),
+  ...asset_urls(row),
   width: row.width,
   height: row.height,
   size: row.size,
   createdAt: row.createdAt.toISOString(),
 });
 
-export async function requireAsset(userId: string, id: string, minRole: "viewer" | "editor") {
+export async function require_asset(user_id: string, id: string, min_role: "viewer" | "editor") {
   const [row] = await db.select().from(a).where(eq(a.id, id));
-  if (!row) throw notFound("Asset");
-  await requireWorkspaceRoleById(userId, row.workspaceId, minRole, "Asset");
+  if (!row) throw not_found("Asset");
+  await require_workspace_role_by_id(user_id, row.workspaceId, min_role, "Asset");
   return row;
 }
 
 /** Publications whose draft or published versions use the asset (ids are UUIDs, so a text match is exact). */
-export async function usage(assetId: string) {
-  const needle = `%"${assetId}"%`;
+export async function usage(asset_id: string) {
+  const needle = `%"${asset_id}"%`;
   const [drafts, snapshots] = await Promise.all([
     db
       .selectDistinct({ id: schema.publications.id, name: schema.publications.name })
-      .from(schema.publicationPages)
-      .innerJoin(schema.publications, eq(schema.publications.id, schema.publicationPages.publicationId))
-      .where(like(sql`${schema.publicationPages.overlays}::text`, needle)),
+      .from(schema.publication_pages)
+      .innerJoin(schema.publications, eq(schema.publications.id, schema.publication_pages.publicationId))
+      .where(like(sql`${schema.publication_pages.overlays}::text`, needle)),
     db
       .selectDistinct({ id: schema.publications.id, name: schema.publications.name })
-      .from(schema.publicationSnapshots)
-      .innerJoin(schema.publications, eq(schema.publications.id, schema.publicationSnapshots.publicationId))
-      .where(like(sql`${schema.publicationSnapshots.data}::text`, needle)),
+      .from(schema.publication_snapshots)
+      .innerJoin(schema.publications, eq(schema.publications.id, schema.publication_snapshots.publicationId))
+      .where(like(sql`${schema.publication_snapshots.data}::text`, needle)),
   ]);
-  const byId = new Map([...drafts, ...snapshots].map((p) => [p.id, p.name]));
-  return [...byId.values()];
+  const by_id = new Map([...drafts, ...snapshots].map((p) => [p.id, p.name]));
+  return [...by_id.values()];
 }
 
 /** Asset ids referenced by hotspots (image, slideshow, uploaded video). */
-export function assetIdsIn(pages: { overlays: { items: { action: Record<string, unknown> & { type: string } }[] } }[]) {
+export function asset_ids_in(pages: { overlays: { items: { action: Record<string, unknown> & { type: string } }[] } }[]) {
   const ids = new Set<string>();
   for (const p of pages) {
     for (const h of p.overlays.items) {
@@ -82,11 +82,11 @@ export function assetIdsIn(pages: { overlays: { items: { action: Record<string, 
 }
 
 /** id -> what the viewer needs, for assets of this workspace only. */
-export async function viewerAssets(workspaceId: string, ids: string[]): Promise<Record<string, ViewerAsset>> {
+export async function viewer_assets(workspace_id: string, ids: string[]): Promise<Record<string, ViewerAsset>> {
   if (ids.length === 0) return {};
   const rows = await db
     .select()
     .from(a)
-    .where(and(eq(a.workspaceId, workspaceId), inArray(a.id, ids)));
-  return Object.fromEntries(rows.map((r) => [r.id, { kind: r.kind, ...assetUrls(r), width: r.width, height: r.height }]));
+    .where(and(eq(a.workspaceId, workspace_id), inArray(a.id, ids)));
+  return Object.fromEntries(rows.map((r) => [r.id, { kind: r.kind, ...asset_urls(r), width: r.width, height: r.height }]));
 }

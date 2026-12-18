@@ -1,6 +1,6 @@
 import { CopyField } from "@/components/copy_field";
 import { SectionCard } from "@/components/section_card";
-import { isPublicStatus } from "@/types/enums";
+import { is_public_status } from "@/types/enums";
 import type { PublicationDetail } from "@/types/api";
 import { CopyCode } from "@/ui";
 import { ShortLink } from "./short_link";
@@ -14,7 +14,7 @@ export function ShareCard({ ws, publication, origin, canEdit }: ShareCardProps) 
 
   return (
     <SectionCard title="Share">
-      {!isPublicStatus(publication.status) && <p className="text-sm text-muted">Set the status to Live or Unlisted before you share. Until then the link only works for your team.</p>}
+      {!is_public_status(publication.status) && <p className="text-sm text-muted">Set the status to Live or Unlisted before you share. Until then the link only works for your team.</p>}
       <CopyField label="Public link" value={viewer_url} />
       <ShortLink ws={ws} publication={publication} origin={origin} canEdit={canEdit} />
       <CopyCode title="Embed on your website" code={embed_code} />

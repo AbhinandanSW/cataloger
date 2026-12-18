@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/status_pill";
 import { useCopyToClipboard } from "@/hooks/use_copy_to_clipboard";
-import { isConverting } from "@/hooks/queries/use_publications";
-import { timeAgo } from "@/common/format";
+import { is_converting } from "@/hooks/queries/use_publications";
+import { time_ago } from "@/common/format";
 import type { PublicationSummary } from "@/types/api";
-import { PUBLICATION_STATUSES, isPublicStatus, type PublicationStatus } from "@/types/enums";
+import { PUBLICATION_STATUSES, is_public_status, type PublicationStatus } from "@/types/enums";
 import { Box, Menu, MenuItem, MenuLabel, MenuLink, MenuSeparator, ProgressBar } from "@/ui";
 import { STATUS_HELP, STATUS_LABEL } from "./labels";
 
@@ -23,7 +23,7 @@ type PublicationCardProps = {
 /** A publication's cover, name and actions menu. */
 export function PublicationCard({ ws, publication, canEdit, onStatus, onDialog }: PublicationCardProps) {
   const { copied, copy } = useCopyToClipboard();
-  const converting = isConverting(publication);
+  const converting = is_converting(publication);
   const failed = publication.processingStatus === "failed";
   const ready = publication.processingStatus === "ready";
   const edit_href = `/w/${ws}/p/${publication.id}/edit`;
@@ -32,7 +32,7 @@ export function PublicationCard({ ws, publication, canEdit, onStatus, onDialog }
   const progress = publication.pageCount ? publication.processingProgress / publication.pageCount : 0;
 
   /** Public statuses need the pages converted first. */
-  const waits_for_pages = (status: PublicationStatus) => !ready && isPublicStatus(status);
+  const waits_for_pages = (status: PublicationStatus) => !ready && is_public_status(status);
 
   return (
     <Box as="article" className="group flex min-w-0 flex-col transition-shadow hover:border-line-strong hover:shadow-md">
@@ -48,7 +48,7 @@ export function PublicationCard({ ws, publication, canEdit, onStatus, onDialog }
             src={publication.coverUrl}
             alt=""
             loading="lazy"
-            className="max-h-[84%] max-w-[74%] bg-white shadow-[0_1px_2px_rgba(15,36,26,0.12),0_6px_16px_rgba(15,36,26,0.12)] transition-transform group-hover:-translate-y-[3px]"
+            className="max-h-[180px] max-w-[74%] object-contain bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12),0_6px_16px_rgba(0,0,0,0.12)] transition-transform group-hover:-translate-y-[3px]"
           />
         ) : (
           <span aria-hidden="true" className="grid h-[134px] w-[100px] place-items-center rounded-[3px] border border-dashed border-line-strong bg-surface text-sm font-bold text-faint">
@@ -119,7 +119,7 @@ export function PublicationCard({ ws, publication, canEdit, onStatus, onDialog }
 
         <small className="text-xs text-muted">
           {publication.pageCount ? `${publication.pageCount} pages · ` : ""}
-          Edited {timeAgo(new Date(publication.updatedAt))}
+          Edited {time_ago(new Date(publication.updatedAt))}
         </small>
         {failed && publication.processingError && <p className="text-xs text-bad">{publication.processingError}</p>}
         {publication.hasUnpublishedChanges && publication.status !== "draft" && (

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { fitSpreadHeight, spreadLabel } from "@/common/geometry";
+import { cn } from "@/common/cn";
+import { fit_spread_height, spread_label } from "@/common/geometry";
 import { useCustomScript } from "@/hooks/use_custom_script";
 import { useElementSize } from "@/hooks/use_element_size";
 import type { ViewerManifest } from "@/types/api";
-import { resolveSidebar } from "@/types/settings";
+import { resolve_sidebar, resolve_toolbar } from "@/types/settings";
 import { useHotspotActions } from "./hooks/use_hotspot_actions";
 import { usePageChunks } from "./hooks/use_page_chunks";
 import { usePageNavigation } from "./hooks/use_page_navigation";
@@ -24,7 +25,7 @@ import { PagesPanel } from "./panels/pages_panel";
 import { ProductsOnPagePanel } from "./panels/products_on_page_panel";
 import { SavedPanel } from "./panels/saved_panel";
 import { SearchPanel } from "./panels/search_panel";
-import { ReaderRail } from "./reader_rail";
+import { ReaderRail, ShowToolbarButton } from "./reader_rail";
 import { SidePanel } from "./side_panel";
 import { Stage } from "./stage";
 import { TopBar } from "./top_bar";
@@ -35,7 +36,10 @@ const TOAST_MS = 2200;
 
 type ReaderProps = { manifest: ViewerManifest; embed: boolean; initialPage: number };
 
-/** The reader: page state, the rail and its panels, the stage, and the overlays. */
+/** The docked toolbar comes first in this direction, so it lands on its edge. */
+const BAR_DIRECTION = { left: "flex-row", right: "flex-row-reverse", top: "flex-col", bottom: "flex-col-reverse" } as const;
+
+/** The reader: page state, the toolbar and its panels, the stage, and the overlays. */
 export function Reader({ manifest, embed, initialPage }: ReaderProps) {
   const { publication, workspace, settings } = manifest;
   const page_count = manifest.pages.length;
@@ -44,7 +48,12 @@ export function Reader({ manifest, embed, initialPage }: ReaderProps) {
   const page_effect = settings.pageEffect ?? "slide";
   const page_numbers = settings.pageNumbers ?? "bar";
   const accent = settings.theme?.accentColor;
-  const sidebar = resolveSidebar(settings);
+  const sidebar = resolve_sidebar(settings);
+  const toolbar = resolve_toolbar(settings);
+  const [toolbar_open, set_toolbar_open] = useState(toolbar.visibility !== "startHidden");
+  const has_toolbar = sidebar.length > 0 && toolbar.visibility !== "hidden";
+  /** Panels open on the toolbar's side: the right for a right bar, else the left. */
+  const panel_side = toolbar.position === "right" ? "right" : "left";
 
   // ---- layout ----
   const [narrow, set_narrow] = useState(false);
@@ -170,10 +179,10 @@ export function Reader({ manifest, embed, initialPage }: ReaderProps) {
   const metas = spread.map((number) => manifest.pages[number - 1]).filter(Boolean);
   const padding = narrow ? 16 : 56;
   // "Under each page" needs a line below the pages.
-  const height = Math.min(fitSpreadHeight(metas, stage_size, padding, 120), page_numbers === "onPage" ? Math.max(120, stage_size.h - padding - 28) : Infinity);
+  const height = Math.min(fit_spread_height(metas, stage_size, padding, 120), page_numbers === "onPage" ? Math.max(120, stage_size.h - padding - 28) : Infinity);
   // A real two-page turn needs two pages on both sides; otherwise the whole spread swings in.
   const book_turn = navigation.turn && navigation.turn.from.length === 2 && spread.length === 2 ? navigation.turn : null;
-  const label = spreadLabel(spread);
+  const label = spread_label(spread);
 
   // Products with a hotspot on the pages on screen: the first hotspot per SKU, in page order.
   const products_on_screen: OnScreenProduct[] = [];
@@ -217,10 +226,12 @@ export function Reader({ manifest, embed, initialPage }: ReaderProps) {
         />
       )}
 
-      <div className="relative flex min-h-0 flex-1">
-        {sidebar.length > 0 && (
+      {/* The toolbar (Settings › Viewer › Toolbar): docked along an edge or floating over the pages. */}
+      <div className={cn("relative flex min-h-0 flex-1", BAR_DIRECTION[toolbar.position])}>
+        {has_toolbar && toolbar_open && toolbar.style === "docked" && (
           <ReaderRail
             items={sidebar}
+            toolbar={toolbar}
             panel={panel}
             onPanel={toggle_panel}
             gridOpen={grid_open}
@@ -231,94 +242,147 @@ export function Reader({ manifest, embed, initialPage }: ReaderProps) {
             savedCount={saved.length}
             cartCount={(built_in_cart ? cart.count : script_cart_count) ?? 0}
             onCart={() => (built_in_cart ? toggle_panel("cart") : emit("cart", {}))}
-            embed={embed}
+            onHide={toolbar.visibility === "always" ? undefined : () => set_toolbar_open(false)}
           />
         )}
 
-        {panel && (
-          <SidePanel title={PANEL_TITLES[panel]} narrow={narrow} onClose={() => set_panel(null)}>
-            {panel === "contents" && <ContentsPanel toc={manifest.toc} current={spread} onPick={pick_page} />}
-            {panel === "pages" && <PagesPanel pages={manifest.pages} spreads={spreads} current={spread_index} onPick={pick_page} />}
-            {panel === "search" && <SearchPanel ws={workspace.slug} slug={publication.slug} onPick={go_to} />}
-            {panel === "saved" && <SavedPanel items={saved} onRemove={(sku) => set_saved(saved.filter((item) => item.sku !== sku))} />}
-            {panel === "products" && (
-              <ProductsOnPagePanel
-                publicationId={publication.id}
-                currency={currency}
-                items={products_on_screen}
+        <div className="relative flex min-h-0 min-w-0 flex-1">
+          {panel && panel_side === "left" && (
+            <SidePanel title={PANEL_TITLES[panel]} narrow={narrow} side={panel_side} onClose={() => set_panel(null)}>
+              {panel === "contents" && <ContentsPanel toc={manifest.toc} current={spread} onPick={pick_page} />}
+              {panel === "pages" && <PagesPanel pages={manifest.pages} spreads={spreads} current={spread_index} onPick={pick_page} />}
+              {panel === "search" && <SearchPanel ws={workspace.slug} slug={publication.slug} onPick={go_to} />}
+              {panel === "saved" && <SavedPanel items={saved} onRemove={(sku) => set_saved(saved.filter((item) => item.sku !== sku))} />}
+              {panel === "products" && (
+                <ProductsOnPagePanel
+                  publicationId={publication.id}
+                  currency={currency}
+                  items={products_on_screen}
+                  qtyOf={cart.qtyOf}
+                  onSetQty={cart.setQty}
+                  onOpen={(item) => {
+                    set_overlay({ kind: "products", skus: [item.sku], hotspot: item.hotspot });
+                    if (narrow) set_panel(null);
+                  }}
+                  onAdd={built_in_cart ? actions.addToCart : undefined}
+                />
+              )}
+              {panel === "cart" && (
+                <CartPanel
+                  publicationId={publication.id}
+                  preview={is_preview}
+                  ordersEnabled={settings.orders !== false}
+                  items={cart.items}
+                  onChange={cart.setItems}
+                  onToast={set_toast}
+                />
+              )}
+            </SidePanel>
+          )}
+
+          <Stage
+            ref={stage}
+            spreadKey={spread_index}
+            effect={page_effect}
+            direction={navigation.direction}
+            pageTurnDrawn={Boolean(book_turn)}
+            pageNumbers={page_numbers}
+            pagesUnder={metas.map((meta) => ({ pageNumber: meta.pageNumber, width: (height * meta.width) / meta.height }))}
+            counter={`${label} / ${page_count}`}
+            canPrev={navigation.canPrev}
+            canNext={navigation.canNext}
+            onPrev={prev}
+            onNext={next}
+          >
+            {metas.map((meta) => (
+              <PageView
+                key={meta.pageNumber}
+                meta={meta}
+                page={loaded.pages.get(meta.pageNumber)}
+                failed={Boolean(loaded.error)}
+                height={height}
+                assets={loaded.assets}
+                onSlide={actions.rememberSlide}
+                onAction={(hotspot) => actions.runAction(hotspot, meta.pageNumber)}
+                onQuickAdd={(hotspot) => void actions.quickAdd(hotspot, meta.pageNumber)}
                 qtyOf={cart.qtyOf}
                 onSetQty={cart.setQty}
-                onOpen={(item) => {
-                  set_overlay({ kind: "products", skus: [item.sku], hotspot: item.hotspot });
-                  if (narrow) set_panel(null);
-                }}
-                onAdd={built_in_cart ? actions.addToCart : undefined}
               />
-            )}
-            {panel === "cart" && (
-              <CartPanel
-                publicationId={publication.id}
-                preview={is_preview}
-                ordersEnabled={settings.orders !== false}
-                items={cart.items}
-                onChange={cart.setItems}
-                onToast={set_toast}
-              />
-            )}
-          </SidePanel>
-        )}
+            ))}
+            {book_turn && <PageTurn from={book_turn.from} to={spread} dir={book_turn.dir} height={height} metas={manifest.pages} loaded={loaded.pages} />}
+          </Stage>
 
-        <Stage
-          ref={stage}
-          spreadKey={spread_index}
-          effect={page_effect}
-          direction={navigation.direction}
-          pageTurnDrawn={Boolean(book_turn)}
-          pageNumbers={page_numbers}
-          pagesUnder={metas.map((meta) => ({ pageNumber: meta.pageNumber, width: (height * meta.width) / meta.height }))}
-          counter={`${label} / ${page_count}`}
-          canPrev={navigation.canPrev}
-          canNext={navigation.canNext}
-          onPrev={prev}
-          onNext={next}
-        >
-          {metas.map((meta) => (
-            <PageView
-              key={meta.pageNumber}
-              meta={meta}
-              page={loaded.pages.get(meta.pageNumber)}
-              failed={Boolean(loaded.error)}
-              height={height}
-              assets={loaded.assets}
-              onSlide={actions.rememberSlide}
-              onAction={(hotspot) => actions.runAction(hotspot, meta.pageNumber)}
-              onQuickAdd={(hotspot) => void actions.quickAdd(hotspot, meta.pageNumber)}
+          {overlay?.kind === "products" && (
+            <ProductPanel
+              publicationId={publication.id}
+              currency={currency}
+              skus={overlay.skus}
+              variant={overlay.hotspot.action.type === "product" && overlay.hotspot.action.open === "modal" ? "modal" : "side"}
+              saved={saved}
+              onSave={(item) => set_saved(saved.some((other) => other.sku === item.sku) ? saved.filter((other) => other.sku !== item.sku) : [...saved, item])}
+              onAdd={built_in_cart ? actions.addToCart : undefined}
               qtyOf={cart.qtyOf}
               onSetQty={cart.setQty}
+              onOpenCart={() => {
+                set_overlay(null);
+                set_panel("cart");
+              }}
+              onClose={() => set_overlay(null)}
+              onTrack={(sku, type) => track({ type, sku, hotspotId: overlay.hotspot.id, page })}
             />
-          ))}
-          {book_turn && <PageTurn from={book_turn.from} to={spread} dir={book_turn.dir} height={height} metas={manifest.pages} loaded={loaded.pages} />}
-        </Stage>
+          )}
+          {panel && panel_side === "right" && (
+            <SidePanel title={PANEL_TITLES[panel]} narrow={narrow} side={panel_side} onClose={() => set_panel(null)}>
+              {panel === "contents" && <ContentsPanel toc={manifest.toc} current={spread} onPick={pick_page} />}
+              {panel === "pages" && <PagesPanel pages={manifest.pages} spreads={spreads} current={spread_index} onPick={pick_page} />}
+              {panel === "search" && <SearchPanel ws={workspace.slug} slug={publication.slug} onPick={go_to} />}
+              {panel === "saved" && <SavedPanel items={saved} onRemove={(sku) => set_saved(saved.filter((item) => item.sku !== sku))} />}
+              {panel === "products" && (
+                <ProductsOnPagePanel
+                  publicationId={publication.id}
+                  currency={currency}
+                  items={products_on_screen}
+                  qtyOf={cart.qtyOf}
+                  onSetQty={cart.setQty}
+                  onOpen={(item) => {
+                    set_overlay({ kind: "products", skus: [item.sku], hotspot: item.hotspot });
+                    if (narrow) set_panel(null);
+                  }}
+                  onAdd={built_in_cart ? actions.addToCart : undefined}
+                />
+              )}
+              {panel === "cart" && (
+                <CartPanel
+                  publicationId={publication.id}
+                  preview={is_preview}
+                  ordersEnabled={settings.orders !== false}
+                  items={cart.items}
+                  onChange={cart.setItems}
+                  onToast={set_toast}
+                />
+              )}
+            </SidePanel>
+          )}
 
-        {overlay?.kind === "products" && (
-          <ProductPanel
-            publicationId={publication.id}
-            currency={currency}
-            skus={overlay.skus}
-            variant={overlay.hotspot.action.type === "product" && overlay.hotspot.action.open === "modal" ? "modal" : "side"}
-            saved={saved}
-            onSave={(item) => set_saved(saved.some((other) => other.sku === item.sku) ? saved.filter((other) => other.sku !== item.sku) : [...saved, item])}
-            onAdd={built_in_cart ? actions.addToCart : undefined}
-            qtyOf={cart.qtyOf}
-            onSetQty={cart.setQty}
-            onOpenCart={() => {
-              set_overlay(null);
-              set_panel("cart");
-            }}
-            onClose={() => set_overlay(null)}
-            onTrack={(sku, type) => track({ type, sku, hotspotId: overlay.hotspot.id, page })}
-          />
-        )}
+          {has_toolbar && toolbar_open && toolbar.style === "floating" && (
+              <ReaderRail
+                items={sidebar}
+                toolbar={toolbar}
+                panel={panel}
+                onPanel={toggle_panel}
+                gridOpen={grid_open}
+                onGrid={() => set_grid_open(true)}
+                hasContents={manifest.toc.length > 0}
+                canSearch={!is_preview}
+                productCount={products_on_screen.length}
+                savedCount={saved.length}
+                cartCount={(built_in_cart ? cart.count : script_cart_count) ?? 0}
+                onCart={() => (built_in_cart ? toggle_panel("cart") : emit("cart", {}))}
+                onHide={toolbar.visibility === "always" ? undefined : () => set_toolbar_open(false)}
+              />
+          )}
+          {has_toolbar && !toolbar_open && <ShowToolbarButton position={toolbar.position} onShow={() => set_toolbar_open(true)} />}
+        </div>
       </div>
 
       {toast && (

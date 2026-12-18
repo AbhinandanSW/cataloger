@@ -11,7 +11,7 @@ import { ImportDialog } from "./import_dialog";
 import { PublishNote } from "./publish_note";
 import { TocRow } from "./toc_row";
 
-const newId = () => Math.random().toString(36).slice(2, 10);
+const new_id = () => Math.random().toString(36).slice(2, 10);
 
 type TocEditorProps = { ws: string; publication: PublicationDetail; pages: EditorPage[]; editable: boolean };
 
@@ -36,7 +36,7 @@ export function TocEditor({ ws, publication, pages, editable }: TocEditorProps) 
 
   const add = () => {
     const last = entries.at(-1);
-    const entry = { id: newId(), title: "", page: Math.min((last?.page ?? 0) + 1, publication.pageCount), level: last?.level ?? 0 };
+    const entry = { id: new_id(), title: "", page: Math.min((last?.page ?? 0) + 1, publication.pageCount), level: last?.level ?? 0 };
     set_entries([...entries, entry]);
     set_focus_id(entry.id); // type the title right away
   };

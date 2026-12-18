@@ -1,31 +1,34 @@
-import { assetIdsIn, viewerAssets } from "@/server/services/assets";
-import { snapshotChunk, viewerSource } from "@/server/services/viewer";
+import { asset_ids_in, viewer_assets } from "@/server/services/assets";
+import { snapshot_chunk, viewer_source } from "@/server/services/viewer";
 import {
-    viewerPagesQuery,
+    viewer_pages_query,
     type ViewerPage,
     type ViewerPagesChunk,
 } from "@/types/api";
-import { json, parseParams } from "@/server/http/responses";
+import { CACHE_IMMUTABLE, CACHE_PRIVATE, CACHE_PUBLISHED } from "@/server/http/cache_headers";
+import { json, parse_params } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
-import { draftViewerPages } from "@/server/services/publications";
+import { draft_viewer_pages } from "@/server/services/publications";
 
 /**
  * GET /v/:ws/:slug/pages?from=1&count=24 — Full pages (image URLs + hotspots) and the media
- * they use. Published chunks never change for a version (`&v=` is in the URL), so they cache
- * for a day; drafts are never cached.
+ * they use. A published chunk never changes for its version, so when the URL's `&v=` is the
+ * version served it is cached for good; with an old or missing `v` only briefly. Drafts,
+ * members and password-protected catalogs are never cached.
  */
 export async function get_pages({ req, params, query, user }: HandlerContext): Promise<Response> {
-  const q = parseParams(Object.fromEntries(query), viewerPagesQuery);
-  const { pub, workspace, member, source } = await viewerSource(req, params, q.preview === "1", user?.id);
+  const q = parse_params(Object.fromEntries(query), viewer_pages_query);
+  const { pub, workspace, member, source } = await viewer_source(req, params, q.preview === "1", user?.id);
 
   let list: ViewerPage[];
   if (source.kind === "snapshot") {
-    list = await snapshotChunk(source.snapshotId, q.from, q.count);
+    list = await snapshot_chunk(source.snapshotId, q.from, q.count);
   } else {
-    list = await draftViewerPages(pub.id, { from: q.from, count: q.count });
+    list = await draft_viewer_pages(pub.id, { from: q.from, count: q.count });
   }
 
-  const body: ViewerPagesChunk = { pages: list, assets: await viewerAssets(workspace.id, assetIdsIn(list)) };
+  const body: ViewerPagesChunk = { pages: list, assets: await viewer_assets(workspace.id, asset_ids_in(list)) };
   const cacheable = source.kind === "snapshot" && !member && !pub.passwordHash;
-  return json(body, { headers: { "Cache-Control": cacheable ? "public, max-age=86400" : "private, no-store" } });
+  const versioned = source.kind === "snapshot" && q.v === String(source.version);
+  return json(body, { headers: { "Cache-Control": !cacheable ? CACHE_PRIVATE : versioned ? CACHE_IMMUTABLE : CACHE_PUBLISHED } });
 }

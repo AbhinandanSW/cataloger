@@ -3,7 +3,7 @@
 import { Plus, Sparkles } from "lucide-react";
 import type { ProductFacets } from "@/types/api";
 import { Button, TextField } from "@/ui";
-import { MAX_SECTIONS, lastCategoryPart, newSection, type Draft, type SectionDraft } from "./draft";
+import { MAX_SECTIONS, last_category_part, new_section, type Draft, type SectionDraft } from "./draft";
 import { SectionEditor } from "./section_editor";
 import { StepCard } from "./step_card";
 
@@ -32,7 +32,7 @@ export function ProductsStep({ draft, facets, countOf, onTitle, onSections }: Pr
   /** Replaces the sections with one per category, up to eight. */
   const one_per_category = () => {
     const picked = categories.slice(0, 8);
-    if (picked.length) onSections(picked.map((category) => newSection({ title: lastCategoryPart(category.name), source: "category", value: category.name })));
+    if (picked.length) onSections(picked.map((category) => new_section({ title: last_category_part(category.name), source: "category", value: category.name })));
   };
 
   return (
@@ -64,7 +64,7 @@ export function ProductsStep({ draft, facets, countOf, onTitle, onSections }: Pr
         ))}
       </ol>
 
-      <Button className="self-start" onClick={() => onSections([...sections, newSection({ title: `Section ${sections.length + 1}` })])} disabled={sections.length >= MAX_SECTIONS}>
+      <Button className="self-start" onClick={() => onSections([...sections, new_section({ title: `Section ${sections.length + 1}` })])} disabled={sections.length >= MAX_SECTIONS}>
         <Plus size={15} aria-hidden="true" /> Add section
       </Button>
     </StepCard>

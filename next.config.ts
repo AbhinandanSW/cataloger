@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
+const next_config: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
@@ -19,4 +19,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default next_config;

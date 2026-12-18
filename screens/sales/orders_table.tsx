@@ -1,4 +1,4 @@
-import { formatPrice, timeAgo } from "@/common/format";
+import { format_price, time_ago } from "@/common/format";
 import type { OrderSummary } from "@/types/api";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui";
 import { OrderStatusChip } from "./order_status";
@@ -35,7 +35,7 @@ export function OrdersTable({ orders, onOpen }: { orders: OrderSummary[]; onOpen
                   {order.number}
                 </button>
                 <small title={new Date(order.createdAt).toLocaleString()} className="text-xs text-faint">
-                  {timeAgo(new Date(order.createdAt))}
+                  {time_ago(new Date(order.createdAt))}
                 </small>
               </span>
             </TableCell>
@@ -48,7 +48,7 @@ export function OrdersTable({ orders, onOpen }: { orders: OrderSummary[]; onOpen
             <TableCell className="text-muted">{order.publicationName}</TableCell>
             <TableCell align="right">{order.itemCount}</TableCell>
             <TableCell align="right" className="whitespace-nowrap">
-              <b>{formatPrice(order.total, order.currency)}</b>
+              <b>{format_price(order.total, order.currency)}</b>
             </TableCell>
             <TableCell>
               <OrderStatusChip status={order.status} />
@@ -65,7 +65,7 @@ export function OrdersTable({ orders, onOpen }: { orders: OrderSummary[]; onOpen
             <TableCell align="right" className="whitespace-nowrap">
               {Object.entries(totals).map(([currency, sum]) => (
                 <b key={currency} className="block">
-                  {formatPrice(sum, currency)}
+                  {format_price(sum, currency)}
                 </b>
               ))}
             </TableCell>

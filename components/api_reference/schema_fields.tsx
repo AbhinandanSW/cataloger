@@ -29,7 +29,7 @@ export function SchemaFields({ title, fields }: { title: string; fields: Field[]
   );
 }
 
-export function parameterFields(parameters: Parameter[], place: Parameter["in"]): Field[] {
+export function parameter_fields(parameters: Parameter[], place: Parameter["in"]): Field[] {
   return parameters
     .filter((parameter) => parameter.in === place)
     .map((parameter) => ({ name: parameter.name, type: parameter.schema?.type, required: parameter.required, description: parameter.description ?? parameter.schema?.description, values: parameter.schema?.enum }));

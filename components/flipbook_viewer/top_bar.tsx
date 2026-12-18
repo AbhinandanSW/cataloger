@@ -14,7 +14,7 @@ type TopBarProps = {
   onMode: (mode: ViewMode) => void;
 };
 
-const toggleFullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+const toggle_full_screen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 
 /** Workspace and publication name, page info, one/two pages and full screen. */
 export function TopBar({ workspaceName, publicationName, pageInfo, mode, canSwitchMode, onMode }: TopBarProps) {
@@ -43,14 +43,14 @@ export function TopBar({ workspaceName, publicationName, pageInfo, mode, canSwit
                 type="button"
                 aria-pressed={mode === option.value}
                 onClick={() => onMode(option.value)}
-                className={cn("cursor-pointer border-0 px-2.5 py-[5px] text-xs", mode === option.value ? "bg-reader-accent font-semibold text-white" : "bg-transparent text-reader-muted")}
+                className={cn("cursor-pointer border-0 px-2.5 py-[5px] text-xs", mode === option.value ? "bg-reader-button font-semibold text-white" : "bg-transparent text-reader-muted")}
               >
                 {option.label}
               </button>
             ))}
           </div>
         )}
-        <ReaderIconButton onClick={toggleFullScreen} aria-label="Full screen" title="Full screen">
+        <ReaderIconButton onClick={toggle_full_screen} aria-label="Full screen" title="Full screen">
           ⤢
         </ReaderIconButton>
       </div>

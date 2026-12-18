@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/common/cn";
-import { videoEmbedUrl } from "@/common/hotspots";
+import { video_embed_url } from "@/common/hotspots";
 import type { Hotspot as HotspotData } from "@/types/overlay";
 import { Slideshow } from "./slideshow";
 import type { Assets } from "./types";
@@ -9,13 +9,13 @@ import type { Assets } from "./types";
 type RectShape = Extract<HotspotData["shape"], { kind: "rect" }>;
 
 /** An uploaded MP4 from the media library as a playable source. */
-export function uploadedVideo(assets: Assets, asset_id: string | undefined): { kind: "video"; src: string } | null {
+export function uploaded_video(assets: Assets, asset_id: string | undefined): { kind: "video"; src: string } | null {
   const asset = asset_id ? assets[asset_id] : undefined;
   return asset?.kind === "video" ? { kind: "video", src: asset.url } : null;
 }
 
 /** The symbol inside the pulsing dot. */
-function markerGlyph(hotspot: HotspotData) {
+function marker_glyph(hotspot: HotspotData) {
   switch (hotspot.action.type) {
     case "video":
       return "▶";
@@ -29,7 +29,7 @@ function markerGlyph(hotspot: HotspotData) {
   }
 }
 
-function defaultLabel(hotspot: HotspotData) {
+function default_label(hotspot: HotspotData) {
   switch (hotspot.action.type) {
     case "product":
       return "View product";
@@ -65,9 +65,9 @@ export function Hotspot({ hotspot, assets, playing, onPlayInline, onAction, onSl
   const { action } = hotspot;
   const shape = hotspot.shape as RectShape;
   const icon = hotspot.style?.icon ?? "pulse";
-  const label = hotspot.label ?? defaultLabel(hotspot);
+  const label = hotspot.label ?? default_label(hotspot);
 
-  const inline_video = playing && action.type === "video" ? (action.source === "upload" ? uploadedVideo(assets, action.assetId) : videoEmbedUrl(action.url ?? "", true)) : null;
+  const inline_video = playing && action.type === "video" ? (action.source === "upload" ? uploaded_video(assets, action.assetId) : video_embed_url(action.url ?? "", true)) : null;
   // Images and slideshows drawn on the page; the button stays on top for clicks.
   const embedded_image = action.type === "image" && action.display !== "click" ? assets[action.assetId] : undefined;
   const slides = action.type === "slideshow" ? action.assetIds.flatMap((id) => (assets[id]?.kind === "image" ? [assets[id].url] : [])) : [];
@@ -108,13 +108,13 @@ export function Hotspot({ hotspot, assets, playing, onPlayInline, onAction, onSl
               onClick={handle_click}
               className={cn(
                 "absolute inset-0 cursor-pointer rounded-[4px] border-2 border-transparent bg-transparent p-0",
-                "hover:border-[rgba(21,128,61,0.85)] focus-visible:border-[rgba(21,128,61,0.85)]",
-                !over_media && (icon === "hidden" ? "hover:bg-[rgba(21,128,61,0.16)]" : "hover:bg-[rgba(21,128,61,0.1)] focus-visible:bg-[rgba(21,128,61,0.1)]"),
+                "hover:border-[color-mix(in_srgb,var(--color-reader-accent)_85%,transparent)] focus-visible:border-[color-mix(in_srgb,var(--color-reader-accent)_85%,transparent)]",
+                !over_media && (icon === "hidden" ? "hover:bg-[color-mix(in_srgb,var(--color-reader-accent)_16%,transparent)]" : "hover:bg-[color-mix(in_srgb,var(--color-reader-accent)_10%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--color-reader-accent)_10%,transparent)]"),
               )}
             >
               {icon === "pulse" && !over_media && (
-                <span className="absolute left-1/2 top-1/2 -ml-3 -mt-3 grid size-6 place-items-center rounded-full bg-reader-accent text-xs font-bold text-white shadow-[0_2px_6px_rgba(15,36,26,0.3)] motion-safe:after:absolute motion-safe:after:-inset-1.5 motion-safe:after:animate-hotspot-pulse motion-safe:after:rounded-full motion-safe:after:border-2 motion-safe:after:border-[rgba(21,128,61,0.7)] motion-safe:after:content-['']">
-                  {markerGlyph(hotspot)}
+                <span className="absolute left-1/2 top-1/2 -ml-3 -mt-3 grid size-6 place-items-center rounded-full bg-reader-accent text-xs font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.3)] motion-safe:after:absolute motion-safe:after:-inset-1.5 motion-safe:after:animate-hotspot-pulse motion-safe:after:rounded-full motion-safe:after:border-2 motion-safe:after:border-[color-mix(in_srgb,var(--color-reader-accent)_70%,transparent)] motion-safe:after:content-['']">
+                  {marker_glyph(hotspot)}
                 </span>
               )}
               {icon === "tag" && (
@@ -132,7 +132,7 @@ export function Hotspot({ hotspot, assets, playing, onPlayInline, onAction, onSl
   );
 }
 
-const QUICK_CLASS = "absolute bottom-1 right-1 z-[2] rounded-full bg-reader-accent text-white shadow-[0_4px_12px_rgba(0,0,0,0.2)]";
+const QUICK_CLASS = "absolute bottom-1 right-1 z-[2] rounded-full bg-reader-button text-white shadow-[0_4px_12px_rgba(0,0,0,0.2)]";
 
 /** "+ Add to cart" on a product hotspot, or − qty + once it is in the cart. */
 function QuickAdd({ label, qty, onAdd, onSetQty }: { label: string; qty: number; onAdd: () => void; onSetQty?: (qty: number) => void }) {

@@ -2,15 +2,15 @@ import { inflateRawSync } from "node:zlib";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db, schema } from "@/server/db/client";
-import { dispatchInternal } from "@/server/api";
-import { tocSections, sectionOf } from "@/server/services/publication_report";
-import { buildXlsx, colName } from "@/server/services/xlsx";
+import { dispatch_internal } from "@/server/api";
+import { toc_sections, section_of } from "@/server/services/publication_report";
+import { build_xlsx, col_name } from "@/server/services/xlsx";
 import type { EditorPage, FeedPreview, FeedSummary, PresignResponse, PublicationDetail, WorkspaceResponse } from "@/types/api";
 import type { Hotspot } from "@/types/overlay";
 import { INTERNAL_API_BASE } from "@/common/api_client";
-import { drainJobs } from "@/worker/jobs";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
-import { makeTestPdf } from "./fixtures/pdf";
+import { make_test_pdf } from "./fixtures/pdf";
 
 const TSV = [
   "id\ttitle\tprice\tsale_price\tlink\timage_link\tavailability\tbrand",
@@ -24,10 +24,10 @@ function unzip(buf: Buffer): Map<string, string> {
   let at = 0;
   while (buf.readUInt32LE(at) === 0x04034b50) {
     const size = buf.readUInt32LE(at + 18);
-    const nameLen = buf.readUInt16LE(at + 26);
+    const name_len = buf.readUInt16LE(at + 26);
     const extra = buf.readUInt16LE(at + 28);
-    const name = buf.subarray(at + 30, at + 30 + nameLen).toString("utf8");
-    const start = at + 30 + nameLen + extra;
+    const name = buf.subarray(at + 30, at + 30 + name_len).toString("utf8");
+    const start = at + 30 + name_len + extra;
     out.set(name, inflateRawSync(buf.subarray(start, start + size)).toString("utf8"));
     at = start + size;
   }
@@ -47,19 +47,19 @@ function cells(xml: string): string[][] {
   });
 }
 
-async function upload(c: TestClient, bytes: Uint8Array, fileName: string, contentType: string) {
-  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName, contentType, size: bytes.byteLength });
+async function upload(c: TestClient, bytes: Uint8Array, file_name: string, contentType: string) {
+  const pre = await c.post<PresignResponse>("/uploads/presign", { fileName: file_name, contentType, size: bytes.byteLength });
   await c.request("PUT", `/uploads/${pre.body.uploadKey}`, bytes, { "content-type": contentType });
   return pre.body.uploadKey;
 }
 
 describe("xlsx writer", () => {
   it("names columns like Excel", () => {
-    expect([0, 25, 26, 27, 701, 702].map(colName)).toEqual(["A", "Z", "AA", "AB", "ZZ", "AAA"]);
+    expect([0, 25, 26, 27, 701, 702].map(col_name)).toEqual(["A", "Z", "AA", "AB", "ZZ", "AAA"]);
   });
 
   it("writes a valid zip with escaped text, numbers, links and unique sheet names", () => {
-    const file = buildXlsx([
+    const file = build_xlsx([
       { name: "Data", columns: [{ header: "Name" }, { header: "Price", format: "money" }], rows: [["A & <B>", 9.5], [{ v: "Shop", link: "https://x.example/?a=1&b=2" }, null]] },
       { name: "Data", rows: [["second"]] },
     ]);
@@ -74,7 +74,7 @@ describe("xlsx writer", () => {
 
 describe("table of contents sections", () => {
   it("ends each section before the next one at its level or above", () => {
-    const s = tocSections(
+    const s = toc_sections(
       [
         { id: "a", title: "Kitchen", page: 2, level: 0 },
         { id: "b", title: "Coffee", page: 3, level: 1 },
@@ -89,10 +89,10 @@ describe("table of contents sections", () => {
       ["Tea", 5, 6, "Kitchen › Tea"],
       ["Living", 7, 10, "Living"],
     ]);
-    expect(sectionOf(s, 1)).toBe("");
-    expect(sectionOf(s, 2)).toBe("Kitchen");
-    expect(sectionOf(s, 4)).toBe("Kitchen › Coffee");
-    expect(sectionOf(s, 9)).toBe("Living");
+    expect(section_of(s, 1)).toBe("");
+    expect(section_of(s, 2)).toBe("Kitchen");
+    expect(section_of(s, 4)).toBe("Kitchen › Coffee");
+    expect(section_of(s, 9)).toBe("Living");
   });
 });
 
@@ -101,12 +101,12 @@ describe("publication report", () => {
     const team = new TestClient();
     await team.signup("Owner");
     const ws = (await team.post<WorkspaceResponse>("/workspaces", { name: "Report shop" })).body.workspace.slug;
-    const feedKey = await upload(team, new Uint8Array(Buffer.from(TSV)), "feed.tsv", "text/feed");
-    const preview = await team.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: feedKey });
-    await team.post<FeedSummary>(`/workspaces/${ws}/feeds`, { name: "Main", sourceType: "tsv", uploadKey: feedKey, fieldMapping: preview.body.suggested });
-    const pdfKey = await upload(team, makeTestPdf(), "book.pdf", "application/pdf");
-    const pub = (await team.post<PublicationDetail>(`/workspaces/${ws}/publications`, { name: "Spring book", uploadKey: pdfKey })).body;
-    await drainJobs();
+    const feed_key = await upload(team, new Uint8Array(Buffer.from(TSV)), "feed.tsv", "text/feed");
+    const preview = await team.post<FeedPreview>("/feeds/preview", { sourceType: "tsv", uploadKey: feed_key });
+    await team.post<FeedSummary>(`/workspaces/${ws}/feeds`, { name: "Main", sourceType: "tsv", uploadKey: feed_key, fieldMapping: preview.body.suggested });
+    const pdf_key = await upload(team, make_test_pdf(), "book.pdf", "application/pdf");
+    const pub = (await team.post<PublicationDetail>(`/workspaces/${ws}/publications`, { name: "Spring book", uploadKey: pdf_key })).body;
+    await drain_jobs();
 
     // Contents: a cover, then a Kitchen chapter from page 2.
     expect((await team.patch(`/publications/${pub.id}`, { toc: [{ id: "k", title: "Kitchen", page: 2, level: 0 }] })).status).toBe(200);
@@ -120,14 +120,14 @@ describe("publication report", () => {
     expect((await team.put(`/publications/${pub.id}/pages/2/overlays`, { overlays: { schemaVersion: 1, items }, version: pages[1].overlaysVersion })).status).toBe(200);
 
     const reader = new TestClient();
-    const send = (sessionId: string, events: unknown[]) => reader.post("/v/events", { publicationId: pub.id, sessionId, events });
+    const send = (session_id: string, events: unknown[]) => reader.post("/v/events", { publicationId: pub.id, sessionId: session_id, events });
     await send("session-aaaa", [{ type: "view" }, { type: "page", page: 1 }, { type: "page", page: 2 }, { type: "hotspot", page: 2, hotspotId: "hs-kettle" }, { type: "product", page: 2, sku: "KT-2041" }]);
     await send("session-bbbb", [{ type: "view" }, { type: "page", page: 2 }, { type: "hotspot", page: 2, hotspotId: "hs-kettle" }, { type: "cta", page: 2, sku: "KT-2041" }]);
 
-    const [wsRow] = await db.select({ id: schema.workspaces.id }).from(schema.workspaces).where(eq(schema.workspaces.slug, ws));
+    const [ws_row] = await db.select({ id: schema.workspaces.id }).from(schema.workspaces).where(eq(schema.workspaces.slug, ws));
     await db.insert(schema.orders).values({
       number: `CT-${crypto.randomUUID().slice(0, 6)}`,
-      workspaceId: wsRow.id,
+      workspaceId: ws_row.id,
       publicationId: pub.id,
       publicationName: pub.name,
       email: "buyer@example.com",
@@ -136,7 +136,7 @@ describe("publication report", () => {
       total: 179.9,
     });
 
-    const res = await dispatchInternal(
+    const res = await dispatch_internal(
       new Request(`http://localhost${INTERNAL_API_BASE}/publications/${pub.id}/report`, { headers: { host: "localhost", cookie: team.cookie } }),
     );
     expect(res.status).toBe(200);
@@ -188,8 +188,8 @@ describe("publication report", () => {
     const team = new TestClient();
     await team.signup("Owner");
     const ws = (await team.post<WorkspaceResponse>("/workspaces", { name: "Private" })).body.workspace.slug;
-    const pdfKey = await upload(team, makeTestPdf(), "book.pdf", "application/pdf");
-    const pub = (await team.post<PublicationDetail>(`/workspaces/${ws}/publications`, { name: "Secret", uploadKey: pdfKey })).body;
+    const pdf_key = await upload(team, make_test_pdf(), "book.pdf", "application/pdf");
+    const pub = (await team.post<PublicationDetail>(`/workspaces/${ws}/publications`, { name: "Secret", uploadKey: pdf_key })).body;
     const stranger = new TestClient();
     await stranger.signup("Stranger");
     expect((await stranger.get(`/publications/${pub.id}/report`)).status).toBe(404);

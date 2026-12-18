@@ -1,31 +1,31 @@
 import { db, schema } from "@/server/db/client";
-import { assertRequiredMapped, f, feedFileKey } from "@/server/services/feeds";
-import { enqueueJob } from "@/server/services/jobs";
-import { moveFile } from "@/server/services/storage";
-import { createFeedBody } from "@/types/api";
+import { assert_required_mapped, f, feed_file_key } from "@/server/services/feeds";
+import { enqueue_job } from "@/server/services/jobs";
+import { move_file } from "@/server/services/storage";
+import { create_feed_body } from "@/types/api";
 import { eq } from "drizzle-orm";
-import { requireWorkspaceRole } from "@/server/auth/session";
-import { created, parseBody } from "@/server/http/responses";
+import { require_workspace_role } from "@/server/auth/session";
+import { created, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { toFeedSummaries } from "@/server/services/feeds";
-import { requireFeature, requireRoom } from "@/server/services/plan";
-import { forgetUpload, requireCompletedUpload, uploadDataKey } from "@/server/services/uploads";
+import { to_feed_summaries } from "@/server/services/feeds";
+import { require_feature, require_room } from "@/server/services/plan";
+import { forget_upload, require_completed_upload, upload_data_key } from "@/server/services/uploads";
 
 /** POST /workspaces/:ws/feeds — Connect a feed (admin+) and run its first sync. */
 export async function create_feed({ req, user, params }: AuthedContext): Promise<Response> {
-  const { workspace } = await requireWorkspaceRole(user.id, params.ws, "admin");
-  requireFeature(workspace, "products");
-  await requireRoom(workspace, "feeds");
-  const body = await parseBody(req, createFeedBody);
-  assertRequiredMapped(body.fieldMapping);
+  const { workspace } = await require_workspace_role(user.id, params.ws, "admin");
+  require_feature(workspace, "products");
+  await require_room(workspace, "feeds");
+  const body = await parse_body(req, create_feed_body);
+  assert_required_mapped(body.fieldMapping);
 
   const id = crypto.randomUUID();
-  let fileKey: string | null = null;
+  let file_key: string | null = null;
   if (body.uploadKey) {
-    await requireCompletedUpload(body.uploadKey, user.id, "text/feed");
-    fileKey = feedFileKey(id);
-    await moveFile(uploadDataKey(body.uploadKey), fileKey);
-    await forgetUpload(body.uploadKey);
+    await require_completed_upload(body.uploadKey, user.id, "text/feed");
+    file_key = feed_file_key(id);
+    await move_file(upload_data_key(body.uploadKey), file_key);
+    await forget_upload(body.uploadKey);
   }
 
   const [feed] = await db
@@ -36,7 +36,7 @@ export async function create_feed({ req, user, params }: AuthedContext): Promise
       name: body.name,
       sourceType: body.sourceType,
       sourceUrl: body.sourceUrl ?? null,
-      fileKey,
+      fileKey: file_key,
       fieldMapping: body.fieldMapping,
       currency: body.currency.toUpperCase(),
       syncIntervalMinutes: body.syncIntervalMinutes,
@@ -51,7 +51,7 @@ export async function create_feed({ req, user, params }: AuthedContext): Promise
       .where(eq(schema.workspaces.id, workspace.id));
   }
 
-  await enqueueJob("feed.sync", { feedId: id });
-  const [summary] = await toFeedSummaries([feed]);
+  await enqueue_job("feed.sync", { feedId: id }, { workspaceId: workspace.id });
+  const [summary] = await to_feed_summaries([feed]);
   return created(summary);
 }

@@ -9,10 +9,11 @@ import { useEditorStore } from "@/stores/use_editor_store";
 import { usePages, usePublication } from "@/hooks/queries/use_publications";
 import { useWorkspace } from "@/hooks/queries/use_workspace";
 import type { PublicationDetail } from "@/types/api";
-import { PageStrip } from "./page_strip";
+import { PanelRightOpen } from "lucide-react";
+import { useLocalFlag } from "@/hooks/use_local_flag";
+import { PageList } from "./page_list";
 import { Properties } from "./properties";
 import { Stage } from "./stage";
-import { ToolRail } from "./tool_rail";
 import { TopBar } from "./top_bar";
 import { useAutosave } from "./use_autosave";
 import { useEditorShortcuts } from "./use_editor_shortcuts";
@@ -20,9 +21,10 @@ import { useEditorShortcuts } from "./use_editor_shortcuts";
 /**
  * The hotspot editor (/w/<workspace>/p/<id>/edit). This file loads the publication and its
  * pages and shows a message while it cannot be edited (loading, converting, no access).
- * Once ready it lays out the parts: TopBar (save state, publish), ToolRail (hotspot tools),
- * Stage (draw and move hotspots), PageStrip (page thumbnails) and Properties (the form for
- * the selected hotspot). Saving and keyboard shortcuts are handled by use_autosave and
+ * Once ready it lays out the parts: TopBar (save state, publish), PageList (page thumbnails, on
+ * the left), Stage (draw and move hotspots, with the ActionBar of tools, undo, zoom and
+ * selection actions floating under the pages) and Properties (the form for the selected
+ * hotspot, on the right; it can be closed). Saving and keyboard shortcuts are handled by use_autosave and
  * use_editor_shortcuts.
  */
 export function EditorScreen() {
@@ -96,18 +98,35 @@ function Message({ children }: { children: ReactNode }) {
 function EditorLoaded({ ws, pub }: { ws: string; pub: PublicationDetail }) {
   const save_state = useAutosave(pub.id, pub.pageCount);
   useEditorShortcuts(pub.pageCount);
+  const [panel_closed, set_panel_closed] = useLocalFlag("fb_editor_panel_closed");
+  const selected = useEditorStore((state) => state.selected);
+
+  // Selecting a hotspot opens the panel again: its settings are there.
+  useEffect(() => {
+    if (selected) set_panel_closed(false);
+  }, [selected, set_panel_closed]);
 
   return (
-    <div className="flex h-full flex-col bg-paper text-ink select-none">
+    <div className="flex h-full flex-col overflow-hidden bg-paper text-ink select-none">
       <title>{`${pub.name} · Editor`}</title>
       <TopBar ws={ws} pub={pub} save_state={save_state} />
-      <div className="grid min-h-0 flex-1 grid-cols-[66px_1fr] bg-desk min-[901px]:grid-cols-[76px_1fr_320px]">
-        <ToolRail />
-        <div className="flex min-h-0 min-w-0 flex-col">
+      <div className="flex min-h-0 flex-1 bg-desk">
+        <PageList layout={pub.layout} />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <Stage layout={pub.layout} />
-          <PageStrip layout={pub.layout} />
+          {panel_closed && (
+            <button
+              type="button"
+              onClick={() => set_panel_closed(false)}
+              aria-label="Show the hotspot panel"
+              title="Show the hotspot panel"
+              className="absolute top-3.5 right-3.5 z-3 hidden size-10 cursor-pointer place-items-center rounded-xl border border-line bg-surface text-ink shadow-float hover:bg-surface-2 min-[901px]:grid"
+            >
+              <PanelRightOpen size={18} strokeWidth={1.8} />
+            </button>
+          )}
         </div>
-        <Properties page_count={pub.pageCount} layout={pub.layout} />
+        {!panel_closed && <Properties page_count={pub.pageCount} layout={pub.layout} onClose={() => set_panel_closed(true)} />}
       </div>
     </div>
   );
