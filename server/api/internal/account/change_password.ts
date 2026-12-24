@@ -21,7 +21,15 @@ export async function change_password({ req, user }: AuthedContext): Promise<Res
   const keep = current_session_hash(req);
   const password_hash = await hash_password(body.newPassword);
   await db.transaction(async (tx) => {
-    await tx.update(schema.users).set({ passwordHash: password_hash }).where(eq(schema.users.id, user.id));
+    // Only over the hash that was just checked: a reset that landed meanwhile wins.
+    const changed = await tx
+      .update(schema.users)
+      .set({ passwordHash: password_hash })
+      .where(and(eq(schema.users.id, user.id), eq(schema.users.passwordHash, row.passwordHash)))
+      .returning({ id: schema.users.id });
+    if (changed.length === 0) {
+      throw new HttpError(409, "password_changed", "Your password was just changed elsewhere. Sign in again.");
+    }
     await tx
       .delete(schema.sessions)
       .where(keep ? and(eq(schema.sessions.userId, user.id), ne(schema.sessions.tokenHash, keep)) : eq(schema.sessions.userId, user.id));

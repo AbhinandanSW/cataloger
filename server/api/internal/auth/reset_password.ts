@@ -11,7 +11,9 @@ import { create_session } from "@/server/auth/session";
 
 /**
  * POST /auth/reset — Set a new password with a link from /auth/forgot. The link works once;
- * every existing session is signed out and this browser is signed in.
+ * every existing session is signed out. This browser is signed in, unless the account has
+ * two-step sign-in: then the answer is { signInRequired: true } and the user signs in with the
+ * new password and a code, so the email link alone never gives a session.
  */
 export async function reset_password({ req }: HandlerContext): Promise<Response> {
   const body = await parse_body(req, reset_password_body);
@@ -38,6 +40,8 @@ export async function reset_password({ req }: HandlerContext): Promise<Response>
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, reset.userId));
   });
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, reset.userId));
-  const cookie = await create_session(user.id);
+  if (user.totpEnabledAt) return json({ signInRequired: true });
+  const cookie = await create_session(user.id, password_hash);
+  if (!cookie) return json({ signInRequired: true }); // the password changed again meanwhile
   return json({ user: to_public_user(user) }, { headers: { "Set-Cookie": cookie } });
 }

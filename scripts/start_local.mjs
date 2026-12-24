@@ -7,7 +7,7 @@
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { banner, bin, local_env, local_port, root, run } from "./local_env.mjs";
+import { banner, bin, local_env, local_port, LOCAL_HOST, root, run } from "./local_env.mjs";
 
 const port = local_port();
 const env = { ...local_env(port), NODE_ENV: "production" };
@@ -17,7 +17,7 @@ try {
   await run(env, bin("tsx"), ["server/db/seed.ts"], "Preparing the local database (local/db)");
   if (!reuse) await run(env, bin("next"), ["build"], "Building the app");
   banner("Local product (no cloud services)", port, env);
-  await run(env, bin("next"), ["start", "-p", String(port)], "Starting the app");
+  await run(env, bin("next"), ["start", "-p", String(port), "-H", LOCAL_HOST], "Starting the app");
 } catch (err) {
   console.error(`\n✖ ${err.message}`);
   process.exit(1);

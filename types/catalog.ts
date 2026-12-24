@@ -30,6 +30,7 @@ const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #1d4d43");
 const web_url = z
   .string()
   .trim()
+  .max(2048, "That web address is too long")
   .regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, "Enter a web address starting with https://");
 
 /** Which products a section shows: picked by SKU (in that order), or by filter. */

@@ -6,7 +6,7 @@ const count = Number(process.argv[2] ?? 300);
 
 async function main() {
   const headers = { "content-type": "application/json", origin: BASE };
-  const login = await fetch(`${BASE}/api/v1/auth/login`, { method: "POST", headers, body: JSON.stringify({ email: "demo@flipbook.local", password: "demo-password-123" }) });
+  const login = await fetch(`${BASE}/api/v1/auth/login`, { method: "POST", headers, body: JSON.stringify({ email: "demo@flipbook.local", password: process.env.DEMO_PASSWORD || (await import("node:fs")).readFileSync("local/demo-password.txt", "utf8").trim() }) });
   const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
   const h = { ...headers, cookie };
   const colors = ["0.3 0.5 0.6", "0.6 0.4 0.3", "0.4 0.55 0.35"];

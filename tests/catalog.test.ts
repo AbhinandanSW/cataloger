@@ -37,10 +37,19 @@ const recipe = (input: Partial<CatalogRecipeInput> = {}) =>
   });
 
 describe("catalog layout", () => {
+  it("cuts a very long unbroken word quickly", () => {
+    const started = Date.now();
+    const lines = wrap(measure, "x".repeat(200_000), "regular", 10, 100, 2);
+    expect(lines).toEqual(["x".repeat(20), `${"x".repeat(19)}…`]);
+    expect(wrap(measure, "y".repeat(50_000), "regular", 10, 100)).toHaveLength(2500);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
   it("wraps text into lines and shortens the last one", () => {
     expect(wrap(measure, "one two three four", "regular", 10, 45)).toEqual(["one two", "three", "four"]);
     expect(wrap(measure, "one two three four", "regular", 10, 45, 2)).toEqual(["one two", "three…"]);
     expect(wrap(measure, "abcdefghijklmnop", "regular", 10, 40)).toEqual(["abcdefgh", "ijklmnop"]);
+    expect(wrap(measure, "abcdefghijklmnop", "regular", 10, 40, 1)).toEqual(["abcdefg…"]);
   });
 
   it("plans cover, contents, sections and back page with a table of contents and hotspots", () => {
@@ -108,7 +117,7 @@ describe("catalog drawing", () => {
   });
 
   it("does not fetch pictures from private or local addresses", () => {
-    for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1"])
+    for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "::ffff:7f00:1", "::ffff:a9fe:a9fe"])
       expect(is_private_address(ip), ip).toBe(true);
     for (const ip of ["8.8.8.8", "151.101.1.69", "2606:4700::1111"]) expect(is_private_address(ip), ip).toBe(false);
   });

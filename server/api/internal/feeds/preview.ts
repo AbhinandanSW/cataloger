@@ -12,6 +12,8 @@ import { require_completed_upload, upload_data_key } from "@/server/services/upl
 export async function preview_feed({ req, user }: AuthedContext): Promise<Response> {
   const body = await parse_body(req, preview_feed_body);
   let text: string;
+  let table: ReturnType<typeof parse_feed>;
+  let type: ReturnType<typeof detect_type>;
   let hint = body.sourceType;
   try {
     if (body.feedId) {
@@ -24,12 +26,12 @@ export async function preview_feed({ req, user }: AuthedContext): Promise<Respon
     } else {
       text = await read_feed_source({ sourceUrl: body.sourceUrl!, fileKey: null });
     }
+    type = detect_type(text, hint);
+    table = parse_feed(text, type);
   } catch (err) {
     if (err instanceof HttpError) throw err;
     throw new HttpError(422, "feed_unreadable", err instanceof Error ? err.message : "Could not read the feed");
   }
-  const type = detect_type(text, hint);
-  const table = parse_feed(text, type);
   if (table.columns.length === 0 || table.rows.length === 0) {
     throw new HttpError(422, "feed_empty", "No product rows found. Check the format and the first line (column names).");
   }

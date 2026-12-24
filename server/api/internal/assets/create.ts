@@ -29,7 +29,7 @@ export async function create_asset({ req, user, params }: AuthedContext): Promis
   let height: number | null = null;
   if (kind === "image") {
     try {
-      const original = sharp(await get_file(file_key), { failOn: "error" }).rotate(); // respect EXIF orientation
+      const original = sharp(await get_file(file_key), { failOn: "error", limitInputPixels: 60_000_000 }).rotate(); // respect EXIF orientation; 60 MP cap, as for catalog images
       const meta = await original.metadata();
       const rotated = (meta.orientation ?? 1) >= 5;
       width = (rotated ? meta.height : meta.width) ?? null;

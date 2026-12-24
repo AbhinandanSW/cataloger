@@ -36,7 +36,7 @@ whatever `.env` says. The settings live in `scripts/local_env.mjs`.
 - Uploads: PDFs up to 2 GB. Files of 32 MB or more go up in 16 MB parts, 4 at a time. A failed part is retried for about 90 s, so a server restart doesn't lose the upload. Choosing the same file again after a reload resumes it.
 - No email service: every email is printed in the console and saved to `local/storage/outbox/`. Buyers place orders without an email code (`NEXT_PUBLIC_CHECKOUT_EMAIL_CODES=off`).
 - No pricing: plan limits are off (`PLAN_LIMITS=off`). Every workspace has every feature, and the Plan tab is hidden.
-- Sign in: `demo@flipbook.local` / `demo-password-123` (a platform admin).
+- Sign in: `demo@flipbook.local` with the password that the start banner prints (a platform admin). It is random per install and saved in `local/demo-password.txt`. The app listens on 127.0.0.1 only.
 
 Hosting: [`docs/deploy.md`](docs/deploy.md).
 

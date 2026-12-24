@@ -22,6 +22,6 @@ export async function sign_up({ req }: HandlerContext): Promise<Response> {
     .values({ email, name: body.name, passwordHash: await hash_password(body.password) })
     .returning();
 
-  const cookie = await create_session(user.id);
-  return json({ user: to_public_user(user) }, { status: 201, headers: { "Set-Cookie": cookie } });
+  const cookie = await create_session(user.id, user.passwordHash);
+  return json({ user: to_public_user(user) }, { status: 201, headers: cookie ? { "Set-Cookie": cookie } : undefined });
 }

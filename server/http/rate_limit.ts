@@ -42,3 +42,20 @@ export async function assert_under_limit(key: string, max: number, message = DEF
   const [row] = await query<{ count: number }>(db, sql`SELECT count FROM rate_limits WHERE key = ${key} AND reset_at >= now()`);
   if (row && row.count >= max) throw too_many(message);
 }
+
+/**
+ * Failed-try limit that holds under parallel requests: the try is counted before the slow check
+ * (a password or code), so at most `max` tries are in flight or failed per window. Call
+ * `release()` when the try was right, so right tries never use up the limit.
+ */
+export async function begin_attempt(key: string, max: number, window_ms: number, message = DEFAULT_MESSAGE) {
+  if ((await count_hit(key, window_ms)) > max) {
+    await release_attempt(key);
+    throw too_many(message);
+  }
+  return { release: () => release_attempt(key) };
+}
+
+async function release_attempt(key: string) {
+  await query(db, sql`UPDATE rate_limits SET count = GREATEST(count - 1, 0) WHERE key = ${key} AND reset_at >= now()`);
+}

@@ -6,8 +6,12 @@
  *  - the worker inside the Next.js server, WORKER_CONCURRENCY jobs at once (default 3)
  *  - no email service: emails are printed in the console and saved to local/storage/outbox
  *  - no plan limits (PLAN_LIMITS=off) and no email codes at checkout
+ *  - only this computer: the server listens on 127.0.0.1 (LOCAL_HOST) and the API answers only
+ *    requests whose Host is a loopback name (ALLOWED_HOSTS), which stops DNS rebinding
+ *  - the demo account gets a random password on the first seed, kept in local/demo-password.txt
  */
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 export const root = process.cwd();
@@ -16,6 +20,9 @@ export function local_port() {
   const args = process.argv.slice(2);
   return Number(args[args.indexOf("--port") + 1]) || 3000;
 }
+
+/** The server binds here: this computer only. */
+export const LOCAL_HOST = "127.0.0.1";
 
 export function local_env(port) {
   return {
@@ -35,6 +42,7 @@ export function local_env(port) {
     SMTP_HOST: "",
     RESEND_API_KEY: "",
     APP_URL: `http://localhost:${port}`,
+    ALLOWED_HOSTS: "localhost,127.0.0.1,[::1]",
     PLAN_LIMITS: "off",
     NEXT_PUBLIC_CHECKOUT_EMAIL_CODES: "off",
     PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS || "demo@flipbook.local",
@@ -63,8 +71,17 @@ export function banner(title, port, env) {
 ────────────────────────────────────────────────────────────
   ${title}
   Open:      http://localhost:${port}
-  Sign in:   demo@flipbook.local / demo-password-123
+  Sign in:   demo@flipbook.local / ${demo_password(env)}
   Worker:    inside the app, ${env.WORKER_CONCURRENCY} job(s) at a time
   Data:      local/db, local/storage (emails: local/storage/outbox)
 ────────────────────────────────────────────────────────────`);
+}
+
+/** The demo password that server/db/seed.ts wrote next to the database (local/demo-password.txt). */
+export function demo_password(env) {
+  try {
+    return readFileSync(path.join(path.dirname(env.PGLITE_DIR), "demo-password.txt"), "utf8").trim();
+  } catch {
+    return "(see local/demo-password.txt)";
+  }
 }

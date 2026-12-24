@@ -103,23 +103,37 @@ export function format_price(value: number, currency: string): string {
 /**
  * Splits text into lines no wider than `maxWidth`; at most `maxLines`, the last one shortened
  * with "…" when the text does not fit. Words longer than a line are cut.
+ * Linear in the text it lays out: a cut is found in one pass over the characters, and it stops
+ * once it has one line more than it keeps, so long unbroken input (a URL, a feed value) is cheap.
  */
 export function wrap(measure: Measure, text: string, font: FontName, size: number, max_width: number, max_lines = Infinity): string[] {
+  const width = (s: string) => measure(s, font, size);
+  const fits = (s: string) => width(s) <= max_width;
+  /** How many characters of `chars` fit on one line (at least 1). Reads only as far as the cut. */
+  const fit_count = (chars: string[]) => {
+    let w = 0;
+    let n = 0;
+    while (n < chars.length) {
+      w += width(chars[n]);
+      if (w > max_width) break;
+      n++;
+    }
+    return Math.max(1, n);
+  };
   const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const lines: string[] = [];
   let line = "";
-  const fits = (s: string) => measure(s, font, size) <= max_width;
-  for (let i = 0; i < words.length; i++) {
-    let word = words[i];
+  for (let i = 0; i < words.length && lines.length <= max_lines; i++) {
+    let chars = Array.from(words[i]);
     // A word wider than the line: cut it.
-    while (!fits(word) && word.length > 1) {
-      let cut = word.length - 1;
-      while (cut > 1 && !fits(word.slice(0, cut))) cut--;
+    for (let n = fit_count(chars); n < chars.length && lines.length <= max_lines; n = fit_count(chars)) {
       if (line) lines.push(line);
       line = "";
-      lines.push(word.slice(0, cut));
-      word = word.slice(cut);
+      lines.push(chars.slice(0, n).join(""));
+      chars = chars.slice(n);
     }
+    if (lines.length > max_lines) break;
+    const word = chars.join("");
     const next = line ? `${line} ${word}` : word;
     if (fits(next)) line = next;
     else {
@@ -127,7 +141,7 @@ export function wrap(measure: Measure, text: string, font: FontName, size: numbe
       line = word;
     }
   }
-  if (line) lines.push(line);
+  if (line && lines.length <= max_lines) lines.push(line);
   if (lines.length <= max_lines) return lines;
   const kept = lines.slice(0, max_lines);
   let last = kept[max_lines - 1];

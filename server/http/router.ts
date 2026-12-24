@@ -72,6 +72,28 @@ function assert_same_origin(req: Request) {
   if (origin_host !== host) throw forbidden("Cross-site request blocked");
 }
 
+/**
+ * DNS-rebinding guard: when ALLOWED_HOSTS is set (the local product sets it to the loopback
+ * names), the Host header must name one of them. A page on another site whose name was
+ * re-pointed at 127.0.0.1 sends its own name as Host, so it gets no API answer.
+ */
+const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+
+function host_name(host: string): string {
+  const h = host.trim().toLowerCase();
+  if (h.startsWith("[")) return h.slice(0, h.indexOf("]") + 1);
+  return h.split(":")[0];
+}
+
+function assert_allowed_host(req: Request) {
+  if (ALLOWED_HOSTS.length === 0) return;
+  const host = req.headers.get("host");
+  if (!host || !ALLOWED_HOSTS.includes(host_name(host))) throw forbidden("Unknown host");
+}
+
 async function find_user(req: Request, source: AuthSource): Promise<PublicUser | null> {
   if (source === "session") return get_session_user(req);
 
@@ -100,6 +122,7 @@ export function create_router({ base, routes, auth }: { base: string; routes: Ro
       const ctx: HandlerContext = { req, params, query: url.searchParams, user: null };
 
       try {
+        assert_allowed_host(req);
         if (auth === "session" && method !== "GET") assert_same_origin(req);
         if (route.auth !== "public") ctx.user = await find_user(req, auth);
 

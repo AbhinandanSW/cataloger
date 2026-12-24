@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { XMLParser } from "fast-xml-parser";
 import type { FeedSourceType } from "@/types/enums";
+import { fetch_public, FetchLimitError } from "./public_fetch";
 import type { FeedField, FeedFieldMapping } from "@/types/settings";
 
 /**
@@ -12,16 +13,20 @@ export type FeedTable = { columns: string[]; rows: Record<string, string>[] };
 
 const MAX_BYTES = 100 * 1024 * 1024;
 
-/** Downloads a feed (http/https only) with a timeout and size cap. */
+/**
+ * Downloads a feed: public http(s) addresses only (every redirect hop is checked, at most 3),
+ * with a timeout, and a size cap that stops the download as soon as it is passed.
+ */
 export async function fetch_feed_text(url: string): Promise<string> {
   if (!/^https?:\/\//i.test(url)) throw new Error("Feed URL must start with http:// or https://");
-  const res = await fetch(url, { signal: AbortSignal.timeout(60_000), redirect: "follow" });
-  if (!res.ok) throw new Error(`Feed URL returned ${res.status} ${res.statusText}`);
-  const len = Number(res.headers.get("content-length") ?? 0);
-  if (len > MAX_BYTES) throw new Error("Feed is larger than 100 MB");
-  const text = await res.text();
-  if (text.length > MAX_BYTES) throw new Error("Feed is larger than 100 MB");
-  return text;
+  try {
+    const { body } = await fetch_public(url, { max_bytes: MAX_BYTES, timeout_ms: 60_000 });
+    return body.toString("utf8");
+  } catch (err) {
+    // A generic message: the status of a refused or failing address is not passed on.
+    if (err instanceof FetchLimitError) throw new Error("Feed is larger than 100 MB");
+    throw new Error("The feed URL could not be read. It must be a public web address.");
+  }
 }
 
 /** Reads a feed from its URL or its uploaded file in storage. */
@@ -43,13 +48,33 @@ export function detect_type(text: string, hint?: FeedSourceType): "tsv" | "csv" 
   return first_line.split("\t").length > first_line.split(",").length ? "tsv" : "csv";
 }
 
+/** Limits that keep one feed from tying up the server: parsing runs on the shared event loop. */
+const MAX_COLUMNS = 1000;
+const MAX_HEADER_CHARS = 100_000;
+const MAX_XML_ELEMENTS = 2_000_000;
+const MAX_TAG_NAME = 256;
+
 export function parse_feed(text: string, type: "tsv" | "csv" | "xml"): FeedTable {
   if (type === "xml") return parse_xml(text);
-  const result = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), {
+  const body = text.replace(/^﻿/, "");
+  const end = body.indexOf("\n");
+  const header_line = end === -1 ? body : body.slice(0, end);
+  const delimiters = type === "tsv" ? ["\t"] : [",", "\t", ";", "|"]; // the ones the parser may guess
+  if (header_line.length > MAX_HEADER_CHARS || delimiters.some((d) => header_line.split(d).length > MAX_COLUMNS)) {
+    throw new Error(`The first line has too many columns (at most ${MAX_COLUMNS}).`);
+  }
+  // Names made unique here, so the parser never has to rename repeated column names itself.
+  const seen = new Set<string>();
+  const result = Papa.parse<Record<string, string>>(body, {
     header: true,
     skipEmptyLines: "greedy",
     delimiter: type === "tsv" ? "\t" : "",
-    transformHeader: (h) => h.trim(),
+    transformHeader: (h, i) => {
+      const name = h.trim();
+      const unique = seen.has(name) ? `${name}_${i + 1}` : name;
+      seen.add(unique);
+      return unique;
+    },
   });
   const columns = (result.meta.fields ?? []).filter(Boolean);
   return { columns, rows: result.data };
@@ -97,7 +122,13 @@ function find_items(doc: unknown): Record<string, unknown>[] {
 }
 
 function parse_xml(text: string): FeedTable {
-  const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false, trimValues: true });
+  let elements = 0;
+  for (let at = text.indexOf("<"); at !== -1; at = text.indexOf("<", at + 1)) {
+    if (++elements > MAX_XML_ELEMENTS) throw new Error(`The feed has more than ${MAX_XML_ELEMENTS.toLocaleString("en")} XML elements.`);
+  }
+  if (new RegExp(`<[^\\s>/!?]{${MAX_TAG_NAME + 1}}`).test(text)) throw new Error("The feed has an XML tag name that is too long.");
+  // jPath off: the parser would otherwise rebuild the full tag path string for every element.
+  const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false, trimValues: true, jPath: false });
   const items = find_items(parser.parse(text)).map(flatten);
   const columns = [...new Set(items.slice(0, 200).flatMap((r) => Object.keys(r)))];
   return { columns, rows: items };
@@ -182,17 +213,18 @@ export function map_row(row: Record<string, string>, mapping: FeedFieldMapping):
     sku: sku.slice(0, 200),
     title: title.slice(0, 500),
     description: get("description")?.slice(0, 5000) ?? null,
-    brand: get("brand"),
-    category: get("category"),
+    brand: get("brand")?.slice(0, 200) ?? null,
+    category: get("category")?.slice(0, 500) ?? null,
     price: parse_price(get("price") ?? undefined),
     salePrice: parse_price(get("salePrice") ?? undefined),
-    url: url && /^https?:\/\//i.test(url) ? url : null,
+    url: url && url.length <= 2048 && /^https?:\/\//i.test(url) ? url : null,
     images: (get("images") ?? "")
       .split(/[|,\s]+/)
       // Absolute links, or this site's own files (e.g. /api/internal/files/… from the media library).
       .filter((u) => /^https?:\/\//i.test(u) || /^\/[^/]/.test(u))
+      .filter((u) => u.length <= 2048)
       .slice(0, 6),
-    availability: get("availability"),
-    gtin: get("gtin"),
+    availability: get("availability")?.slice(0, 100) ?? null,
+    gtin: get("gtin")?.slice(0, 50) ?? null,
   };
 }

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WizCatalog architecture and go-live</title>
+<meta name="claude:search" content="A technical guide to how the WizCatalog flipbook platform is built and how to take it live on Google Cloud Run with Cloud SQL Postgres and Amazon S3. It compares Celery, Dramatiq and the existing Postgres job queue, then walks through the architecture diagram, request paths, PDF pipeline, data model and security, and the step-by-step go-live, settings, costs and launch checklist. Black and white engineering document with orange highlights, like a system design doc or runbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#0b0b0b,#f1f1f1);--muted:light-dark(#5e5e5e,#a6a6a6);
+  --line:light-dark(#e6e6e6,#2a2a2a);--panel:light-dark(#f4f4f4,#171717);--panel2:light-dark(#ececec,#1f1f1f);
+  --or:#f26b1d;--or-soft:light-dark(#fff0e6,#2b1a10);--code:#111111;--code-ink:#f3f3f3;--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#a35a00,#f2a65a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:600;letter-spacing:-.015em;margin-bottom:10px}
+h3{font-size:19px;font-weight:600;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:inherit;text-decoration-color:var(--or);text-underline-offset:3px}
+code{font:500 .88em "JetBrains Mono",ui-monospace,monospace;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;background:var(--code);color:var(--code-ink);padding:16px;border-radius:0 0 10px 10px;font:13px/1.6 "JetBrains Mono",ui-monospace,monospace}
+pre code{background:none;padding:0;color:inherit;font:inherit}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--muted);max-width:68ch}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+/* hero */
+.hero{border-top:0;padding-top:clamp(28px,4vw,56px)}
+.brand{display:flex;align-items:center;gap:10px;font:600 18px Poppins,sans-serif;margin-bottom:26px}
+.hero-grid{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:1280px){.hero-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+.hero h1{margin-bottom:16px}
+.verdict{border-left:3px solid var(--or);padding:4px 0 4px 16px;margin:20px 0}
+.verdict b{display:block;font-family:Poppins,sans-serif;font-size:17px;margin-bottom:2px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px;margin-top:22px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.facts div{background:var(--bg);padding:12px 14px}
+.facts b{display:block;font:600 26px/1.1 Poppins,sans-serif}
+.facts span{font-size:13px;color:var(--muted)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;max-width:80ch}
+svg.dia{width:100%;height:auto;display:block;color:var(--ink)}
+.dia text{font-family:Inter,sans-serif;fill:currentColor}
+.diabox{background:var(--panel);border-radius:16px;padding:clamp(10px,2vw,22px)}
+/* nav */
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line);padding:0 max(5vw,16px)}
+nav.toc .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;scrollbar-width:none}
+nav.toc a{padding:12px 12px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}
+nav.toc a:hover{color:var(--ink)}
+nav.toc a.on{color:var(--ink);border-bottom-color:var(--or)}
+@media(max-width:900px){nav.toc{position:static}}
+/* layout pieces */
+.cols{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.part{border-top:2px solid var(--ink);padding-top:12px}
+.part h3{margin-top:0}
+.part ul{margin:6px 0 0;padding-left:18px}
+.part li{margin-bottom:4px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-right:4px;vertical-align:middle}
+.tag.or{background:var(--or-soft);color:var(--or)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--muted);background:var(--panel)}
+td code{white-space:nowrap}
+.tw{border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.tw table tr:last-child td{border-bottom:0}
+.yes{color:var(--ok);font-weight:600}.no{color:var(--muted)}
+/* steps */
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:0}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 16px Poppins,sans-serif}
+ol.steps>li.now::before{background:var(--or);color:#fff}
+ol.steps h3{margin:4px 0 6px}
+ol.steps ul{margin:6px 0 10px;padding-left:18px}
+.code{margin:10px 0 4px;border-radius:10px;overflow:hidden;max-width:900px}
+.code header{display:flex;justify-content:space-between;align-items:center;background:#1c1c1c;color:#a6a6a6;font-size:12px;font-weight:600;padding:4px 6px 4px 14px}
+.code button{font:600 12px Inter,sans-serif;color:#f3f3f3;background:transparent;border:1px solid #333;border-radius:6px;padding:6px 12px;cursor:pointer;min-height:32px}
+.code button:hover{background:#2a2a2a}
+.code button:focus-visible,nav.toc a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+/* bars */
+.bars{display:grid;gap:10px;max-width:900px}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--ink)}
+.bar i.or{background:var(--or)}
+.bar b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 64px}.bar i{grid-column:1/-1;grid-row:2}}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.check li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.check li::before{content:"";width:18px;height:18px;border:2px solid var(--ink);border-radius:5px;margin-top:3px}
+.check li.must::before{border-color:var(--or);background:var(--or-soft)}
+.check b{font-weight:600}
+.note{background:var(--or-soft);border-radius:12px;padding:14px 18px;max-width:900px;margin:14px 0}
+.note b{color:var(--or)}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0b0b0b"/><path d="M13.5 23 L22.5 45 L32 29 L41.5 45 L50.5 23" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="16.5" r="5.5" fill="#f26b1d"/></svg>
+      WizCatalog
+    </div>
+    <div class="hero-grid">
+      <div>
+        <h1>How WizCatalog runs, and how it goes live on Google Cloud</h1>
+        <p class="lead">One Next.js app serves the studio, the public reader and both APIs. Postgres holds all data and the job queue. A separate worker, woken on demand, converts PDFs, syncs feeds and runs schedules. Files sit in S3 behind a CDN.</p>
+        <div class="verdict">
+          <b>Live target: Cloud Run on GCP, Postgres on Cloud SQL, files on Amazon S3.</b>
+          Keep the Postgres queue: no Celery, Dramatiq or Pub/Sub. The worker runs as a private Cloud Run service that the website wakes directly after queuing a job, and Cloud Scheduler calls it once a minute. It scales to zero when idle. Before launch, build a container image for the website, resumable uploads to S3, and four small worker changes (see <a href="#worker-run">How the worker runs</a>).
+        </div>
+        <div class="facts">
+          <div><b>1</b><span>Next.js app</span></div>
+          <div><b>23</b><span>database tables</span></div>
+          <div><b>6</b><span>background job types</span></div>
+          <div><b>0</b><span>extra brokers needed</span></div>
+        </div>
+      </div>
+
+      <figure>
+        <div class="diabox">
+        <svg class="dia" viewBox="0 0 1000 590" role="img" aria-label="Live architecture: browsers reach the Next.js app on Cloud Run in Google Cloud Mumbai, which uses Cloud SQL Postgres over private networking; the web service wakes a private worker on Cloud Run after queuing a job, Cloud Scheduler calls the worker every minute, and the worker claims jobs from the same database; PDFs upload straight to Amazon S3 in Mumbai and page images load through CloudFront.">
+          <defs>
+            <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+            <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26b1d"/></marker>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="262" y="18" width="650" height="424" rx="18" stroke-dasharray="3 5" opacity=".55"/>
+            <rect x="262" y="458" width="390" height="124" rx="18" stroke-dasharray="3 5" opacity=".55"/>
+            <rect x="20" y="170" width="170" height="120" rx="12" fill="var(--bg)"/>
+            <rect x="20" y="30" width="170" height="62" rx="12" fill="var(--bg)" stroke-dasharray="5 4"/>
+            <rect x="290" y="150" width="230" height="180" rx="12" fill="var(--bg)" stroke-width="2.4"/>
+            <rect x="640" y="50" width="240" height="96" rx="12" fill="var(--bg)"/>
+            <rect x="640" y="196" width="150" height="66" rx="12" fill="var(--bg)" stroke-dasharray="5 4"/>
+            <rect x="640" y="300" width="240" height="120" rx="12" fill="var(--or-soft)" stroke="#f26b1d" stroke-width="2"/>
+            <rect x="290" y="484" width="250" height="84" rx="12" fill="var(--bg)"/>
+            <path d="M190 228 H286" marker-end="url(#a)"/>
+            <path d="M290 172 L194 88" marker-end="url(#a)"/>
+            <path d="M520 185 L636 112" marker-end="url(#a)"/>
+            <path d="M715 196 V150" marker-end="url(#a)"/>
+            <path d="M850 300 V150" marker-end="url(#a)"/>
+            <path d="M660 420 L544 500" marker-end="url(#a)"/>
+            <path d="M520 300 L636 336" stroke="#f26b1d" stroke-width="2.2" marker-end="url(#ao)"/>
+            <rect x="300" y="362" width="190" height="56" rx="12" fill="var(--bg)" stroke-dasharray="5 4"/>
+            <path d="M490 390 H636" marker-end="url(#a)"/>
+            <path d="M286 552 H70 V294" marker-end="url(#a)"/>
+            <path d="M130 290 V516 H286" stroke="#f26b1d" stroke-width="2.2" marker-end="url(#ao)"/>
+          </g>
+          <g font-size="13">
+            <text x="280" y="42" font-size="12" font-weight="600" opacity=".7">Google Cloud · asia-south1 (Mumbai)</text>
+            <text x="640" y="574" font-size="12" font-weight="600" opacity=".7" text-anchor="end">AWS · ap-south-1 (Mumbai)</text>
+
+            <text x="105" y="200" text-anchor="middle" font-weight="600" font-size="15">Browser</text>
+            <text x="105" y="224" text-anchor="middle" opacity=".7">Studio and editor</text>
+            <text x="105" y="244" text-anchor="middle" opacity=".7">Public reader</text>
+            <text x="105" y="264" text-anchor="middle" opacity=".7">Embeds, API clients</text>
+
+            <text x="105" y="57" text-anchor="middle" font-weight="600">Email</text>
+            <text x="105" y="77" text-anchor="middle" font-size="12" opacity=".7">Resend or SMTP</text>
+
+            <text x="405" y="180" text-anchor="middle" font-weight="600" font-size="16">Cloud Run · web</text>
+            <text x="405" y="208" text-anchor="middle" opacity=".75">Next.js: studio, reader</text>
+            <text x="405" y="230" text-anchor="middle" opacity=".75">/api/internal (session)</text>
+            <text x="405" y="252" text-anchor="middle" opacity=".75">/api/v1 (API keys)</text>
+            <text x="405" y="274" text-anchor="middle" opacity=".75">signs S3 upload URLs</text>
+            <text x="405" y="310" text-anchor="middle" font-size="12" opacity=".6">yourdomain.com · load balancer</text>
+
+            <text x="760" y="80" text-anchor="middle" font-weight="600" font-size="15">Cloud SQL · Postgres</text>
+            <text x="760" y="104" text-anchor="middle" opacity=".7">all data, sessions, limits</text>
+            <text x="760" y="126" text-anchor="middle" opacity=".7">jobs table = the queue</text>
+
+            <text x="715" y="224" text-anchor="middle" font-weight="600">Cloud Run job</text>
+            <text x="715" y="246" text-anchor="middle" font-size="12" opacity=".7">db:migrate</text>
+
+            <text x="760" y="330" text-anchor="middle" font-weight="600" font-size="15">Cloud Run · worker</text>
+            <text x="760" y="354" text-anchor="middle" opacity=".8">PDF chunks · hotspots</text>
+            <text x="760" y="374" text-anchor="middle" opacity=".8">feed sync · catalog build</text>
+            <text x="760" y="394" text-anchor="middle" opacity=".8">woken · scales to zero</text>
+            <text x="395" y="386" text-anchor="middle" font-weight="600">Cloud Scheduler</text>
+            <text x="395" y="406" text-anchor="middle" font-size="12" opacity=".7">/tick every minute</text>
+            <text x="560" y="296" font-size="12" fill="#f26b1d" font-weight="600">wake-up</text>
+
+            <text x="415" y="514" text-anchor="middle" font-weight="600" font-size="15">S3 + CloudFront</text>
+            <text x="415" y="536" text-anchor="middle" opacity=".7">PDFs, page images, media</text>
+            <text x="415" y="556" text-anchor="middle" font-size="12" opacity=".6">files.yourdomain.com</text>
+
+            <text x="238" y="218" text-anchor="middle" font-size="12">HTTPS</text>
+            <text x="226" y="120" font-size="12">sends</text>
+            <text x="566" y="138" font-size="12" text-anchor="middle">private IP, SQL</text>
+            <text x="724" y="176" font-size="12">migrates</text>
+            <text x="862" y="230" font-size="12">claims,</text>
+            <text x="862" y="246" font-size="12">writes</text>
+            <text x="668" y="458" font-size="12">reads PDF,</text>
+            <text x="668" y="474" font-size="12">writes pages</text>
+            <text x="140" y="506" font-size="12" fill="#f26b1d" font-weight="600">PDF upload (signed PUT)</text>
+            <text x="78" y="574" font-size="12">page images, cached</text>
+          </g>
+        </svg>
+        </div>
+        <figcaption>The live setup. The website never runs heavy work: it writes a job row, then wakes the worker, which claims the job from the same Postgres. Cloud Scheduler's tick every minute catches anything a lost wake-up missed. Big files skip the app: browsers upload straight to S3 and read images through CloudFront. The arrow from the worker into AWS crosses clouds, so that traffic is billed as internet egress.</figcaption>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="scroll">
+  <a href="#worker">Celery or Dramatiq?</a>
+  <a href="#worker-run">How the worker runs</a>
+  <a href="#modes">Run modes</a>
+  <a href="#app">The app</a>
+  <a href="#paths">Request paths</a>
+  <a href="#pipeline">PDF pipeline</a>
+  <a href="#queue">Job queue</a>
+  <a href="#data">Data model</a>
+  <a href="#security">Security</a>
+  <a href="#golive">Going live</a>
+  <a href="#settings">Settings</a>
+  <a href="#costs">Costs</a>
+  <a href="#checklist">Launch checklist</a>
+  <a href="#ops">Operating it</a>
+</div></nav>
+
+<main>
+
+<section class="band" id="worker">
+  <div class="wrap">
+    <h2>Celery or Dramatiq? Neither: keep the Postgres queue</h2>
+    <p class="lead">Both are good Python task queues. But the worker is TypeScript and imports the API's own services, schema and types, so either one means rewriting the PDF pipeline, hotspots, feeds and catalog builder in Python. It also adds a broker (Redis or RabbitMQ) to run. The queue we have already does the things they would bring.</p>
+    <div class="tw" style="margin-top:20px">
+      <table class="stack">
+        <thead><tr><th>Option</th><th>Language</th><th>Extra infrastructure</th><th>Work to adopt</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><b>Current Postgres queue</b></td><td>TypeScript</td><td>None: the <code>jobs</code> table in Cloud SQL</td><td>None</td><td class="yes">Use it</td></tr>
+          <tr><td><b>Celery</b></td><td>Python</td><td>Redis or RabbitMQ (Memorystore)</td><td>Rewrite the worker, duplicate schema and logic</td><td class="no">No</td></tr>
+          <tr><td><b>Dramatiq</b></td><td>Python</td><td>Redis or RabbitMQ</td><td>Same rewrite; simpler than Celery</td><td class="no">Only if the team must be Python</td></tr>
+          <tr><td><b>pg-boss / Graphile Worker</b></td><td>TypeScript</td><td>None (Postgres)</td><td>Swap <code>worker/queue.ts</code>, keep jobs</td><td class="no">If you want a maintained library later</td></tr>
+          <tr><td><b>BullMQ</b></td><td>TypeScript</td><td>Redis (Memorystore)</td><td>Swap the queue, add Redis</td><td class="no">Only at very high job rates</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cols" style="margin-top:24px">
+      <div class="part"><h3>What the current queue already does</h3><ul><li>Priorities: small uploads jump ahead of big ones</li><li>Retries with attempt limits, and leases that return crashed jobs in 2 minutes</li><li>Fair sharing: at most 2 running jobs per workspace</li><li>Fan-out and fan-in: one PDF becomes N chunks, then one finalize</li><li>Any number of workers, safely (<code>FOR UPDATE SKIP LOCKED</code>)</li></ul></div>
+      <div class="part"><h3>Why staying in Postgres is enough</h3><p>Jobs are minutes long (PDF chunks), not thousands per second. A job row is written in the same transaction as the publication that needs it, so there's no gap where one exists without the other. And every job is visible with plain SQL (<code>npm run jobs</code>).</p></div>
+      <div class="part"><h3>If you do choose Dramatiq</h3><p>Prefer it to Celery: fewer settings, and its default acknowledgements re-deliver a task if a worker dies. Budget for porting mupdf rendering and sharp encoding to Python (PyMuPDF and Pillow), re-implementing hotspot detection and feed parsing, and keeping two copies of the schema in sync.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="worker-run">
+  <div class="wrap">
+    <h2>How the worker runs: woken directly, no Pub/Sub</h2>
+    <p class="lead">The database row is the job; a wake-up is only a signal to go and drain the queue. That keeps priorities, fair sharing, retries and crash recovery exactly as they are, and lets the worker scale to zero.</p>
+    <figure style="margin:20px 0 0">
+      <div class="diabox">
+      <svg class="dia" viewBox="0 0 1000 420" role="img" aria-label="Background job flow: the browser starts a task on the web service, which writes a job row to Postgres and sends a wake-up to the worker. The worker claims jobs from Postgres, writes progress back, and reads and writes files in S3. Browsers upload PDFs straight to S3. Cloud Scheduler calls the worker's tick every minute.">
+        <defs><marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><marker id="wo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26b1d"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="30" y="30" width="200" height="76" rx="12" fill="var(--bg)"/>
+          <rect x="360" y="30" width="260" height="76" rx="12" fill="var(--bg)" stroke-width="2.4"/>
+          <rect x="740" y="30" width="230" height="220" rx="12" fill="var(--bg)"/>
+          <rect x="360" y="174" width="260" height="76" rx="12" fill="var(--or-soft)" stroke="#f26b1d" stroke-width="2"/>
+          <rect x="360" y="318" width="260" height="76" rx="12" fill="var(--bg)"/>
+          <rect x="740" y="318" width="230" height="76" rx="12" fill="var(--bg)" stroke-dasharray="5 4"/>
+          <path d="M230 68 H356" marker-end="url(#w)"/>
+          <path d="M620 68 H736" marker-end="url(#w)"/>
+          <path d="M490 106 V170" stroke="#f26b1d" stroke-width="2.2" marker-end="url(#wo)"/>
+          <path d="M624 212 H736" marker-start="url(#w)" marker-end="url(#w)"/>
+          <path d="M490 250 V314" marker-end="url(#w)"/>
+          <path d="M740 356 H680 V230 H624" marker-end="url(#w)"/>
+          <path d="M130 106 V356 H356" marker-end="url(#w)"/>
+        </g>
+        <g font-size="13">
+          <text x="130" y="62" text-anchor="middle" font-weight="600" font-size="15">Browser</text>
+          <text x="130" y="84" text-anchor="middle" opacity=".7">starts a task</text>
+          <text x="490" y="62" text-anchor="middle" font-weight="600" font-size="15">Cloud Run · web</text>
+          <text x="490" y="84" text-anchor="middle" opacity=".7">writes the job row, then wakes</text>
+          <text x="855" y="64" text-anchor="middle" font-weight="600" font-size="15">Postgres</text>
+          <text x="855" y="86" text-anchor="middle" opacity=".7">jobs table</text>
+          <text x="855" y="140" text-anchor="middle" opacity=".8">queued → running</text>
+          <text x="855" y="162" text-anchor="middle" opacity=".8">→ done or retry</text>
+          <text x="855" y="226" text-anchor="middle" font-size="12" opacity=".6">source of truth</text>
+          <text x="490" y="206" text-anchor="middle" font-weight="600" font-size="15">Cloud Run · worker</text>
+          <text x="490" y="228" text-anchor="middle" opacity=".75">drains the queue, then sleeps</text>
+          <text x="490" y="350" text-anchor="middle" font-weight="600" font-size="15">Amazon S3</text>
+          <text x="490" y="372" text-anchor="middle" opacity=".7">PDFs and page images</text>
+          <text x="855" y="350" text-anchor="middle" font-weight="600" font-size="15">Cloud Scheduler</text>
+          <text x="855" y="372" text-anchor="middle" opacity=".7">POST /tick every minute</text>
+          <text x="502" y="142" font-size="12" fill="#f26b1d" font-weight="600">POST /run (ID token)</text>
+          <text x="644" y="200" font-size="12">claims, writes</text>
+          <text x="144" y="300" font-size="12">signed PUT upload</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Postgres is the only place the two services meet. The wake-up only saves time: if it is lost, the next tick finds the queued job within a minute.</figcaption>
+    </figure>
+    <h3>One task, start to finish</h3>
+    <ol class="steps" style="margin-top:10px">
+      <li><div><p><b>Browser → web.</b> The user uploads or clicks Sync now. A PDF goes straight to S3 with a signed link.</p></div></li>
+      <li><div><p><b>Web → Postgres.</b> The job row is saved as <code>queued</code> in the same transaction as the change it belongs to.</p></div></li>
+      <li><div><p><b>Web → worker.</b> After the response is sent (<code>after()</code>), the website calls <code>POST /run</code> with a Google ID token and doesn't wait.</p></div></li>
+      <li><div><p><b>Worker ↔ Postgres.</b> The instance claims jobs one after another, renews each lease every 30 s, writes progress, marks the job done or schedules a retry, and answers <code>/run</code> only when the queue is empty. Then Cloud Run scales it to zero.</p></div></li>
+      <li><div><p><b>Worker ↔ S3.</b> It reads the PDF and writes the page images.</p></div></li>
+      <li><div><p><b>Scheduler → worker, every minute.</b> <code>/tick</code> requeues jobs whose worker died, queues due feed syncs, applies scheduled publishing, then drains whatever is due, including retries and anything a lost wake-up missed.</p></div></li>
+    </ol>
+    <div class="tw" style="margin-top:22px">
+      <table class="stack">
+        <thead><tr><th></th><th>Always-on polling</th><th>Pub/Sub push</th><th>Direct wake-up (chosen)</th></tr></thead>
+        <tbody>
+          <tr><td><b>Idle cost</b></td><td>Worker paid 24/7</td><td>Scales to zero</td><td class="yes">Scales to zero</td></tr>
+          <tr><td><b>Extra services</b></td><td>None</td><td>Topic, subscription, dead-letter topic, Scheduler</td><td class="yes">Scheduler only</td></tr>
+          <tr><td><b>Retries and delays</b></td><td>Database (<code>run_at</code>)</td><td>Pub/Sub backoff</td><td class="yes">Database, as today</td></tr>
+          <tr><td><b>Priority and fair share</b></td><td>Yes</td><td>Lost on one topic</td><td class="yes">Yes, unchanged</td></tr>
+          <tr><td><b>Longest job</b></td><td>Unlimited</td><td>10 minutes</td><td class="yes">About 60 minutes per request</td></tr>
+          <tr><td><b>Lost signal</b></td><td>Not applicable</td><td>Pub/Sub re-sends</td><td class="yes">Tick catches it within a minute</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cols" style="margin-top:24px">
+      <div class="part"><h3>A Cloud Run service, not a function</h3><p>Same platform, but built from <code>worker/Dockerfile</code> as it is, with <code>worker/server.ts</code> as the entry point and room for system packages such as <code>qpdf</code>. A function would need a rewritten handler and offers event triggers this design doesn't use.</p></div>
+      <div class="part"><h3>Service settings</h3><ul><li>Concurrency <b>1</b> request per instance</li><li>Min instances 0, max N (jobs in parallel)</li><li>2–4 vCPU, 8 GiB, request timeout 60 min</li><li>Private: only the web and Scheduler service accounts may invoke it</li><li>Direct VPC egress to Cloud SQL</li></ul></div>
+      <div class="part"><h3>Why the tick stays</h3><p>It is the system's clock: crash recovery, delayed retries, interval feed syncs and scheduled publishing all need it. Without it the worker would have to stay on. It costs about $0.10 a month.</p></div>
+    </div>
+    <div class="note"><b>Worker changes to make before switching.</b> Today <code>worker/server.ts</code> answers <code>202</code> at once and keeps working in the background, which breaks on Cloud Run because CPU stops after the response.
+      <ol style="margin:8px 0 0;padding-left:20px">
+        <li><b>Hold the request.</b> <code>/run</code> and <code>/tick</code> answer only when the queue is drained, or after about 50 minutes so the request never hits its timeout.</li>
+        <li><b>Google ID tokens.</b> The website's wake-up sends an ID token for the worker's URL (metadata server or <code>google-auth-library</code>). That uses the <code>Authorization</code> header, so move <code>WORKER_SECRET</code> to its own header, or skip it when Cloud Run's IAM guards the service.</li>
+        <li><b>No migrations on boot.</b> The worker runs migrations each time it starts; with scale to zero that means every cold start. Leave migrations to the <code>migrate</code> job and skip them in the worker.</li>
+        <li><b>Fan-out wake-ups and a schedule lock.</b> After <code>pdf.process</code> queues N chunks, send <code>min(N, max instances)</code> wake-ups so chunks convert in parallel. Wrap the schedule step in a Postgres advisory lock, so two overlapping ticks never run it twice.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="modes">
+  <div class="wrap">
+    <h2>One codebase, run locally or on the cloud</h2>
+    <p class="lead">Environment variables decide what turns on. With none set, everything stays on the computer. With the live settings, the same code talks to Cloud SQL and S3.</p>
+    <div class="tw" style="margin-top:20px">
+      <table class="stack">
+        <thead><tr><th></th><th>Local product</th><th>Development</th><th>Live (GCP + S3)</th></tr></thead>
+        <tbody>
+          <tr><td><b>Command</b></td><td><code>npm run start:local</code></td><td><code>npm run dev</code> / <code>dev:local</code></td><td>Two container images on Cloud Run</td></tr>
+          <tr><td><b>Database</b></td><td>Embedded Postgres (PGlite) in <code>local/db</code></td><td>PGlite, or any Postgres via <code>DATABASE_URL</code></td><td>Cloud SQL for PostgreSQL, private IP</td></tr>
+          <tr><td><b>Files</b></td><td><code>local/storage</code></td><td>Local folder, or S3</td><td>Amazon S3 + CloudFront</td></tr>
+          <tr><td><b>Worker</b></td><td>Inside the app, 3 jobs at once</td><td>Inside <code>next dev</code>, or its own process</td><td>Private Cloud Run service, woken by the website and a one-minute tick</td></tr>
+          <tr><td><b>Email</b></td><td>Printed and saved to <code>outbox/</code></td><td>Printed to the log</td><td>Resend or SMTP</td></tr>
+          <tr><td><b>Plan limits</b></td><td>Off</td><td>On unless <code>PLAN_LIMITS=off</code></td><td>Your choice (see Settings)</td></tr>
+          <tr><td><b>Uploads</b></td><td>Up to 2 GB, 16 MB parts, resumable</td><td>Same as where files live</td><td>One signed PUT to S3 (resumable parts: to build)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin-top:10px">The local settings live in <code>scripts/local_env.mjs</code> and override whatever <code>.env</code> says.</p>
+  </div>
+</section>
+
+<section class="band" id="app">
+  <div class="wrap">
+    <h2>The app is a thin router over plain services</h2>
+    <p class="lead">Next.js renders the screens. Each API is one catch-all route that hands the request to the project's own router in <code>server/api</code>, so business logic never depends on Next.js internals. That same code runs in the worker.</p>
+    <div class="cols" style="margin-top:22px">
+      <div class="part">
+        <h3>Browser side</h3>
+        <ul>
+          <li><code>app/</code> routes, one screen each from <code>screens/</code></li>
+          <li><code>ui/</code> small Tailwind components; <code>components/</code> shared pieces</li>
+          <li>React Query hooks in <code>hooks/queries/</code> for every API call</li>
+          <li>Editor state in a Zustand store with undo/redo (zundo)</li>
+          <li>Reader: <code>components/flipbook_viewer</code>, toolbar placement from viewer settings</li>
+        </ul>
+      </div>
+      <div class="part">
+        <h3>Server side</h3>
+        <ul>
+          <li><code>/api/internal</code>: the studio, session cookie</li>
+          <li><code>/api/v1</code>: clients' platforms, <code>Bearer fbk_…</code> keys, OpenAPI at <code>/api/v1/openapi.json</code></li>
+          <li><code>server/services</code>: publications, pages, products, feeds, orders, analytics, storage…</li>
+          <li><code>server/db</code>: Drizzle schema and SQL migrations</li>
+          <li><code>types/</code>: zod schemas shared by both sides</li>
+        </ul>
+      </div>
+      <div class="part">
+        <h3>Worker</h3>
+        <ul>
+          <li><code>worker/index.ts</code>: polling loops plus minute-by-minute schedules (local and single-server hosts)</li>
+          <li><code>worker/server.ts</code>: the same work on wake-up (<code>/run</code>, <code>/tick</code>, <code>/health</code>), the live shape</li>
+          <li><code>worker/jobs</code>: pdf (process, chunk, finalize), hotspots, feed sync, catalog build</li>
+          <li>PDFs rendered with mupdf; page images encoded to WebP with sharp</li>
+          <li>Image: <code>worker/Dockerfile</code> (Node 24)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="paths">
+  <div class="wrap">
+    <h2>Three kinds of request, three paths</h2>
+    <p class="lead">Team members, readers and machines reach the same app but take different paths, with different auth and caching.</p>
+    <ol class="steps" style="margin-top:20px;max-width:960px">
+      <li><div><h3>Studio and editor</h3>
+        <p>Signed-in team members. Pages are rendered by Next.js; data comes from <code>/api/internal</code> with the session cookie. Every call checks the person's role in the workspace (owner, admin, editor, viewer). The editor autosaves hotspots. <b>Publish</b> freezes a snapshot of pages and hotspots, and that snapshot is what readers see.</p></div></li>
+      <li class="now"><div><h3>Public reader <span class="tag or">hottest path</span></h3>
+        <p><code>/v/&lt;workspace&gt;/&lt;slug&gt;</code> loads a manifest of the published snapshot with viewer settings merged (workspace settings, then the publication's own). Published manifests may be cached by browsers and a CDN in front of Cloud Run (fresh for a minute, then served stale while refreshing). Drafts, team views and password-protected catalogs are never cached. Page images come from CloudFront at <code>files.yourdomain.com</code>, never through Cloud Run. Analytics beacons and cart orders go back to the app, rate-limited.</p></div></li>
+      <li><div><h3>External API</h3>
+        <p>A client's shop or CMS calls <code>/api/v1</code> with a workspace API key, read or write. Keys can list and publish publications, read pages and analytics, manage feeds and products, and fetch orders. Members and settings stay closed to keys.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+
+<section class="band" id="pipeline">
+  <div class="wrap">
+    <h2>A PDF becomes pages in parallel chunks</h2>
+    <p class="lead">A 1,000-page catalog is split into 50-page chunks that any worker can convert at the same time. Memory follows the pages being drawn, not the size of the file, and a crash repeats one chunk instead of the whole PDF.</p>
+    <figure style="margin-top:22px">
+      <div class="diabox scroll">
+      <svg class="dia" viewBox="0 0 1100 330" style="min-width:760px" role="img" aria-label="PDF pipeline: the browser uploads the PDF in parts to storage; pdf.process plans the pages and queues one pdf.chunk per 50 pages; chunks run in parallel; the last one queues pdf.finalize, which marks the publication ready; auto hotspots can follow.">
+        <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="10" y="120" width="150" height="96" rx="12" fill="var(--bg)"/>
+          <rect x="200" y="120" width="150" height="96" rx="12" fill="var(--bg)"/>
+          <rect x="390" y="120" width="170" height="96" rx="12" fill="var(--bg)" stroke-width="2.2"/>
+          <rect x="612" y="28" width="170" height="58" rx="10" fill="var(--or-soft)" stroke="#f26b1d"/>
+          <rect x="612" y="104" width="170" height="58" rx="10" fill="var(--or-soft)" stroke="#f26b1d"/>
+          <rect x="612" y="180" width="170" height="58" rx="10" fill="var(--or-soft)" stroke="#f26b1d"/>
+          <rect x="612" y="256" width="170" height="58" rx="10" fill="var(--or-soft)" stroke="#f26b1d" stroke-dasharray="5 4"/>
+          <rect x="834" y="120" width="120" height="96" rx="12" fill="var(--bg)" stroke-width="2.2"/>
+          <rect x="990" y="132" width="100" height="72" rx="12" fill="var(--bg)" stroke-dasharray="5 4"/>
+          <path d="M160 168 H196" marker-end="url(#b)"/>
+          <path d="M350 168 H386" marker-end="url(#b)"/>
+          <path d="M560 160 L608 57" marker-end="url(#b)"/>
+          <path d="M560 165 L608 133" marker-end="url(#b)"/>
+          <path d="M560 172 L608 209" marker-end="url(#b)"/>
+          <path d="M560 178 L608 285" marker-end="url(#b)"/>
+          <path d="M782 57 L830 150" marker-end="url(#b)"/>
+          <path d="M782 133 L830 160" marker-end="url(#b)"/>
+          <path d="M782 209 L830 178" marker-end="url(#b)"/>
+          <path d="M782 285 L830 190" marker-end="url(#b)"/>
+          <path d="M954 168 H986" marker-end="url(#b)"/>
+        </g>
+        <g font-size="13">
+          <text x="85" y="150" text-anchor="middle" font-weight="600">Browser upload</text>
+          <text x="85" y="172" text-anchor="middle" opacity=".75">16 MB parts,</text>
+          <text x="85" y="190" text-anchor="middle" opacity=".75">4 at a time</text>
+          <text x="85" y="206" text-anchor="middle" opacity=".6" font-size="12">resumes after reload</text>
+          <text x="275" y="150" text-anchor="middle" font-weight="600">Storage</text>
+          <text x="275" y="172" text-anchor="middle" opacity=".75">uploads/&lt;key&gt;.pdf</text>
+          <text x="275" y="192" text-anchor="middle" opacity=".6" font-size="12">job queued, worker</text>
+          <text x="275" y="207" text-anchor="middle" opacity=".6" font-size="12">woken for it</text>
+          <text x="475" y="148" text-anchor="middle" font-weight="600">pdf.process</text>
+          <text x="475" y="170" text-anchor="middle" opacity=".75">read page sizes,</text>
+          <text x="475" y="188" text-anchor="middle" opacity=".75">split spreads,</text>
+          <text x="475" y="206" text-anchor="middle" opacity=".75">check limits</text>
+          <text x="697" y="54" text-anchor="middle" font-weight="600">pdf.chunk 1</text>
+          <text x="697" y="73" text-anchor="middle" font-size="12" opacity=".75">pages 1–50</text>
+          <text x="697" y="130" text-anchor="middle" font-weight="600">pdf.chunk 2</text>
+          <text x="697" y="149" text-anchor="middle" font-size="12" opacity=".75">pages 51–100</text>
+          <text x="697" y="206" text-anchor="middle" font-weight="600">pdf.chunk 3</text>
+          <text x="697" y="225" text-anchor="middle" font-size="12" opacity=".75">pages 101–150</text>
+          <text x="697" y="282" text-anchor="middle" font-weight="600">pdf.chunk N</text>
+          <text x="697" y="301" text-anchor="middle" font-size="12" opacity=".75">any worker, in parallel</text>
+          <text x="894" y="150" text-anchor="middle" font-weight="600">pdf.finalize</text>
+          <text x="894" y="172" text-anchor="middle" opacity=".75">place or trim</text>
+          <text x="894" y="190" text-anchor="middle" opacity=".75">pages, mark</text>
+          <text x="894" y="208" text-anchor="middle" opacity=".75">ready</text>
+          <text x="1040" y="162" text-anchor="middle" font-weight="600">hotspots</text>
+          <text x="1040" y="182" text-anchor="middle" font-size="12" opacity=".75">detect</text>
+          <text x="1040" y="197" text-anchor="middle" font-size="12" opacity=".6">optional</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>The last chunk to finish queues <code>pdf.finalize</code>, exactly once. A newer upload for the same publication supersedes the run, and its leftover chunks do nothing. Runs of 100 pages or fewer get interactive priority, so a small upload doesn't wait behind a big one.</figcaption>
+    </figure>
+    <div class="cols" style="margin-top:26px">
+      <div class="part"><h3>Each page becomes</h3><p>WebP images in several sizes under <code>pages/&lt;publicationId&gt;/</code>, its text for search, and its links. Pages are written under fixed keys, so a retried chunk simply overwrites itself.</p></div>
+      <div class="part"><h3>Auto hotspots</h3><p>Reads PDF comments in the hotspot format, existing links, printed URLs and emails, and SKUs, GTINs or product titles from the workspace's feeds. A matched product grows to the nearest product photo on the page.</p></div>
+      <div class="part"><h3>Catalog builder</h3><p><code>catalog.build</code> draws a PDF from a recipe and the product feed, with hotspot comments built in, then hands it to <code>pdf.process</code> like any upload.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="queue">
+  <div class="wrap">
+    <h2>The queue is a Postgres table, safe for any number of workers</h2>
+    <p class="lead">No Redis, no message broker. Jobs are rows; workers claim them with one atomic statement, and a lease makes crashed work come back on its own.</p>
+    <div class="cols" style="margin-top:20px">
+      <div class="part"><h3>Claiming</h3><p><code>UPDATE … WHERE id = (SELECT … FOR UPDATE SKIP LOCKED)</code> picks the next job by priority, then age. Two workers never get the same job.</p></div>
+      <div class="part"><h3>Fair sharing</h3><p>A workspace runs at most <b>2</b> jobs at once (<code>JOB_MAX_PER_WORKSPACE</code>), so one customer's 1,000-page upload can't starve everyone else.</p></div>
+      <div class="part"><h3>Leases</h3><p>A running job renews its lock every 30 s. One not renewed for 2 minutes goes back to the queue. Every write is fenced on the attempt number, so a worker that lost its lease can't overwrite newer work.</p></div>
+      <div class="part"><h3>Wake-ups and the tick</h3><p>Live, the website wakes the worker right after queuing a job, so work starts within seconds (longer after a cold start). Every minute Cloud Scheduler's tick recovers crashed jobs, runs schedules and due retries. Locally, <code>worker/index.ts</code> polls every second instead.</p></div>
+    </div>
+    <h3>Job types</h3>
+    <div class="tw">
+      <table class="stack">
+        <thead><tr><th>Job</th><th>Started by</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>pdf.process</code></td><td>Upload, replace or insert pages</td><td>Plans output pages and queues chunks</td></tr>
+          <tr><td><code>pdf.chunk</code></td><td><code>pdf.process</code></td><td>Converts 50 source pages</td></tr>
+          <tr><td><code>pdf.finalize</code></td><td>Last chunk</td><td>Inserts or trims pages, marks ready</td></tr>
+          <tr><td><code>hotspots.detect</code></td><td>Auto hotspots button, or after upload</td><td>Finds links and products on pages</td></tr>
+          <tr><td><code>feed.sync</code></td><td>Feed interval (cron) or Sync now</td><td>Reads CSV/TSV/XML feeds, upserts products</td></tr>
+          <tr><td><code>catalog.build</code></td><td>Catalog builder</td><td>Draws a PDF from the product feed</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="data">
+  <div class="wrap">
+    <h2>23 tables in six groups</h2>
+    <p class="lead">Everything except files lives in Postgres. Schema changes are numbered SQL migrations in <code>server/db/migrations</code> (currently 0000–0006), applied with <code>npm run db:migrate</code>.</p>
+    <div class="cols" style="margin-top:20px">
+      <div class="part"><h3>People and access</h3><p><code>users</code> <code>sessions</code> <code>password_resets</code> <code>login_challenges</code> <code>api_keys</code></p></div>
+      <div class="part"><h3>Workspaces</h3><p><code>workspaces</code> <code>workspace_members</code> <code>folders</code> <code>assets</code></p></div>
+      <div class="part"><h3>Publications</h3><p><code>publications</code> <code>publication_sources</code> <code>publication_pages</code> <code>publication_snapshots</code> <code>publication_product_refs</code></p></div>
+      <div class="part"><h3>Products and commerce</h3><p><code>product_feeds</code> <code>products</code> <code>feed_sync_runs</code> <code>checkout_codes</code> <code>orders</code></p></div>
+      <div class="part"><h3>Analytics</h3><p><code>analytics_events</code>: views, page turns, clicks and cart events from readers.</p></div>
+      <div class="part"><h3>System</h3><p><code>jobs</code> <code>pdf_runs</code> <code>rate_limits</code></p></div>
+    </div>
+    <div class="note"><b>Draft and published are separate.</b> Editing changes pages and hotspots; readers only ever see the latest row in <code>publication_snapshots</code>, written by Publish. Unpublishing or scheduled changes switch the status, not the snapshot.</div>
+  </div>
+</section>
+
+<section class="band" id="security">
+  <div class="wrap">
+    <h2>Security in layers</h2>
+    <div class="cols" style="margin-top:14px">
+      <div class="part"><h3>Sign-in</h3><ul><li>Hashed passwords, server-side sessions in an httpOnly cookie</li><li>Two-step login with an authenticator app (TOTP)</li><li>Password reset by emailed link</li></ul></div>
+      <div class="part"><h3>Who can do what</h3><ul><li>Roles per workspace: owner, admin, editor, viewer</li><li>API keys per workspace, read or write, shown once and stored hashed</li><li>Platform admins by email (<code>PLATFORM_ADMIN_EMAILS</code>)</li></ul></div>
+      <div class="part"><h3>Public surfaces</h3><ul><li>Rate limits on sign-in, password tries, checkout codes and beacons, shared across instances via <code>rate_limits</code></li><li>Password-protected catalogs: an unlock cookie derived from the password hash; changing the password revokes it</li><li>Uploaded PDFs private, served by short-lived signed links</li></ul></div>
+      <div class="part"><h3>Secrets</h3><ul><li>Only in each service's dashboard, or a local <code>.env</code> that git ignores</li><li><code>WORKER_SECRET</code> guards the worker's endpoints</li><li><code>npm run db:seed</code> refuses a hosted database (its demo password is public)</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="golive">
+  <div class="wrap">
+    <h2>Going live in ten steps</h2>
+    <p class="lead">Do them in this order: each step produces a value the next one needs. Region: Mumbai on both clouds (GCP <code>asia-south1</code>, AWS <code>ap-south-1</code>), so the worker and S3 sit in the same city. The commands are examples; replace <code>PROJECT</code>, names and image tags.</p>
+    <ol class="steps" style="margin-top:16px">
+      <li><div><h3>GCP project and network</h3>
+        <p>Create a project with billing, then enable Cloud Run, Cloud SQL Admin, Artifact Registry, Cloud Build and Secret Manager. Keep the default VPC; it carries Cloud Run's private connection to the database.</p>
+        <div class="code"><header><span>Terminal</span><button type="button">Copy</button></header><pre><code>gcloud config set project PROJECT
+gcloud services enable run.googleapis.com sqladmin.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com servicenetworking.googleapis.com
+gcloud artifacts repositories create wizcatalog --repository-format=docker --location=asia-south1</code></pre></div></div></li>
+      <li><div><h3>Postgres: Cloud SQL</h3>
+        <p>Create a PostgreSQL instance in <code>asia-south1</code> with <b>private IP</b> on the default VPC, automated backups and point-in-time recovery on. Add a database <code>wizcatalog</code> and a user with a strong password. The connection string uses the private IP:</p>
+        <div class="code"><header><span>DATABASE_URL</span><button type="button">Copy</button></header><pre><code>postgresql://wizcatalog:PASSWORD@10.x.x.x:5432/wizcatalog</code></pre></div>
+        <p class="small muted">Start with a small dedicated-core machine, and turn on high availability once clients depend on it. Cloud Run scales in instances, and each one opens its own pool, so keep <code>DATABASE_POOL_MAX</code> small (3–5). Check the instance's connection limit, or put a pooler in front.</p></div></li>
+      <li><div><h3>Files: Amazon S3</h3>
+        <p>Create bucket <code>wizcatalog-files</code> in <code>ap-south-1</code> with <b>Block Public Access on</b>. Create an IAM user (or role) whose policy allows <code>s3:GetObject</code>, <code>PutObject</code>, <code>DeleteObject</code> and <code>ListBucket</code> on this bucket only, and keep its access key. Add CORS, since browsers upload straight to the bucket:</p>
+        <div class="code"><header><span>S3 › bucket › Permissions › CORS</span><button type="button">Copy</button></header><pre><code>[{ "AllowedOrigins": ["https://yourdomain.com"],
+   "AllowedMethods": ["GET", "PUT", "HEAD"], "AllowedHeaders": ["*"],
+   "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600 }]</code></pre></div>
+        <p>The app calls S3 with path-style addresses, so the endpoint is the regional one:</p>
+        <div class="code"><header><span>Settings</span><button type="button">Copy</button></header><pre><code>S3_ENDPOINT=https://s3.ap-south-1.amazonaws.com
+S3_REGION=ap-south-1
+S3_BUCKET=wizcatalog-files</code></pre></div>
+        <p class="small muted">Lifecycle rules: abort incomplete multipart uploads after 1 day; expire <code>tmp/pdf-runs/</code> after 3 days.</p></div></li>
+      <li><div><h3>CDN: CloudFront for files.yourdomain.com</h3>
+        <p>Create a distribution with the bucket as origin and <b>Origin Access Control</b>, so only CloudFront can read it. Serve only the public folders: cache behaviours for <code>pages/*</code> and <code>assets/*</code>, and make the default behaviour deny. Uploaded PDFs under <code>uploads/</code> stay private and the app hands them out through short-lived signed links. Add the alternate domain <code>files.yourdomain.com</code> with an ACM certificate (issued in <code>us-east-1</code>, which CloudFront requires), then set <code>FILES_PUBLIC_URL=https://files.yourdomain.com</code>.</p>
+        <p class="small muted">Published catalogs store image addresses: if <code>FILES_PUBLIC_URL</code> ever changes, publish each catalog again.</p></div></li>
+      <li><div><h3>Secrets: Secret Manager</h3>
+        <p>Store <code>DATABASE_URL</code>, <code>S3_ACCESS_KEY_ID</code>, <code>S3_SECRET_ACCESS_KEY</code>, <code>WORKER_SECRET</code> and the email key as secrets. Give the Cloud Run service accounts the Secret Accessor role, and map the secrets to environment variables in each deploy.</p>
+        <div class="code"><header><span>Terminal</span><button type="button">Copy</button></header><pre><code>printf '%s' 'postgresql://…' | gcloud secrets create database-url --data-file=-
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # value for worker-secret</code></pre></div></div></li>
+      <li class="now"><div><h3>Container images <span class="tag or">to build first</span></h3>
+        <p>The worker image exists (<code>worker/Dockerfile</code>). The website has none yet: add a Dockerfile that builds Next.js with standalone output and runs it on port 8080. Then let Cloud Build build both images on every push to <code>main</code> and store them in Artifact Registry.</p>
+        <div class="code"><header><span>cloudbuild.yaml (trigger on push to main)</span><button type="button">Copy</button></header><pre><code>steps:
+- name: gcr.io/cloud-builders/docker
+  args: [build, -f, worker/Dockerfile, -t, asia-south1-docker.pkg.dev/$PROJECT_ID/wizcatalog/worker:$SHORT_SHA, .]
+- name: gcr.io/cloud-builders/docker
+  args: [build, -f, Dockerfile, -t, asia-south1-docker.pkg.dev/$PROJECT_ID/wizcatalog/web:$SHORT_SHA, .]
+images:
+- asia-south1-docker.pkg.dev/$PROJECT_ID/wizcatalog/worker:$SHORT_SHA
+- asia-south1-docker.pkg.dev/$PROJECT_ID/wizcatalog/web:$SHORT_SHA</code></pre></div>
+        <p class="small muted">The web <code>Dockerfile</code> at the repository root is the one to add. Build-time values such as <code>NEXT_PUBLIC_CHECKOUT_EMAIL_CODES</code> go in as build arguments.</p></div></li>
+      <li><div><h3>Database tables: a Cloud Run job</h3>
+        <p>Run migrations as a job from the worker image, which already contains <code>server/db/migrations</code>. Run it before every release that adds a migration.</p>
+        <div class="code"><header><span>Terminal</span><button type="button">Copy</button></header><pre><code>gcloud run jobs create migrate --region=asia-south1 \
+  --image=asia-south1-docker.pkg.dev/PROJECT/wizcatalog/worker:v1 \
+  --command=npx --args=tsx,server/db/migrate.ts \
+  --network=default --subnet=default --vpc-egress=private-ranges-only \
+  --set-secrets=DATABASE_URL=database-url:latest
+gcloud run jobs execute migrate --region=asia-south1 --wait</code></pre></div></div></li>
+      <li><div><h3>Website: Cloud Run service</h3>
+        <p>Deploy the web image with Direct VPC egress so it reaches Cloud SQL's private IP. Keep one instance warm to avoid cold starts on the reader.</p>
+        <div class="code"><header><span>Terminal</span><button type="button">Copy</button></header><pre><code>gcloud run deploy web --region=asia-south1 \
+  --image=asia-south1-docker.pkg.dev/PROJECT/wizcatalog/web:v1 \
+  --allow-unauthenticated --min-instances=1 --memory=2Gi --cpu=2 \
+  --network=default --subnet=default --vpc-egress=private-ranges-only \
+  --set-env-vars=APP_URL=https://yourdomain.com,S3_ENDPOINT=https://s3.ap-south-1.amazonaws.com,S3_REGION=ap-south-1,S3_BUCKET=wizcatalog-files,FILES_PUBLIC_URL=https://files.yourdomain.com,DATABASE_POOL_MAX=3 \
+  --set-secrets=DATABASE_URL=database-url:latest,S3_ACCESS_KEY_ID=s3-key-id:latest,S3_SECRET_ACCESS_KEY=s3-secret:latest,WORKER_SECRET=worker-secret:latest</code></pre></div>
+        <p>For <code>yourdomain.com</code>, put a global external HTTPS load balancer with a serverless network endpoint group in front of the service, with a Google-managed certificate. That's also where Cloud CDN and Cloud Armor rules (e.g. a sign-in rate limit per IP) attach. Cloud Run's own domain mapping isn't offered in every region.</p></div></li>
+      <li class="now"><div><h3>Worker: private service, woken on demand <span class="tag or">after the worker changes</span></h3>
+        <p>Deploy the worker image's default command (<code>worker/server.ts</code>, port 8080) as a private service that scales to zero. Then let the website and Cloud Scheduler invoke it.</p>
+        <div class="code"><header><span>Terminal</span><button type="button">Copy</button></header><pre><code>gcloud run deploy worker --region=asia-south1 \
+  --image=asia-south1-docker.pkg.dev/PROJECT/wizcatalog/worker:v1 \
+  --no-allow-unauthenticated --concurrency=1 --min-instances=0 --max-instances=5 \
+  --cpu=4 --memory=8Gi --timeout=3600 \
+  --network=default --subnet=default --vpc-egress=private-ranges-only \
+  --set-env-vars=APP_URL=https://yourdomain.com,S3_ENDPOINT=https://s3.ap-south-1.amazonaws.com,S3_REGION=ap-south-1,S3_BUCKET=wizcatalog-files,FILES_PUBLIC_URL=https://files.yourdomain.com,DATABASE_POOL_MAX=5,WORKER_CONCURRENCY=1,PDF_WORKERS=4 \
+  --set-secrets=DATABASE_URL=database-url:latest,S3_ACCESS_KEY_ID=s3-key-id:latest,S3_SECRET_ACCESS_KEY=s3-secret:latest,WORKER_SECRET=worker-secret:latest
+
+# who may call it: the website's and the scheduler's service accounts
+gcloud run services add-iam-policy-binding worker --region=asia-south1 \
+  --member=serviceAccount:web-sa@PROJECT.iam.gserviceaccount.com --role=roles/run.invoker
+gcloud run services add-iam-policy-binding worker --region=asia-south1 \
+  --member=serviceAccount:scheduler-sa@PROJECT.iam.gserviceaccount.com --role=roles/run.invoker
+
+# the clock
+gcloud scheduler jobs create http worker-tick --location=asia-south1 \
+  --schedule="* * * * *" --http-method=POST --uri=https://WORKER_URL/tick \
+  --oidc-service-account-email=scheduler-sa@PROJECT.iam.gserviceaccount.com \
+  --oidc-token-audience=https://WORKER_URL</code></pre></div>
+        <p>Set <code>WORKER_WAKE_URL=https://WORKER_URL</code> on the website and redeploy it. Max instances is how many jobs run in parallel; each instance runs one job at a time (<code>WORKER_CONCURRENCY=1</code>).</p>
+        <p class="small muted">Before the worker changes are in, run it the simple way instead: min and max instances 1, CPU always allocated, and <code>WORKER_WAKE_URL</code> empty. It then polls on its own, at the cost of an always-on instance.</p></div></li>
+      <li><div><h3>Email, then check end to end</h3>
+        <p>Set <code>RESEND_API_KEY</code> and <code>MAIL_FROM=WizCatalog &lt;no-reply@yourdomain.com&gt;</code>, or the <code>SMTP_*</code> settings. Then:</p>
+        <ul>
+          <li>Sign up on the live site and create a workspace</li>
+          <li>Upload a PDF: the network tab shows the upload going to <code>s3.ap-south-1.amazonaws.com</code>; conversion starts within a second or two</li>
+          <li>Publish and open the public link: images load from <code>files.yourdomain.com</code></li>
+          <li>Open an uploaded PDF's direct S3 address in a private window: it must be refused</li>
+          <li>Turn on two-step login, request a password reset, and check <code>/sitemap.xml</code> and the link preview in WhatsApp or Slack</li>
+        </ul></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="settings">
+  <div class="wrap">
+    <h2>Every setting, and where it goes</h2>
+    <p class="lead">All configuration is environment variables; <code>.env.example</code> documents each one. Secrets live in Secret Manager, never in the repository, an image or a chat. Cloud Scheduler needs no settings: it calls the worker with its own service account.</p>
+    <div class="tw" style="margin-top:18px">
+      <table class="stack">
+        <thead><tr><th>Variable</th><th>Web</th><th>Worker</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td><code>APP_URL</code></td><td class="yes">yes</td><td class="yes">yes</td><td><code>https://yourdomain.com</code></td></tr>
+          <tr><td><code>DATABASE_URL</code> <span class="tag">secret</span></td><td class="yes">yes</td><td class="yes">yes</td><td>Cloud SQL private IP connection string</td></tr>
+          <tr><td><code>DATABASE_POOL_MAX</code></td><td class="yes">3</td><td class="yes">5</td><td>Connections per instance</td></tr>
+          <tr><td><code>S3_ENDPOINT</code></td><td class="yes">yes</td><td class="yes">yes</td><td><code>https://s3.ap-south-1.amazonaws.com</code></td></tr>
+          <tr><td><code>S3_REGION</code>, <code>S3_BUCKET</code></td><td class="yes">yes</td><td class="yes">yes</td><td><code>ap-south-1</code>, <code>wizcatalog-files</code></td></tr>
+          <tr><td><code>S3_ACCESS_KEY_ID</code>, <code>S3_SECRET_ACCESS_KEY</code> <span class="tag">secret</span></td><td class="yes">yes</td><td class="yes">yes</td><td>IAM key limited to the bucket</td></tr>
+          <tr><td><code>FILES_PUBLIC_URL</code></td><td class="yes">yes</td><td class="yes">yes</td><td><code>https://files.yourdomain.com</code> (CloudFront)</td></tr>
+          <tr><td><code>RESEND_API_KEY</code> <span class="tag">secret</span>, <code>MAIL_FROM</code></td><td class="yes">yes</td><td class="yes">yes</td><td>Or the <code>SMTP_*</code> set</td></tr>
+          <tr><td><code>WORKER_SECRET</code> <span class="tag">secret</span></td><td class="yes">yes</td><td class="yes">yes</td><td>Long random string, same on both (an extra check besides Cloud Run IAM)</td></tr>
+          <tr><td><code>WORKER_WAKE_URL</code></td><td class="yes">yes</td><td class="no">no</td><td>The worker service URL; the website wakes it after queuing a job</td></tr>
+          <tr><td><code>WORKER_CONCURRENCY</code>, <code>PDF_WORKERS</code>, <code>JOB_MAX_PER_WORKSPACE</code></td><td class="no">no</td><td class="yes">yes</td><td>1 (one job per instance), 4, 2</td></tr>
+          <tr><td><code>PLATFORM_ADMIN_EMAILS</code></td><td class="yes">yes</td><td class="no">no</td><td>Your sign-in email</td></tr>
+          <tr><td><code>PLAN_LIMITS</code></td><td class="yes">decide</td><td class="yes">decide</td><td><code>off</code> keeps today's no-pricing behaviour</td></tr>
+          <tr><td><code>NEXT_PUBLIC_CHECKOUT_EMAIL_CODES</code></td><td class="yes">at build</td><td class="no">no</td><td>Leave unset so buyers confirm their email</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>Two settings carry over from the local product.</b> It runs with no pricing (<code>PLAN_LIMITS=off</code>) and no checkout email codes. Live, set <code>PLAN_LIMITS=off</code> on both services to stay pricing-free. Leave email codes on now that real email exists. <code>NEXT_PUBLIC_…</code> values are baked in when the web image is built, so set them in the build, not only on the service.</div>
+  </div>
+</section>
+
+<section class="band" id="costs">
+  <div class="wrap">
+    <h2>The database and the warm website are most of the bill</h2>
+    <p class="lead">Rough monthly ranges at launch, from list prices; check the Google Cloud and AWS pricing calculators for your exact sizes. Unlike R2, S3 and CloudFront charge for downloads, so reader traffic now costs money.</p>
+    <div class="bars" style="margin-top:20px" aria-label="Rough monthly cost ranges at launch, upper end">
+      <div class="bar"><span>Cloud SQL Postgres, small, with backups</span><i class="or" style="width:100%"></i><b>$35–100</b></div>
+      <div class="bar"><span>Cloud Run web, 1 warm instance</span><i style="width:60%"></i><b>$25–60</b></div>
+      <div class="bar"><span>Worker, billed only while working (about $0.30 an hour at 4 vCPU, 8 GiB)</span><i style="width:40%"></i><b>$5–40</b></div>
+      <div class="bar"><span>Load balancer and certificate</span><i style="width:25%"></i><b>$18–25</b></div>
+      <div class="bar"><span>Cloud Scheduler, one job</span><i style="width:2%"></i><b>~$0.10</b></div>
+      <div class="bar"><span>S3 storage, about $0.025/GB</span><i style="width:7%"></i><b>$1–10</b></div>
+      <div class="bar"><span>CloudFront downloads, about $0.11/GB</span><i style="width:30%"></i><b>by traffic</b></div>
+      <div class="bar"><span>GCP → S3 upload egress</span><i style="width:6%"></i><b>by volume</b></div>
+    </div>
+    <p class="small muted" style="margin-top:12px">Roughly $85–235 a month before traffic; the worker part grows with how many pages you convert. The figures are estimates from list prices. Every page image the worker writes leaves Google Cloud for AWS and is billed as GCP internet egress. Readers' downloads are billed by CloudFront. A 1,000-page catalog is a few hundred MB of images, and each reader loads only the pages they open.</p>
+    <div class="note"><b>One cheaper option to keep open.</b> The storage code also works with Google Cloud Storage through its S3-compatible interface (HMAC keys, endpoint <code>https://storage.googleapis.com</code>). Keeping files in GCS with Cloud CDN would remove the cross-cloud egress, with no code change.</div>
+  </div>
+</section>
+
+<section class="band" id="checklist">
+  <div class="wrap">
+    <h2>Launch checklist</h2>
+    <p class="lead">Orange items must be done before real clients. The rest make it faster or safer under load.</p>
+    <ul class="check" style="margin-top:16px;max-width:960px">
+      <li class="must"><div><b>Web container image.</b> Add a Dockerfile for the Next.js app (standalone output, port 8080). The worker image already exists.</div></li>
+      <li class="must"><div><b>Resumable uploads to S3.</b> Uploads in parts only work with local storage today; with S3 the app falls back to one signed PUT. Add signed S3 multipart part URLs, or keep PDFs under a few hundred MB at launch.</div></li>
+      <li class="must"><div><b>Lock CloudFront down.</b> Origin Access Control, bucket Block Public Access on, and only <code>pages/*</code> and <code>assets/*</code> served. Uploaded PDFs must not be reachable without a signed link.</div></li>
+      <li class="must"><div><b>Worker changes for Cloud Run.</b> Hold <code>/run</code> and <code>/tick</code> until the queue is drained, send Google ID tokens on wake-ups, skip migrations on boot, fan out chunk wake-ups, and add the schedule lock (see <a href="#worker-run">How the worker runs</a>). Until then, run one always-on instance.</div></li>
+      <li class="must"><div><b>Cloud Scheduler tick.</b> One job calling <code>POST /tick</code> every minute with an OIDC token. Without it, crashed jobs, retries, feed syncs and scheduled publishing stall.</div></li>
+      <li class="must"><div><b>Backups.</b> Cloud SQL automated backups and point-in-time recovery on; S3 versioning on for the bucket.</div></li>
+      <li class="must"><div><b>Decide pricing and checkout codes.</b> Set <code>PLAN_LIMITS</code> and the checkout email codes as above, on every service.</div></li>
+      <li><div><b>Verify S3 on staging.</b> The client uses path-style addresses (<code>endpoint/bucket/key</code>); confirm uploads, signed links and deletes against the real bucket before launch.</div></li>
+      <li><div><b>Connection budget.</b> Max web instances × pool size + max worker instances × pool size must stay under Cloud SQL's connection limit. Cap Cloud Run's max instances.</div></li>
+      <li><div><b>Sign-in protection at the edge.</b> Add a Cloud Armor rate limit on <code>/api/internal/auth/*</code>; the app's own limits stay as the second layer.</div></li>
+      <li><div><b>Worker image extras.</b> Add <code>qpdf</code> for faster PDF splitting; give it the memory and CPU to match <code>PDF_WORKERS</code>.</div></li>
+      <li><div><b>Load test on staging.</b> Run <code>npm run load:uploads</code> against the deployed app before switching users over.</div></li>
+      <li><div><b>Known gaps.</b> No per-client custom domains yet. Page images of password-protected catalogs are public at hard-to-guess addresses rather than signed.</div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="ops">
+  <div class="wrap">
+    <h2>Operating it after launch</h2>
+    <div class="cols" style="margin-top:14px">
+      <div class="part"><h3>Releasing</h3><ul><li>Run <code>npm run typecheck</code>, <code>lint</code> and <code>test</code></li><li>Push to <code>main</code>: Cloud Build builds both images</li><li>If the release adds migrations: execute the <code>migrate</code> job <b>first</b></li><li>Deploy the web service and the worker with the new image tag</li></ul></div>
+      <div class="part"><h3>Watching</h3><ul><li>Cloud Logging for both services; alert on error rate, worker restarts and failed Scheduler runs</li><li>Cloud SQL insights for slow queries and connections</li><li>Queue: <code>npm run jobs -- --watch</code> with <code>DATABASE_URL</code> pointing at the database (through the Cloud SQL Auth Proxy)</li></ul></div>
+      <div class="part"><h3>When something breaks</h3><ul><li>Roll back by sending traffic to the previous Cloud Run revision</li><li>A stuck job returns to the queue within 2–3 minutes, at the next tick after its lease runs out</li><li>Restore data with Cloud SQL point-in-time recovery; files with S3 versioning</li></ul></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">Written from the repository on 19 December 2026 (<code>docs/deploy.md</code>, <code>docs/scale-upgrade-plan.md</code>, <code>.env.example</code> and the source), for a Google Cloud, Cloud SQL and Amazon S3 deployment. Costs are rough list-price ranges; check each provider's calculator.</div></footer>
+
+
+<script>
+{
+  for (const b of document.querySelectorAll('.code button')) {
+    b.addEventListener('click', async () => {
+      const text = b.closest('.code').querySelector('pre').innerText;
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+    }
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  links.forEach(a => { const s = document.querySelector(a.getAttribute('href')); if (s) spy.observe(s); });
+}
+</script>
+</body>
+</html>

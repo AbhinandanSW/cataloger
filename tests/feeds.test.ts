@@ -32,6 +32,23 @@ async function upload(c: TestClient, text: string) {
 }
 
 describe("feed parsing", () => {
+  it("refuses feeds that would tie up the parser", () => {
+    const many_columns = `${Array.from({ length: 1500 }, (_, i) => `c${i}`).join(",")}\n1\n`;
+    expect(() => parse_feed(many_columns, "csv")).toThrow(/too many columns/);
+    expect(() => parse_feed(`<${"a".repeat(300)}><b/></${"a".repeat(300)}>`, "xml")).toThrow(/tag name/);
+  });
+
+  it("keeps repeated column names apart", () => {
+    const table = parse_feed("sku,title,title\nA1,One,Uno\n", "csv");
+    expect(table.columns).toEqual(["sku", "title", "title_3"]);
+    expect(table.rows[0]).toMatchObject({ sku: "A1", title: "One", title_3: "Uno" });
+  });
+
+  it("caps long feed values", () => {
+    const row = map_row({ s: "A1", t: "T", b: "B".repeat(5000) }, { sku: "s", title: "t", brand: "b" });
+    expect("error" in row ? null : row.brand).toHaveLength(200);
+  });
+
   it("parses TSV and Google Shopping XML and suggests a mapping", () => {
     const tsv = parse_feed(TSV, "tsv");
     expect(tsv.columns).toContain("sale_price");

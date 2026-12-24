@@ -8,7 +8,7 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { HttpError, json, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 import { create_session } from "@/server/auth/session";
-import { assert_under_limit, count_hit } from "@/server/http/rate_limit";
+import { begin_attempt } from "@/server/http/rate_limit";
 
 /** Wrong codes per account in 15 minutes, across sign-ins (each sign-in also allows only five). */
 const MAX_WRONG_CODES = 15;
@@ -28,14 +28,14 @@ export async function log_in_two_step({ req }: HandlerContext): Promise<Response
     throw new HttpError(429, "too_many_attempts", "Too many wrong codes. Enter your email and password again.");
   }
   const limit_key = `two-step:${challenge.userId}`;
-  await assert_under_limit(limit_key, MAX_WRONG_CODES, "Too many wrong codes. Wait 15 minutes, or use a recovery code later.");
+  // Counted before the check, so parallel guesses cannot pass the limit; a right code gives it back.
+  const code_try = await begin_attempt(limit_key, MAX_WRONG_CODES, 15 * 60_000, "Too many wrong codes. Wait 15 minutes, or use a recovery code later.");
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, challenge.userId));
-  if (!user?.totpEnabledAt || !(await check_second_factor(user, body.code))) {
-    await count_hit(limit_key, 15 * 60_000);
-    throw wrong_code();
-  }
+  if (!user?.totpEnabledAt || !(await check_second_factor(user, body.code))) throw wrong_code();
+  await code_try.release();
 
   await db.delete(c).where(eq(c.id, challenge.id));
-  const cookie = await create_session(user.id);
+  const cookie = await create_session(user.id, user.passwordHash);
+  if (!cookie) throw new HttpError(400, "expired", "This sign-in has expired. Enter your email and password again.");
   return json({ user: to_public_user(user) }, { headers: { "Set-Cookie": cookie } });
 }

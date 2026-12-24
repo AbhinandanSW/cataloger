@@ -28,11 +28,13 @@ function ResetForm() {
   const [password, set_password] = useState("");
   const [repeat, set_repeat] = useState("");
   const reset = useMutation({
-    mutationFn: () => api_fetch<void>("/auth/reset", { method: "POST", body: { token, password } }),
-    onSuccess: async () => {
+    mutationFn: () => api_fetch<{ signInRequired?: boolean }>("/auth/reset", { method: "POST", body: { token, password } }),
+    onSuccess: async (res) => {
       // The session changed: forget the old user.
       query_client.removeQueries({ queryKey: me_key });
-      router.replace(await resolve_home(null));
+      // Accounts with two-step sign-in sign in again with the new password and a code.
+      if (res?.signInRequired) router.replace("/login");
+      else router.replace(await resolve_home(null));
     },
   });
 

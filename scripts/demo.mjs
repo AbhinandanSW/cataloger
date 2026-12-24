@@ -60,6 +60,15 @@ function run(cmd, cmdArgs, label) {
   });
 }
 
+/** The demo password that server/db/seed.ts wrote next to the demo database. */
+function demo_password() {
+  try {
+    return readFileSync(path.join(path.dirname(env.PGLITE_DIR), "demo-password.txt"), "utf8").trim();
+  } catch {
+    return "(see local/demo/demo-password.txt)";
+  }
+}
+
 function lanAddresses() {
   return Object.values(networkInterfaces())
     .flat()
@@ -98,7 +107,7 @@ try {
   WizCatalog demo
   Open:      http://localhost:${port}
   ${lanAddresses().map((u) => `Same Wi-Fi: ${u}`).join("\n  ") || ""}
-  Sign in:   demo@flipbook.local / demo-password-123
+  Sign in:   demo@flipbook.local / ${demo_password()}
   Checkout:  the email code is ${env.CHECKOUT_TEST_CODE}
   Share it:  npx cloudflared tunnel --url http://localhost:${port}
              (prints a temporary https://….trycloudflare.com link)

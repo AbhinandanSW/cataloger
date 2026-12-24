@@ -9,7 +9,7 @@ import { eq, lt } from "drizzle-orm";
 import { HttpError, json, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 import { create_session } from "@/server/auth/session";
-import { assert_under_limit, client_ip, count_hit } from "@/server/http/rate_limit";
+import { begin_attempt, client_ip } from "@/server/http/rate_limit";
 
 /** Wrong passwords allowed per account and per network address in WINDOW_MS. */
 const MAX_FAILURES_PER_EMAIL = 10;
@@ -21,21 +21,25 @@ const SLOW_DOWN = "Too many wrong passwords. Wait 15 minutes, or reset your pass
 export async function log_in({ req }: HandlerContext): Promise<Response> {
   const body = await parse_body(req, login_body);
   const email = body.email; // trimmed + lowercased by the schema
-  // Only wrong passwords count, so someone who signs in correctly is never slowed down.
-  const keys = [`login:${email}`, `login-ip:${client_ip(req)}`] as const;
-  await assert_under_limit(keys[0], MAX_FAILURES_PER_EMAIL, SLOW_DOWN);
-  await assert_under_limit(keys[1], MAX_FAILURES_PER_IP, SLOW_DOWN);
-  const wrong = async () => {
-    await Promise.all(keys.map((k) => count_hit(k, WINDOW_MS)));
-    return new HttpError(401, "invalid_credentials", "Email or password is incorrect");
-  };
+  // Each try is counted before the password check, so parallel tries cannot pass the limit.
+  // A right password gives its count back, so someone who signs in correctly is never slowed down.
+  const ip_try = await begin_attempt(`login-ip:${client_ip(req)}`, MAX_FAILURES_PER_IP, WINDOW_MS, SLOW_DOWN);
+  let email_try: Awaited<ReturnType<typeof begin_attempt>>;
+  try {
+    email_try = await begin_attempt(`login:${email}`, MAX_FAILURES_PER_EMAIL, WINDOW_MS, SLOW_DOWN);
+  } catch (err) {
+    await ip_try.release();
+    throw err;
+  }
+  const wrong = () => new HttpError(401, "invalid_credentials", "Email or password is incorrect");
 
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
   if (!user) {
     await check_against_dummy_password(body.password);
-    throw await wrong();
+    throw wrong();
   }
-  if (!(await verify_password(body.password, user.passwordHash))) throw await wrong();
+  if (!(await verify_password(body.password, user.passwordHash))) throw wrong();
+  await Promise.all([ip_try.release(), email_try.release()]);
 
   if (user.totpEnabledAt) {
     // Password is right; the session waits for the code from the authenticator app.
@@ -45,6 +49,8 @@ export async function log_in({ req }: HandlerContext): Promise<Response> {
     return json({ twoStepRequired: true, challenge: token } satisfies LoginTwoStepRequired);
   }
 
-  const cookie = await create_session(user.id);
+  // Tied to the hash just checked: a reset or change that lands meanwhile gets no new session.
+  const cookie = await create_session(user.id, user.passwordHash);
+  if (!cookie) throw wrong();
   return json({ user: to_public_user(user) }, { headers: { "Set-Cookie": cookie } });
 }

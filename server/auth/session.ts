@@ -1,5 +1,5 @@
-import { and, asc, eq, gt, lt, type SQL } from "drizzle-orm";
-import { db, schema } from "@/server/db/client";
+import { and, asc, eq, gt, lt, sql, type SQL } from "drizzle-orm";
+import { db, query, schema } from "@/server/db/client";
 import { hash_token, new_session_token } from "@/server/services/password";
 import { has_role } from "@/common/roles";
 import { SESSION_COOKIE } from "@/common/session";
@@ -41,14 +41,29 @@ export function current_session_hash(req: Request): string | null {
   return token ? hash_token(token) : null;
 }
 
-/** Creates a session row and returns the Set-Cookie header value. Also prunes expired sessions. */
-export async function create_session(user_id: string): Promise<string> {
+/**
+ * Creates a session row and returns the Set-Cookie header value; null when the account's
+ * password is no longer `password_hash` (the one the caller checked). The row is only written
+ * while the user row still has that hash, locked, so a sign-in that was checking the old
+ * password while a reset or change committed cannot outlive the sessions that one ended.
+ * Also prunes expired sessions.
+ */
+export async function create_session(user_id: string, password_hash: string): Promise<string | null> {
   const { token, tokenHash } = new_session_token();
-  await db.transaction(async (tx) => {
+  const expires_at = new Date(Date.now() + SESSION_TTL_MS);
+  const created = await db.transaction(async (tx) => {
     await tx.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date()));
-    await tx.insert(schema.sessions).values({ userId: user_id, tokenHash, expiresAt: new Date(Date.now() + SESSION_TTL_MS) });
+    const rows = await query<{ id: string }>(
+      tx,
+      sql`INSERT INTO sessions (id, user_id, token_hash, expires_at)
+          SELECT ${crypto.randomUUID()}, id, ${tokenHash}, ${expires_at.toISOString()}::timestamptz
+          FROM users WHERE id = ${user_id} AND password_hash = ${password_hash}
+          FOR SHARE
+          RETURNING id`,
+    );
+    return rows.length > 0;
   });
-  return session_cookie(token);
+  return created ? session_cookie(token) : null;
 }
 
 /** Deletes the session belonging to this request's cookie (if any). */
