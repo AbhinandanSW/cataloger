@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MultipartUploadResponse, PublicationSummary, WorkspaceResponse } from "@/types/api";
 import { local_path } from "@/server/services/storage";
-import { sweep_stale_multipart_uploads } from "@/server/services/multipart";
+import { sweep_old_uploads } from "@/server/services/multipart";
 import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { make_test_pdf } from "./fixtures/pdf";
@@ -87,7 +87,7 @@ describe("uploads in parts", () => {
 
     const stale = await start(c, big_pdf());
     await c.request("PUT", `/uploads/${stale.uploadKey}/parts/1`, part(big_pdf(), stale, 1));
-    expect(await sweep_stale_multipart_uploads(0)).toBeGreaterThanOrEqual(1);
+    expect(await sweep_old_uploads(0)).toBeGreaterThanOrEqual(1);
     expect((await c.get(`/uploads/${stale.uploadKey}/parts`)).status).toBe(404);
   });
 

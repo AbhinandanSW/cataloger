@@ -26,14 +26,14 @@ describe("shared rate limits", () => {
     await expect(rate_limit("test:a", 2, 60_000)).rejects.toMatchObject({ status: 429 });
     expect(await count_hit("test:b", 60_000)).toBe(1); // other keys are separate
 
-    await db.execute(sql`UPDATE rate_limits SET reset_at = now() - interval '1 second' WHERE key = 'test:a'`);
+    await db.run(sql`UPDATE rate_limits SET reset_at = ${Date.now() - 1000} WHERE key = 'test:a'`);
     expect(await count_hit("test:a", 60_000)).toBe(1);
   });
 
   it("never refuses analytics beacons, even past the limit", async () => {
     const reader = new TestClient();
     const beacon = { publicationId: "nope", sessionId: "s".repeat(16), events: [{ type: "page", page: 1 }] };
-    await db.execute(sql`INSERT INTO rate_limits (key, count, reset_at) VALUES ('events:local', 500, now() + interval '1 minute')`);
+    await db.run(sql`INSERT INTO rate_limits (key, count, reset_at) VALUES (${`events:${"s".repeat(16)}`}, 500, ${Date.now() + 60_000})`);
     expect((await reader.post("/v/events", beacon)).status).toBe(204);
   });
 });

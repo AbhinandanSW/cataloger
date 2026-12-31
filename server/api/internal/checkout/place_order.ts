@@ -18,8 +18,9 @@ import type { HandlerContext } from "@/server/http/router";
 /** POST /v/orders — Place an order with a verified email. */
 export async function place_order({ req }: HandlerContext): Promise<Response> {
   const body = await parse_body(req, place_order_body);
-  await rate_limit(`order:${client_ip(req)}`, 20, 10 * 60_000);
   const { pub, workspace } = await orderable_publication(req, body.publicationId);
+  const ip = client_ip(req);
+  await rate_limit(ip === "local" ? `order-of:${pub.id}` : `order:${ip}`, ip === "local" ? 200 : 20, 10 * 60_000);
 
   const [verified] = await db
     .select()
@@ -82,7 +83,7 @@ export async function place_order({ req }: HandlerContext): Promise<Response> {
         })
         .returning();
     } catch (err) {
-      if (attempt >= 3) throw err; // the same order number again: try another one
+      if (attempt >= 3 || !/UNIQUE/i.test(String((err as Error).cause ?? err))) throw err; // the same order number again: try another one
     }
   }
 

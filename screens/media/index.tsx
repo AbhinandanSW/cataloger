@@ -38,7 +38,7 @@ export function MediaScreen() {
 
   return (
     <StudioPage>
-      <title>Media library</title>
+      <title>Media library · WizCatalog</title>
       <PageHeader
         crumbs={workspace.data?.workspace.name}
         title="Media library"

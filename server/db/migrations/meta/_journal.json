@@ -1,54 +1,12 @@
 {
   "version": "7",
-  "dialect": "postgresql",
+  "dialect": "sqlite",
   "entries": [
     {
       "idx": 0,
-      "version": "7",
-      "when": 1794290222274,
+      "version": "6",
+      "when": 1798705320515,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1794297358372,
-      "tag": "0001_two_step_login",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1794379697334,
-      "tag": "0002_plans_and_api_keys",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1794934111891,
-      "tag": "0003_orders_and_short_links",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796045380053,
-      "tag": "0004_catalog_recipe",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1797577145432,
-      "tag": "0005_shared_rate_limits",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1797577920046,
-      "tag": "0006_pdf_runs_and_fair_queue",
       "breakpoints": true
     }
   ]

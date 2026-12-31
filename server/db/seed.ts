@@ -2,25 +2,24 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { atomic, close_db, DATABASE_URL, db, DB_LABEL, PGLITE_DIR, schema } from "./client";
+import { atomic, close_db, db, DB_FILE, DB_LABEL, schema } from "./client";
+import { import_old_database } from "./import_pglite";
 import { run_migrations } from "./migrate";
 import { hash_password, verify_password } from "@/server/services/password";
-import { default_plan } from "@/server/services/plan";
 
 /**
- * Local demo data: `npm run db:seed`. Safe to re-run (skips if the demo user exists).
+ * Prepares the local database before the app starts, and as `npm run db:seed`: migrations, the
+ * data of an earlier version if there is any (import_pglite.ts), then the demo account. Safe to
+ * re-run (skips what is already there).
  * The demo password is random per install: the first seed writes it to demo-password.txt next to
- * the database directory (local/demo-password.txt), and the start banner prints it.
+ * the database (local/demo-password.txt), and the start banner prints it.
  */
 export const DEMO_USER = { email: "demo@flipbook.local", name: "Demo User" };
 
 /** The password that older versions of this file published. A demo account that still has it gets a new one. */
 const OLD_PUBLIC_PASSWORD = "demo-password-123";
 
-const PASSWORD_FILE = path.join(
-  PGLITE_DIR.startsWith("memory://") ? path.join(process.cwd(), "local") : path.dirname(PGLITE_DIR),
-  "demo-password.txt",
-);
+const PASSWORD_FILE = path.join(path.dirname(DB_FILE), "demo-password.txt");
 
 /** The demo password of this install: read from PASSWORD_FILE, or made and saved there on the first run. */
 function demo_password(): string {
@@ -37,12 +36,12 @@ function demo_password(): string {
 }
 
 async function main() {
-  // The demo account is platform admin in the local product; never create it on a hosted database.
-  if (DATABASE_URL && !/@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(DATABASE_URL)) {
-    console.error("Refusing to seed a hosted database: the demo account is for this computer only. Sign up on the site instead.");
-    process.exit(1);
-  }
   await run_migrations();
+  const imported = await import_old_database();
+  if (imported) {
+    const total = Object.values(imported).reduce((n, count) => n + count, 0);
+    console.log(`Brought ${total.toLocaleString("en")} rows over from the earlier database (${imported.publications ?? 0} publications, ${imported.users ?? 0} users).`);
+  }
 
   const password = demo_password();
   const [existing] = await db.select().from(schema.users).where(eq(schema.users.email, DEMO_USER.email));
@@ -71,8 +70,6 @@ async function main() {
       name: "Northwind Home",
       slug: "northwind",
       ownerId: user_id,
-      // The demo shows everything: DEFAULT_PLAN when set (npm run demo uses agency), else Commerce.
-      plan: process.env.DEFAULT_PLAN ? default_plan() : "commerce",
       settings: { currency: "EUR", language: "en" },
     }),
     db.insert(schema.workspace_members).values({ workspaceId: ws_id, userId: user_id, role: "owner" }),

@@ -1,11 +1,11 @@
 import { db, schema } from "@/server/db/client";
+import { asset_ids_in, viewer_assets } from "@/server/services/assets";
 import { page_params } from "@/server/services/pages";
 import { replace_page_refs } from "@/server/services/product_refs";
 import { save_overlays_body } from "@/types/api";
 import { and, eq, sql } from "drizzle-orm";
 import { bad_request, conflict, json, not_found, parse_body, parse_params } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { has_feature, require_feature } from "@/server/services/plan";
 import { require_publication } from "@/server/services/publications";
 
 /**
@@ -14,12 +14,12 @@ import { require_publication } from "@/server/services/publications";
  * 409 with the current overlays so the editor can reload that page instead of overwriting.
  */
 export async function save_page_overlays({ req, user, params }: AuthedContext): Promise<Response> {
-  const { pub, workspace } = await require_publication(user.id, params.id, "editor");
+  const { pub } = await require_publication(user.id, params.id, "editor");
   const { n: page_number } = parse_params(params, page_params);
   const body = await parse_body(req, save_overlays_body);
-  if (!has_feature(workspace, "products") && body.overlays.items.some((h) => h.action.type === "product")) {
-    require_feature(workspace, "products"); // throws with the plan's message
-  }
+
+  const assets = asset_ids_in([{ overlays: body.overlays }]);
+  if (Object.keys(await viewer_assets(pub.workspaceId, assets)).length !== assets.length) throw bad_request("An image or video is no longer in the media library. Pick another one.");
 
   const ids = new Set<string>();
   for (const h of body.overlays.items) {

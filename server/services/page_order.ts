@@ -62,20 +62,18 @@ export async function apply_page_order(publication_id: string, order: string[]) 
   // Product refs are rebuilt from scratch for the whole publication.
   const refs = order.flatMap((id, i) => sku_refs(final_overlays.get(id)!).map((r) => ({ publicationId: publication_id, pageNumber: i + 1, ...r })));
 
-  // A few set-based statements (not one per page), so 1,000 pages are quick on a remote database too.
+  // A few set-based statements (not one per page), so 1,000 pages are quick.
   await db.transaction(async (tx) => {
     if (deleted.length) await tx.delete(pages).where(inArray(pages.id, deleted.map((r) => r.id)));
     // Two steps so the unique (publication, page_number) index never sees a duplicate:
     // first every kept page gets a temporary negative number, then the real one.
     for (let i = 0; i < order.length; i += 500) {
-      const values = order.slice(i, i + 500).map(
-        (id, j) => sql`(${id}, ${-(i + j + 1) - 2_000_000}::int, ${JSON.stringify(final_overlays.get(id))}::jsonb)`,
-      );
-      await tx.execute(sql`
+      const values = order.slice(i, i + 500).map((id, j) => ({ id, n: -(i + j + 1) - 2_000_000, overlays: final_overlays.get(id) }));
+      await tx.run(sql`
         UPDATE publication_pages AS p
-           SET page_number = v.n, overlays = v.overlays, overlays_version = p.overlays_version + 1
-          FROM (VALUES ${sql.join(values, sql`, `)}) AS v(id, n, overlays)
-         WHERE p.id = v.id`);
+           SET page_number = v.value->>'n', overlays = v.value->'overlays', overlays_version = p.overlays_version + 1
+          FROM json_each(${JSON.stringify(values)}) AS v
+         WHERE p.id = v.value->>'id'`);
     }
     await tx
       .update(pages)

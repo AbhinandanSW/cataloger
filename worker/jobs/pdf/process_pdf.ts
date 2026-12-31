@@ -5,12 +5,11 @@ import { detect_options_schema } from "@/types/api";
 import { JOB_PRIORITY } from "@/types/enums";
 import { enqueue_job } from "@/server/services/jobs";
 import { local_copy } from "@/server/services/storage";
-import { plan_of, workspace_plan_by_id } from "@/server/services/plan";
 import type { ClaimedJob } from "@/worker/queue";
 import { open_pdf_file, type Mupdf } from "./page";
 import { run_chunk } from "./convert_chunk";
 import { finish_run } from "./finalize_pdf";
-import { PlanLimitJobError, chunk_pages, set_progress, show_failure, supersede_older_runs } from "./pdf_run";
+import { chunk_pages, set_progress, show_failure, supersede_older_runs } from "./pdf_run";
 
 /**
  * pdf.process — the first step of converting a PDF (see pdf_run.ts for the whole run).
@@ -19,7 +18,7 @@ import { PlanLimitJobError, chunk_pages, set_progress, show_failure, supersede_o
  *  1. Open the PDF from disk (read on demand, never loaded whole) and read every page's size.
  *  2. Plan the output pages: pre-made spreads (a landscape page among portrait pages) are split
  *     in two; this needs all pages at once (the typical page shape).
- *  3. Check the plan's page limit, create the run, and queue one pdf.chunk per
+ *  3. Create the run and queue one pdf.chunk per
  *     PDF_CHUNK_PAGES source pages. A PDF that fits in one chunk is converted right here.
  */
 
@@ -72,8 +71,7 @@ export async function process_pdf(job: ClaimedJob): Promise<void> {
 
   try {
     await set_progress(publication_id, { processingStatus: "processing", processingProgress: 0, processingError: null });
-    const plan = plan_of(await workspace_plan_by_id(pub.workspaceId));
-    const { pages, source_count } = await read_plan(await local_copy(source.fileKey), plan.limits.pagesPerPdf, plan.name);
+    const { pages, source_count } = await read_plan(await local_copy(source.fileKey));
 
     // Keep hotspots of pages that already exist (re-processing / replace PDF).
     const kept_pages =
@@ -124,24 +122,20 @@ export async function process_pdf(job: ClaimedJob): Promise<void> {
       await enqueue_job("pdf.chunk", { runId: run.id, index, publicationId: publication_id }, { workspaceId: pub.workspaceId, priority });
     }
   } catch (err) {
-    const final = job.attempts >= job.maxAttempts || err instanceof PlanLimitJobError;
+    const final = job.attempts >= job.maxAttempts;
     await show_failure(publication_id, mode, err, final);
-    if (err instanceof PlanLimitJobError) return; // shown on the publication; nothing to retry
     throw err;
   }
 }
 
 /** Page sizes of the whole PDF, read from disk, and the output pages planned from them. */
-async function read_plan(file: string, max_pages: number | null, plan_name: string): Promise<{ pages: PlannedPage[]; source_count: number }> {
+async function read_plan(file: string): Promise<{ pages: PlannedPage[]; source_count: number }> {
   const mupdf: Mupdf = await import("mupdf");
   const doc = open_pdf_file(mupdf, file);
   try {
     if (doc.needsPassword()) throw new Error("PDF needs a password");
     const source_count = doc.countPages();
     if (source_count === 0) throw new Error("The PDF has no pages");
-    if (max_pages != null && source_count > max_pages) {
-      throw new PlanLimitJobError(`This PDF has ${source_count} pages; the ${plan_name} plan allows up to ${max_pages} pages per PDF.`);
-    }
     const bounds: Rect[] = [];
     for (let i = 0; i < source_count; i++) {
       const page = doc.loadPage(i);

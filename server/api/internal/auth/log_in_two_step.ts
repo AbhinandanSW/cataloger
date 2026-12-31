@@ -7,6 +7,7 @@ import {
 import { and, eq, gt, sql } from "drizzle-orm";
 import { HttpError, json, parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
+import { signed_in_headers } from "@/server/auth/known_device";
 import { create_session } from "@/server/auth/session";
 import { begin_attempt } from "@/server/http/rate_limit";
 
@@ -29,7 +30,7 @@ export async function log_in_two_step({ req }: HandlerContext): Promise<Response
   }
   const limit_key = `two-step:${challenge.userId}`;
   // Counted before the check, so parallel guesses cannot pass the limit; a right code gives it back.
-  const code_try = await begin_attempt(limit_key, MAX_WRONG_CODES, 15 * 60_000, "Too many wrong codes. Wait 15 minutes, or use a recovery code later.");
+  const code_try = await begin_attempt(limit_key, MAX_WRONG_CODES, 15 * 60_000, "Too many wrong codes. Wait 15 minutes and try again.");
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, challenge.userId));
   if (!user?.totpEnabledAt || !(await check_second_factor(user, body.code))) throw wrong_code();
   await code_try.release();
@@ -37,5 +38,5 @@ export async function log_in_two_step({ req }: HandlerContext): Promise<Response
   await db.delete(c).where(eq(c.id, challenge.id));
   const cookie = await create_session(user.id, user.passwordHash);
   if (!cookie) throw new HttpError(400, "expired", "This sign-in has expired. Enter your email and password again.");
-  return json({ user: to_public_user(user) }, { headers: { "Set-Cookie": cookie } });
+  return json({ user: to_public_user(user) }, { headers: signed_in_headers(cookie, user) });
 }

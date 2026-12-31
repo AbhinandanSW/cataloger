@@ -11,7 +11,6 @@ import { z } from "zod";
 import { require_workspace_role_by_id } from "@/server/auth/session";
 import { is_unlocked } from "@/server/auth/viewer_access";
 import { HttpError, not_found } from "@/server/http/responses";
-import { has_feature } from "./plan";
 
 /**
  * Orders from the reader's built-in cart, and the studio's Sales section.
@@ -23,7 +22,7 @@ import { has_feature } from "./plan";
  * Prices and titles are read from the product feed when the order is placed; the browser
  * only sends SKUs and quantities.
  *
- * Sales, for the team (and API keys, to copy orders to a shop, ERP or CRM):
+ * Sales, for the team:
  *   GET   /workspaces/:ws/orders   ?status=&q=&unsynced=1&cursor=
  *   GET   /orders/:id
  *   PATCH /orders/:id              { status?, externalId?, synced? }
@@ -33,15 +32,12 @@ export const CODE_MINUTES = 10;
 
 /**
  * A fixed checkout code for testing, so no inbox is needed: CHECKOUT_TEST_CODE (6 digits), or
- * 123456 when running locally with nothing to send email (embedded database, no SMTP_HOST or
- * RESEND_API_KEY). Never on Vercel. The email is still written as usual.
+ * 123456 in development when no SMTP server is set. Never in production unless you set it.
  */
 export function checkout_test_code(): string | null {
-  if (process.env.VERCEL) return null;
   const set = process.env.CHECKOUT_TEST_CODE?.trim();
   if (set) return /^\d{6}$/.test(set) ? set : null;
-  const local = !process.env.DATABASE_URL && !process.env.SMTP_HOST && !process.env.RESEND_API_KEY;
-  return local && process.env.NODE_ENV !== "test" ? "123456" : null;
+  return process.env.NODE_ENV === "development" && !process.env.SMTP_HOST ? "123456" : null;
 }
 
 export const CODE_TRIES = 5;
@@ -63,7 +59,7 @@ export async function orderable_publication(req: Request, publication_id: string
     throw not_found("Publication");
   }
   const settings = { ...row.workspace.settings, ...row.pub.settings };
-  if (!has_feature(row.workspace, "products") || settings.orders === false) {
+  if (settings.orders === false) {
     throw new HttpError(403, "orders_off", "This catalog does not take orders online. Contact the shop to order.");
   }
   return row;
@@ -74,7 +70,7 @@ export const ORDER_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 export const order_number = () => "CT-" + Array.from({ length: 6 }, () => ORDER_CHARS[randomInt(0, ORDER_CHARS.length)]).join("");
 
-// ---- Sales (team + API keys) ---------------------------------------------------------
+// ---- Sales (team) ---------------------------------------------------------
 export 
 const to_summary = (r: Order): OrderSummary => ({
   id: r.id,

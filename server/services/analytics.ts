@@ -24,7 +24,7 @@ export function range(query: URLSearchParams) {
 }
 
 // Days in UTC, as YYYY-MM-DD.
-export const day = sql<string>`to_char(${e.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+export const day = sql<string>`strftime('%Y-%m-%d', ${e.createdAt} / 1000, 'unixepoch')`;
 
 /** One query for all the headline numbers. */
 export async function totals(where: SQL): Promise<AnalyticsTotals> {

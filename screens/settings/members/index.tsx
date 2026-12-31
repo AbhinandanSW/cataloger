@@ -6,12 +6,11 @@ import { SectionCard } from "@/components/section_card";
 import { useMe } from "@/hooks/queries/use_me";
 import { useMembers, useUpdateMemberRole } from "@/hooks/queries/use_workspace";
 import type { MemberResponse } from "@/types/api";
-import { InviteForm } from "./invite_form";
 import { MemberRow } from "./member_row";
 import { RemoveMemberDialog } from "./remove_member_dialog";
 import { RolesCard } from "./roles_card";
 
-/** Who is in the workspace and what they may do. Admins add, re-role and remove people. */
+/** Who is in the workspace and what they may do. Admins change roles and remove people. */
 export function MembersTab({ ws, isAdmin }: { ws: string; isAdmin: boolean }) {
   const me = useMe();
   const members = useMembers(ws);
@@ -23,7 +22,6 @@ export function MembersTab({ ws, isAdmin }: { ws: string; isAdmin: boolean }) {
   return (
     <>
       <SectionCard title="Members" actions={<span className="text-muted">{count === 1 ? "1 person" : `${count} people`}</span>}>
-        {isAdmin && <InviteForm ws={ws} />}
         <FormError error={update_role.error} />
 
         <ul className="m-0 flex list-none flex-col p-0">

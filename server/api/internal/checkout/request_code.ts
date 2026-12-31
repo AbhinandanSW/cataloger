@@ -18,9 +18,10 @@ import type { HandlerContext } from "@/server/http/router";
 /** POST /v/checkout/code — Email a one-time code to confirm the buyer's address. */
 export async function request_checkout_code({ req }: HandlerContext): Promise<Response> {
   const body = await parse_body(req, checkout_code_body);
-  await rate_limit(`checkout-code:${client_ip(req)}`, 8, 10 * 60_000, "Too many codes requested. Wait a few minutes and try again.");
-  await rate_limit(`checkout-code:${body.email}`, 5, 60 * 60_000, "Too many codes sent to this email. Try again in an hour.");
   const { pub, workspace } = await orderable_publication(req, body.publicationId);
+  const ip = client_ip(req);
+  if (ip !== "local") await rate_limit(`checkout-code:${ip}`, 8, 10 * 60_000, "Too many codes requested. Wait a few minutes and try again.");
+  await rate_limit(`checkout-code:${pub.id}`, 300, 10 * 60_000, "This catalog is very busy. Wait a few minutes and try again.");
 
   if (!checkout_email_codes_on()) {
     // No email in this setup: the address is taken as typed and a checkout token comes back at once.
@@ -47,6 +48,7 @@ export async function request_checkout_code({ req }: HandlerContext): Promise<Re
     return created(res);
   }
 
+  await rate_limit(`checkout-code:${workspace.id}:${body.email}`, 5, 60 * 60_000, "Too many codes sent to this email. Try again in an hour.");
   const test_code = checkout_test_code();
   const code = test_code ?? String(randomInt(0, 1_000_000)).padStart(6, "0");
   const [row] = await db

@@ -4,8 +4,8 @@
  * Signs up (or signs in) one test user per upload, each with its own workspace, then they all
  * upload at the same time through the real API (presign, PUT, create publication) and wait
  * for the conversion. Prints per upload: upload time, time to first page, time to done and
- * retries, plus the app's peak memory. `--small 5` adds 5 users uploading a 3-page PDF, to
- * check that small uploads are not stuck behind big ones. Run it against `npm run dev:local`.
+ * retries. `--small 5` adds 5 users uploading a 3-page PDF, to
+ * check that small uploads are not stuck behind big ones. Run it against `npm run dev`.
  *
  * Options: --users N (default 1), --pdf <file> (required when --users > 0), --small N,
  * --timeout <minutes> (default 60), --url http://localhost:3000.
@@ -13,8 +13,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { make_test_pdf } from "@/tests/fixtures/pdf";
-import type { JobsStatusResponse, ProgressResponse } from "@/types/api";
-import { DEMO_LOGIN, LocalApi, app_url, cli_arg } from "./local_api";
+import type { ProgressResponse } from "@/types/api";
+import { LocalApi, app_url, cli_arg } from "./local_api";
 
 const users = Number(cli_arg("users") ?? 1);
 const small = Number(cli_arg("small") ?? 0);
@@ -85,11 +85,6 @@ function small_pdf(): string {
 async function main() {
   if (users > 0 && !big_pdf) throw new Error("Pass --pdf <file> (make one with npm run make:pdf).");
 
-  // The admin view starts the app's memory sampler before the uploads begin.
-  const admin = new LocalApi(app_url());
-  await admin.log_in(DEMO_LOGIN.email, DEMO_LOGIN.password);
-  const before = await admin.get<JobsStatusResponse>("/admin/jobs");
-
   console.log(`Load test: ${users} × ${big_pdf ?? "-"}${small ? ` + ${small} × small PDF` : ""} against ${app_url()}`);
   const started = Date.now();
   const small_file = small > 0 ? small_pdf() : "";
@@ -97,7 +92,6 @@ async function main() {
     ...Array.from({ length: users }, (_, i) => one_upload("big", i + 1, big_pdf!, started)),
     ...Array.from({ length: small }, (_, i) => one_upload("small", i + 1, small_file, started)),
   ]);
-  const after = await admin.get<JobsStatusResponse>("/admin/jobs");
 
   const cell = (v: number | undefined) => (v === undefined ? "-" : `${v}s`).padEnd(10);
   console.log(`\n  ${"upload".padEnd(10)} ${"sent".padEnd(10)} ${"1st page".padEnd(10)} ${"done".padEnd(10)} ${"pages".padEnd(7)} retries`);
@@ -106,12 +100,12 @@ async function main() {
   }
   const failed = results.filter((r) => r.error).length;
   console.log(
-    `\n  total ${seconds(started)}s · ${results.length - failed}/${results.length} done · app memory ${before.memory.rssMb} → peak ${after.memory.peakRssMb} MB`,
+    `\n  total ${seconds(started)}s · ${results.length - failed}/${results.length} done`,
   );
   if (failed) process.exitCode = 1;
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error && err.message.includes("fetch failed") ? `The app is not running at ${app_url()} (start it with npm run dev:local).` : err);
+  console.error(err instanceof Error && err.message.includes("fetch failed") ? `The app is not running at ${app_url()} (start it with npm run dev).` : err);
   process.exit(1);
 });

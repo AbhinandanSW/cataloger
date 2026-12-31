@@ -22,8 +22,8 @@ import { WorkspaceSwitcher } from "./workspace_switcher";
 type SidebarProps = { collapsed: boolean; onToggle: () => void };
 
 /**
- * The studio sidebar: on phones a compact header instead (workspace and a scrolling row of
- * sections). Collapsed, it is a rail of icons; the toggle sits at the bottom.
+ * The studio sidebar: on phones a compact header instead (workspace and account in one row,
+ * the sections in a second one that scrolls sideways). Collapsed, it is a rail of icons; the toggle sits at the bottom.
  */
 export function SidebarFrame({ collapsed, busy, children }: { collapsed: boolean; busy?: boolean; children?: ReactNode }) {
   return (
@@ -31,7 +31,7 @@ export function SidebarFrame({ collapsed, busy, children }: { collapsed: boolean
       aria-label={busy ? undefined : "Studio navigation"}
       aria-busy={busy || undefined}
       className={cn(
-        "theme-sidebar flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden border-b border-line px-3 pb-2 pt-2.5 min-[761px]:overflow-y-auto min-[761px]:[scrollbar-color:rgba(0,0,0,0.2)_transparent] min-[761px]:[scrollbar-width:thin]",
+        "theme-sidebar grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 overflow-hidden border-b border-line px-3 py-2 min-[761px]:flex min-[761px]:flex-col min-[761px]:items-stretch min-[761px]:overflow-y-auto min-[761px]:[scrollbar-color:rgba(0,0,0,0.2)_transparent] min-[761px]:[scrollbar-width:thin]",
         "min-[761px]:gap-3.5 min-[761px]:border-r min-[761px]:border-b-0 min-[761px]:pb-3 min-[761px]:pt-[18px]",
         collapsed && "min-[761px]:items-center min-[761px]:px-2.5",
       )}
@@ -79,7 +79,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
   return (
     <SidebarFrame collapsed={collapsed}>
-      <Link href={base} title={BRAND.name} className="flex items-center gap-[9px] px-1.5 pb-0.5 text-lg font-bold tracking-[-0.02em] text-ink no-underline">
+      <Link href={base} title={BRAND.name} className="hidden items-center gap-[9px] px-1.5 pb-0.5 min-[761px]:flex text-lg font-bold tracking-[-0.02em] text-ink no-underline">
         <LogoMark size={28} className="flex-none rounded-md" />
         <span className={cn("whitespace-nowrap", collapsed && "min-[761px]:hidden")}>{BRAND.name}</span>
       </Link>

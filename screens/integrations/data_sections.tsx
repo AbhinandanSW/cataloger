@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { DocSection } from "@/components/doc_section";
-import { PlanNotice } from "@/components/plan_notice";
 import { FEED_FIELDS } from "@/types/settings";
 import { Chip, CopyCode } from "@/ui";
 import { CSV_FEED_EXAMPLE } from "./examples";
@@ -25,10 +24,9 @@ function CodeList({ items, required }: { items: readonly string[]; required?: Se
 export function FeedsSection({ ws }: { ws: string }) {
   return (
     <DocSection id="feeds" title="Product feeds">
-      <PlanNotice ws={ws} feature="products" />
       <p>
         Connect a feed in <Link href={`/w/${ws}/products/feeds/new`}>Products → Feeds</Link>: a URL we fetch on a schedule, or an uploaded file. Formats: CSV, TSV and Google Shopping XML (RSS or
-        Atom). Column names are matched for you; you can change the mapping. Start a sync from your systems with <code>POST /feeds/{"{id}"}/sync</code>.
+        Atom). Column names are matched for you; you can change the mapping.
       </p>
       <h3>Fields</h3>
       <CodeList items={FEED_FIELDS} required={REQUIRED_FIELDS} />
@@ -41,7 +39,6 @@ export function FeedsSection({ ws }: { ws: string }) {
 export function AnalyticsSection({ ws }: { ws: string }) {
   return (
     <DocSection id="ga4" title="Google Analytics 4">
-      <PlanNotice ws={ws} feature="googleAnalytics" />
       <p>
         Add your measurement ID (G-…) in <Link href={`/w/${ws}/settings?tab=viewer`}>Settings → Viewer</Link>. Every flipbook then also sends these events to your GA4 property, with{" "}
         <code>publication_name</code>, <code>publication_id</code>, <code>page_number</code> and <code>item_id</code> (SKU):

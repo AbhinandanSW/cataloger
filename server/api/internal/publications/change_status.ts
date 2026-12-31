@@ -5,10 +5,8 @@ import {
 } from "@/types/api";
 import { is_public_status } from "@/types/enums";
 import { eq } from "drizzle-orm";
-import { acting_user_id } from "@/server/auth/api_keys";
 import { bad_request, json, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { require_feature, require_room_to_go_live } from "@/server/services/plan";
 import { publish_snapshot, require_publication, to_detail } from "@/server/services/publications";
 
 /**
@@ -31,7 +29,6 @@ export async function change_publication_status({ req, user, params }: AuthedCon
     return json(await to_detail(updated, workspace.slug));
   }
   if (body.at) {
-    require_feature(workspace, "scheduling");
     const at = new Date(body.at);
     if (at.getTime() <= Date.now()) throw bad_request("Scheduled time must be in the future");
     if (body.status !== "live" && body.status !== "draft") throw bad_request("Only going live or back to draft can be scheduled");
@@ -43,18 +40,18 @@ export async function change_publication_status({ req, user, params }: AuthedCon
     return json(await to_detail(updated, workspace.slug));
   }
 
-  if (is_public_status(body.status)) await require_room_to_go_live(workspace, pub);
   let current = pub;
   if (is_public_status(body.status) && !pub.publishedSnapshotId) {
-    current = (await publish_snapshot(pub, await acting_user_id(user, workspace))).pub; // throws 409 while still converting
+    current = (await publish_snapshot(pub, user.id)).pub; // throws 409 while still converting
   }
   const [updated] = await db
     .update(p)
     .set({
       status: body.status,
       archivedAt: body.status === "archived" ? new Date() : null,
-      ...(body.status === "live" ? { publishAt: null } : {}),
-      ...(body.status === "draft" ? { unpublishAt: null } : {}),
+      // Taking it down (or putting it live) by hand ends every schedule that would undo that later.
+      ...(body.status === "unlisted" ? {} : { publishAt: null }),
+      ...(is_public_status(body.status) ? {} : { unpublishAt: null }),
     })
     .where(eq(p.id, current.id))
     .returning();

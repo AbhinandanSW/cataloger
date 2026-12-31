@@ -9,9 +9,6 @@ import { update_account } from "./account/update";
 import { get_publication_analytics } from "./analytics/publication";
 import { get_publication_report } from "./analytics/report";
 import { get_workspace_analytics } from "./analytics/workspace";
-import { create_api_key } from "./api_keys/create";
-import { list_api_keys } from "./api_keys/list";
-import { revoke_api_key } from "./api_keys/revoke";
 import { create_asset } from "./assets/create";
 import { delete_asset } from "./assets/delete";
 import { list_assets } from "./assets/list";
@@ -41,9 +38,7 @@ import { create_folder } from "./folders/create";
 import { delete_folder } from "./folders/delete";
 import { get_folder_tree } from "./folders/tree";
 import { update_folder } from "./folders/update";
-import { get_jobs_status } from "./admin/jobs";
 import { check_health } from "./health/check";
-import { invite_member } from "./members/invite";
 import { list_members } from "./members/list";
 import { remove_member } from "./members/remove";
 import { update_member_role } from "./members/update_role";
@@ -57,8 +52,6 @@ import { list_pages } from "./pages/list";
 import { get_outline } from "./pages/outline";
 import { reorder_pages } from "./pages/reorder";
 import { save_page_overlays } from "./pages/save_overlays";
-import { get_plan } from "./plan/get";
-import { update_plan } from "./plan/update";
 import { get_product_facets } from "./products/facets";
 import { get_product } from "./products/get";
 import { search_products } from "./products/search";
@@ -97,13 +90,12 @@ import { list_workspaces } from "./workspaces/list";
 import { update_workspace } from "./workspaces/update";
 
 /**
- * The internal API, served under /api/internal (app/api/internal/[...path]/route.ts).
- * Used only by our own pages and the public reader; callers are identified by the session
- * cookie. Clients' platforms use the external API instead (server/api/external).
+ * The app's API, served under /api/internal (app/api/internal/[...path]/route.ts). Used by our own
+ * pages and the public reader; callers are identified by the session cookie.
  */
-export const internal_routes: Route[] = [  // Health
+export const internal_routes: Route[] = [
+  // Health
   { method: "GET", path: "/health", auth: "public", handler: check_health },
-  { method: "GET", path: "/admin/jobs", auth: "user", handler: get_jobs_status },
 
   // Auth
   { method: "POST", path: "/auth/signup", auth: "public", handler: sign_up },
@@ -125,13 +117,7 @@ export const internal_routes: Route[] = [  // Health
   { method: "POST", path: "/workspaces", auth: "user", handler: create_workspace },
   { method: "GET", path: "/workspaces/:ws", auth: "user", handler: get_workspace },
   { method: "PATCH", path: "/workspaces/:ws", auth: "user", handler: update_workspace },
-  { method: "GET", path: "/workspaces/:ws/plan", auth: "user", handler: get_plan },
-  { method: "PUT", path: "/workspaces/:ws/plan", auth: "user", handler: update_plan },
-  { method: "GET", path: "/workspaces/:ws/api-keys", auth: "user", handler: list_api_keys },
-  { method: "POST", path: "/workspaces/:ws/api-keys", auth: "user", handler: create_api_key },
-  { method: "DELETE", path: "/api-keys/:id", auth: "user", handler: revoke_api_key },
   { method: "GET", path: "/workspaces/:ws/members", auth: "user", handler: list_members },
-  { method: "POST", path: "/workspaces/:ws/members", auth: "user", handler: invite_member },
   { method: "PATCH", path: "/workspaces/:ws/members/:userId", auth: "user", handler: update_member_role },
   { method: "DELETE", path: "/workspaces/:ws/members/:userId", auth: "user", handler: remove_member },
 
@@ -205,12 +191,12 @@ export const internal_routes: Route[] = [  // Health
   { method: "GET", path: "/v/:ws/publications", auth: "public", handler: list_archive },
   { method: "GET", path: "/v/:ws/:slug/manifest", auth: "optional", handler: get_manifest },
   { method: "GET", path: "/v/:ws/:slug/pages", auth: "optional", handler: get_pages },
-  { method: "POST", path: "/v/products/resolve", auth: "public", handler: resolve_products },
+  { method: "POST", path: "/v/products/resolve", auth: "optional", handler: resolve_products },
   { method: "GET", path: "/v/:ws/:slug/search", auth: "public", handler: search_catalog },
   { method: "POST", path: "/v/:ws/:slug/unlock", auth: "public", handler: unlock_catalog },
   { method: "POST", path: "/v/events", auth: "public", handler: track_events },
 
-  // Checkout (reader) and Sales (studio + API keys for syncing orders elsewhere)
+  // Checkout (reader) and Sales (studio)
   { method: "POST", path: "/v/checkout/code", auth: "public", handler: request_checkout_code },
   { method: "POST", path: "/v/checkout/verify", auth: "public", handler: verify_checkout_code },
   { method: "POST", path: "/v/orders", auth: "public", handler: place_order },
@@ -218,6 +204,6 @@ export const internal_routes: Route[] = [  // Health
   { method: "GET", path: "/orders/:id", auth: "user", handler: get_order },
   { method: "PATCH", path: "/orders/:id", auth: "user", handler: update_order },
 
-  // Files (local storage)
-  { method: "GET", path: "/files/*key", auth: "public", handler: serve_file },
+  // Files (page images and media; who may see what: files/serve.ts)
+  { method: "GET", path: "/files/*key", auth: "optional", handler: serve_file },
 ];

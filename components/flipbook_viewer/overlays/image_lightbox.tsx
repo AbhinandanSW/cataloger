@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/common/cn";
 
@@ -39,10 +40,10 @@ export function ImageLightbox({ images, start, onClose }: ImageLightboxProps) {
       {count > 1 && (
         <>
           <button type="button" onClick={() => step(-1)} aria-label="Previous image" className={cn(ROUND_BUTTON_CLASS, "left-4 top-1/2 -mt-6 size-12 text-[30px]")}>
-            ‹
+            <ChevronLeft size={24} aria-hidden="true" />
           </button>
           <button type="button" onClick={() => step(1)} aria-label="Next image" className={cn(ROUND_BUTTON_CLASS, "right-4 top-1/2 -mt-6 size-12 text-[30px]")}>
-            ›
+            <ChevronRight size={24} aria-hidden="true" />
           </button>
           <span className="absolute bottom-[18px] text-sm text-[#e6e6e6]">
             {index + 1} / {count}

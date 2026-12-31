@@ -1,4 +1,5 @@
 import { db, schema } from "@/server/db/client";
+import { begin_attempt } from "@/server/http/rate_limit";
 import { wrong_code } from "@/server/services/auth";
 import { send_mail } from "@/server/services/mail";
 import { hash_token } from "@/server/services/password";
@@ -17,8 +18,10 @@ export async function enable_two_step({ req, user }: AuthedContext): Promise<Res
   if (!row) throw new HttpError(401, "unauthorized", "Sign in again");
   if (row.totpEnabledAt) throw conflict("Two-step login is already on.");
   if (!row.totpSecret) throw new HttpError(400, "no_setup", "Start the setup first.");
+  const attempt = await begin_attempt(`two-step:${user.id}`, 15, 15 * 60_000, "Too many wrong codes. Wait 15 minutes and try again.");
   const step = match_totp(row.totpSecret, body.code);
   if (step == null) throw wrong_code();
+  await attempt.release();
   const codes = new_recovery_codes();
   await db
     .update(schema.users)

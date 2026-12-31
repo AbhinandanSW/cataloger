@@ -28,7 +28,7 @@ export function MainNav({ base, collapsed }: { base: string; collapsed: boolean 
   };
 
   return (
-    <nav aria-label="Main" className="-mx-1 flex flex-row gap-0.5 overflow-x-auto [scrollbar-width:none] min-[761px]:mx-0 min-[761px]:flex-col">
+    <nav aria-label="Main" className="order-1 col-span-2 -mx-1 flex min-w-0 flex-row min-[761px]:order-none gap-0.5 overflow-x-auto [scrollbar-width:none] min-[761px]:mx-0 min-[761px]:flex-col">
       {NAV.map((item) => {
         const active = is_active(item.href);
         return (

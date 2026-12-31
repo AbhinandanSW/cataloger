@@ -6,7 +6,8 @@ import { and, eq, gt, sql, type SQLWrapper } from "drizzle-orm";
 import { z } from "zod";
 import { conflict, json, not_found, parse_params } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { require_publication, to_detail, type SnapshotData } from "@/server/services/publications";
+import { require_publication, to_detail } from "@/server/services/publications";
+import type { SnapshotData } from "@/server/services/snapshots";
 
 /**
  * POST /publications/:id/versions/:version/restore — Copy a published version's hotspots and

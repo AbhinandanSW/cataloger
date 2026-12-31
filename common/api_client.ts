@@ -3,9 +3,6 @@ import type { ApiError } from "@/types/api";
 /** Our own API, used by the app's pages (server/api/internal). */
 export const INTERNAL_API_BASE = "/api/internal";
 
-/** The API clients call from their platforms with an API key (server/api/external). */
-export const EXTERNAL_API_BASE = "/api/v1";
-
 export class ApiRequestError extends Error {
   constructor(
     public status: number,

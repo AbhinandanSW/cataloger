@@ -9,8 +9,7 @@ app/                              Next.js routes only. Each page.tsx is a few li
                                   render one screen from screens/. No styles, no logic.
   login/page.tsx
   w/[workspace]/(shell)/...
-  api/v1/[...path]/route.ts         → server/api (external API, API key; internal API, session cookie)
-  docs/api/page.tsx                 Public API reference at /docs/api
+  api/internal/[...path]/route.ts   → server/api (session cookie)
 
 ui/                               Component library. Small, styled with Tailwind, no data fetching.
   One file per component (button.tsx, chip.tsx, table.tsx, ...) and an index.ts barrel.
@@ -36,26 +35,22 @@ server/
       routes.ts                   The route table.
       publications/list.ts  get.ts  create.ts  update.ts ...
       auth/log_in.ts  sign_up.ts ...
-    external/                     Used by clients' platforms (API key).
-      routes.ts
-      openapi.ts                  OpenAPI spec built from the zod schemas.
-      publications/list.ts  get.ts  …
-  auth/                           session.ts  api_key.ts  guards.ts
-  http/                           router.ts  responses.ts  errors.ts  rate_limit.ts
-  services/                       storage/  mail/  jobs/  plans/  catalog/  …
+  auth/                           session.ts  viewer_access.ts  known_device.ts
+  http/                           router.ts  responses.ts  rate_limit.ts  cookies.ts  cache_headers.ts
+  services/                       storage.ts  mail.ts  jobs.ts  snapshots.ts  viewer.ts  catalog/  …
   db/                             client.ts  schema.ts  migrations/  seed.ts
 
-worker/                           Background worker, own folder.
-  index.ts  runner.ts  queue.ts  server.ts  schedules.ts
+worker/                           Background worker, started inside the server by instrumentation.ts.
+  runner.ts  queue.ts  schedules.ts  backups.ts
   jobs/pdf/  jobs/feed_sync.ts  jobs/hotspots/  jobs/catalog_build.ts
-  cloudflare/                     The Cloudflare container wrapper.
 
 assets/                           Source assets (brand SVGs) used to build public/
                                   (node scripts/brand-icons.mjs).
 public/                           Files served as-is (icons, manifest images). Next needs this name.
 
 local/                            Git-ignored. Everything the app writes when running locally:
-  db/          embedded Postgres (PGlite)
+  app.db       the SQLite database
+  backups/     daily copies of it
   storage/     uploaded PDFs, page images, media
   test_pdfs/   generated test PDFs
 

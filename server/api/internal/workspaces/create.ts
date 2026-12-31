@@ -6,7 +6,6 @@ import {
 import { unique_slug } from "@/common/slug";
 import { conflict, created, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { default_plan } from "@/server/services/plan";
 
 /** POST /workspaces — Create a workspace; caller becomes owner. */
 export async function create_workspace({ req, user }: AuthedContext): Promise<Response> {
@@ -22,7 +21,7 @@ export async function create_workspace({ req, user }: AuthedContext): Promise<Re
 
   const id = crypto.randomUUID();
   const workspace = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(schema.workspaces).values({ id, name: body.name, slug, ownerId: user.id, plan: default_plan() }).returning();
+    const [row] = await tx.insert(schema.workspaces).values({ id, name: body.name, slug, ownerId: user.id }).returning();
     await tx.insert(schema.workspace_members).values({ workspaceId: id, userId: user.id, role: "owner" });
     return row;
   });

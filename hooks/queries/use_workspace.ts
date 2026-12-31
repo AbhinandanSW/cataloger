@@ -46,15 +46,6 @@ export function useMembers(ws: string) {
   });
 }
 
-export function useInviteMember(ws: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: { email: string; role: Exclude<WorkspaceRole, "owner"> }) =>
-      api_fetch<MemberResponse>(`/workspaces/${ws}/members`, { method: "POST", body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: members_key(ws) }),
-  });
-}
-
 export function useUpdateMemberRole(ws: string) {
   const qc = useQueryClient();
   return useMutation({

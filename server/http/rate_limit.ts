@@ -3,25 +3,38 @@ import { db, query, schema } from "@/server/db/client";
 import { HttpError } from "./responses";
 
 /**
- * Brakes for public endpoints (sign-in, password tries, checkout codes, analytics beacons):
- * at most `max` calls per key in `window_ms`. Counts live in the `rate_limits` table, so every
- * server instance shares them (the embedded database too).
+ * Brakes for sign-in, password tries, checkout codes, uploads and analytics beacons: at most
+ * `max` calls per key in `window_ms`. Counts live in the `rate_limits` table, so they survive a
+ * restart.
  */
 
-export const client_ip = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+/** How many proxies of your own stand in front of the app (TRUST_PROXY, default 0). */
+const TRUSTED_PROXIES = Math.max(0, Math.floor(Number(process.env.TRUST_PROXY)) || 0);
+
+/**
+ * The caller's address, for rate limits. X-Forwarded-For is written by the client unless a proxy
+ * of yours adds to it, so it is ignored until TRUST_PROXY says how many proxies there are; then
+ * the entry that the outermost of them wrote counts, never one the client sent along. Without a
+ * trusted proxy every caller is "local" and shares one count.
+ */
+export function client_ip(req: Request): string {
+  if (TRUSTED_PROXIES === 0) return "local";
+  const hops = (req.headers.get("x-forwarded-for") ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+  return hops.at(-TRUSTED_PROXIES)?.slice(0, 64) ?? "local";
+}
 
 const too_many = (message: string) => new HttpError(429, "too_many_attempts", message);
 const DEFAULT_MESSAGE = "Too many tries. Wait a few minutes and try again.";
 
 /** Counts one call for `key` and returns the count in the current window. */
 export async function count_hit(key: string, window_ms: number): Promise<number> {
+  const now = Date.now();
   const [row] = await query<{ count: number }>(
-    db,
     sql`INSERT INTO rate_limits (key, count, reset_at)
-        VALUES (${key}, 1, now() + make_interval(secs => ${window_ms / 1000}))
+        VALUES (${key}, 1, ${now + window_ms})
         ON CONFLICT (key) DO UPDATE SET
-          count = CASE WHEN rate_limits.reset_at < now() THEN 1 ELSE rate_limits.count + 1 END,
-          reset_at = CASE WHEN rate_limits.reset_at < now() THEN excluded.reset_at ELSE rate_limits.reset_at END
+          count = CASE WHEN rate_limits.reset_at < ${now} THEN 1 ELSE rate_limits.count + 1 END,
+          reset_at = CASE WHEN rate_limits.reset_at < ${now} THEN excluded.reset_at ELSE rate_limits.reset_at END
         RETURNING count`,
   );
   // Now and then, drop windows that are over so the table stays small.
@@ -32,15 +45,6 @@ export async function count_hit(key: string, window_ms: number): Promise<number>
 /** Counts this call; 429 once `key` has had more than `max` calls in the window. */
 export async function rate_limit(key: string, max: number, window_ms: number, message = DEFAULT_MESSAGE) {
   if ((await count_hit(key, window_ms)) > max) throw too_many(message);
-}
-
-/**
- * 429 when `key` already reached `max` in its window, without counting this call. With
- * count_hit on failure only, this limits failed tries (sign-in) and never right ones.
- */
-export async function assert_under_limit(key: string, max: number, message = DEFAULT_MESSAGE) {
-  const [row] = await query<{ count: number }>(db, sql`SELECT count FROM rate_limits WHERE key = ${key} AND reset_at >= now()`);
-  if (row && row.count >= max) throw too_many(message);
 }
 
 /**
@@ -57,5 +61,5 @@ export async function begin_attempt(key: string, max: number, window_ms: number,
 }
 
 async function release_attempt(key: string) {
-  await query(db, sql`UPDATE rate_limits SET count = GREATEST(count - 1, 0) WHERE key = ${key} AND reset_at >= now()`);
+  await query(sql`UPDATE rate_limits SET count = max(count - 1, 0) WHERE key = ${key} AND reset_at >= ${Date.now()}`);
 }

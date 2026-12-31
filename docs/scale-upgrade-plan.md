@@ -1,5 +1,8 @@
 # Scale upgrade plan (local first)
 
+> Describes the earlier cloud design (Postgres, separate worker, cloud storage). The app now runs as one
+> process with SQLite: see [deploy.md](deploy.md). Kept for reference.
+
 Status: **all phases done for the local product** (see below). The cloud items in Phase 3 are not needed locally and stay open.
 
 Goal: handle many users uploading 1,000+ page, 1 GB+ PDFs at the same time, without one

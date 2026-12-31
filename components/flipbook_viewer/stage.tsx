@@ -1,11 +1,12 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, type ReactNode, type Ref } from "react";
 import { cn } from "@/common/cn";
 import type { PageEffect, PageNumberStyle } from "@/types/settings";
 
 const NAV_CLASS =
-  "absolute top-1/2 z-3 hidden h-16 w-10 -translate-y-1/2 cursor-pointer rounded-md border-0 bg-reader-panel text-[30px] leading-none text-reader-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)] disabled:cursor-default disabled:opacity-20 min-[761px]:block";
+  "absolute top-1/2 z-3 hidden h-16 w-10 -translate-y-1/2 cursor-pointer rounded-md border-0 bg-reader-panel text-[30px] leading-none text-reader-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)] disabled:cursor-default disabled:opacity-20 min-[761px]:grid min-[761px]:place-items-center";
 
 /** The CSS animation for a page change, by effect and direction. */
 function spread_animation(effect: PageEffect, direction: 1 | -1, page_turn_drawn: boolean) {
@@ -60,7 +61,7 @@ export function Stage({ ref, spreadKey, effect, direction, pageTurnDrawn, pageNu
       className="relative grid min-w-0 flex-1 touch-pan-y place-items-center overflow-hidden"
     >
       <button type="button" onClick={onPrev} disabled={!canPrev} aria-label="Previous page" className={cn(NAV_CLASS, "left-2.5")}>
-        ‹
+        <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
       </button>
 
       <div className="flex flex-col items-center gap-2">
@@ -89,7 +90,7 @@ export function Stage({ ref, spreadKey, effect, direction, pageTurnDrawn, pageNu
       )}
 
       <button type="button" onClick={onNext} disabled={!canNext} aria-label="Next page" className={cn(NAV_CLASS, "right-2.5")}>
-        ›
+        <ChevronRight size={22} strokeWidth={2} aria-hidden="true" />
       </button>
     </main>
   );

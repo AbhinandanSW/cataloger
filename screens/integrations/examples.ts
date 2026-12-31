@@ -52,5 +52,5 @@ export function embed_example(origin: string, ws: string, name: string) {
   return `<iframe src="${origin}/v/${ws}/your-publication/embed"
   style="width:100%;aspect-ratio:4/3;border:0"
   allow="fullscreen; clipboard-write" loading="lazy"
-  title="${name} catalog"></iframe>`;
+  title="${name.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")} catalog"></iframe>`;
 }

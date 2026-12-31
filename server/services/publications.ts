@@ -1,16 +1,14 @@
 import { db, schema } from "@/server/db/client";
-import { file_url, move_file } from "@/server/services/storage";
-import { forget_upload, require_completed_upload, upload_data_key } from "@/server/services/uploads";
+import { file_url } from "@/server/services/storage";
+import { claim_upload, require_completed_upload } from "@/server/services/uploads";
 import type { PageImages, PublicationDetail, PublicationSummary, ViewerPage } from "@/types/api";
 import type { WorkspaceRole } from "@/types/enums";
 import type { Publication } from "@/types/models";
-import type { TocEntry } from "@/types/overlay";
 import type { PageImageKeys } from "@/types/settings";
 import { and, asc, between, eq, gt, like, max, or } from "drizzle-orm";
-import { api_key_access, is_api_key_user } from "@/server/auth/api_keys";
 import { check_role } from "@/server/auth/session";
 import { HttpError } from "@/server/http/responses";
-import { require_room } from "./plan";
+import type { SnapshotData } from "./snapshots";
 
 export const p = schema.publications;
 const pages = schema.publication_pages;
@@ -20,16 +18,6 @@ const pages = schema.publication_pages;
  * the role (404 "Publication" for non-members). Runs on every editor autosave and poll.
  */
 export async function require_publication(user_id: string, id: string, min_role: WorkspaceRole) {
-  if (is_api_key_user(user_id)) {
-    const key = await api_key_access(user_id);
-    const [row] = await db
-      .select({ pub: p, workspace: schema.workspaces })
-      .from(p)
-      .innerJoin(schema.workspaces, eq(schema.workspaces.id, p.workspaceId))
-      .where(eq(p.id, id));
-    const role = key && row && row.pub.workspaceId === key.workspaceId ? key.role : null;
-    return check_role(row ? { ...row, role } : undefined, min_role, "Publication");
-  }
   const [row] = await db
     .select({ pub: p, workspace: schema.workspaces, role: schema.workspace_members.role })
     .from(p)
@@ -124,8 +112,6 @@ export async function draft_viewer_pages(publication_id: string, range?: { from:
   });
 }
 
-export type SnapshotData = { draftVersion: number; pages: ViewerPage[]; toc?: TocEntry[] };
-
 /**
  * Freezes the current draft (all pages + hotspots) into a new snapshot, points the
  * publication at it, and returns the updated publication (with `version`).
@@ -134,8 +120,9 @@ export async function publish_snapshot(pub: Publication, user_id: string): Promi
   if (pub.processingStatus !== "ready") {
     throw new HttpError(409, "not_ready", "The PDF is still being converted. Try again when it is ready.");
   }
-  const [viewer_pages, [{ last }]] = await Promise.all([
+  const [viewer_pages, text_rows, [{ last }]] = await Promise.all([
     draft_viewer_pages(pub.id),
+    db.select({ n: pages.pageNumber, text: pages.text }).from(pages).where(eq(pages.publicationId, pub.id)),
     db
       .select({ last: max(schema.publication_snapshots.version) })
       .from(schema.publication_snapshots)
@@ -143,10 +130,16 @@ export async function publish_snapshot(pub: Publication, user_id: string): Promi
   ]);
   const version = (last ?? 0) + 1;
   const snapshot_id = crypto.randomUUID();
-  const data: SnapshotData = { draftVersion: pub.draftVersion, pages: viewer_pages, toc: pub.toc };
+  const text_of = new Map(text_rows.map((r) => [r.n, r.text?.replace(/\s+/g, " ").trim() ?? ""]));
+  const data: SnapshotData = {
+    draftVersion: pub.draftVersion,
+    pages: viewer_pages,
+    toc: pub.toc,
+    texts: viewer_pages.map((v) => text_of.get(v.pageNumber) ?? ""),
+  };
 
   const updated = await db.transaction(async (tx) => {
-    await tx.insert(schema.publication_snapshots).values({ id: snapshot_id, publicationId: pub.id, version, data, publishedBy: user_id });
+    await tx.insert(schema.publication_snapshots).values({ id: snapshot_id, publicationId: pub.id, version, data, cover: viewer_pages[0]?.images.md ?? null, pageCount: viewer_pages.length, publishedBy: user_id });
     const [row] = await tx
       .update(p)
       .set({ publishedSnapshotId: snapshot_id, publishedAt: new Date(), publishedDraftVersion: pub.draftVersion })
@@ -169,12 +162,11 @@ export const taken_slugs = (workspace_id: string) => async (root: string) =>
   ).map((r) => r.slug);
 
 /** Moves a finished PDF upload into the publication as a new source row. */
-export async function add_source(workspace: Parameters<typeof require_room>[0], publication_id: string, upload_key: string, user_id: string) {
-  const upload = await require_completed_upload(upload_key, user_id, "application/pdf");
-  await require_room(workspace, "storageMb", upload.size ?? 0);
+export async function add_source(publication_id: string, upload_key: string, user_id: string) {
+  const checked = await require_completed_upload(upload_key, user_id, "application/pdf");
   const source_id = crypto.randomUUID();
   const file_key = `pdfs/${publication_id}/${source_id}.pdf`;
-  await move_file(upload_data_key(upload_key), file_key);
+  const upload = await claim_upload(upload_key, checked, file_key);
   await db.insert(schema.publication_sources).values({
     id: source_id,
     publicationId: publication_id,
@@ -183,6 +175,5 @@ export async function add_source(workspace: Parameters<typeof require_room>[0], 
     fileSize: upload.size ?? 0,
     uploadedBy: user_id,
   });
-  await forget_upload(upload_key);
   return source_id;
 }

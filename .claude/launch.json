@@ -1,62 +1,15 @@
 {
   "version": "0.0.1",
   "configurations": [
+    { "name": "wizcatalog-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "wizcatalog", "runtimeExecutable": "npm", "runtimeArgs": ["start", "--", "--port", "3300"], "port": 3300 },
+    { "name": "wizcatalog-demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "demo", "--", "--port", "3100"], "port": 3100 },
     {
-      "name": "flipbook-dev",
+      "name": "wizcatalog-test",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev"
-      ],
-      "port": 3000
-    },
-    {
-      "name": "flipbook-local",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev:local"
-      ],
-      "port": 3000
-    },
-    {
-      "name": "flipbook-product",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "start:local",
-        "--",
-        "--port",
-        "3300"
-      ],
-      "port": 3300
-    },
-    {
-      "name": "flipbook-demo",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "demo",
-        "--",
-        "--port",
-        "3100"
-      ],
-      "port": 3100
-    },
-    {
-      "name": "flipbook-test",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev"
-      ],
+      "runtimeArgs": ["start", "--", "--no-build", "--port", "3200"],
       "port": 3200,
-      "env": {
-        "PORT": "3200",
-        "DATABASE_URL": "",
-        "DEFAULT_PLAN": "agency",
-        "PLATFORM_ADMIN_EMAILS": "demo@flipbook.local"
-      }
+      "env": { "DB_FILE": "local/test/app.db", "STORAGE_DIR": "local/test/storage" }
     }
   ]
 }

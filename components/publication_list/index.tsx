@@ -6,6 +6,7 @@ import { BookOpenText, Plus } from "lucide-react";
 import { EmptyState } from "@/components/empty_state";
 import { FormError } from "@/components/form_error";
 import { PageHeader } from "@/components/page_header";
+import { StudioPage } from "@/components/studio_page";
 import { useDebouncedValue } from "@/hooks/use_debounced_value";
 import { useChangePublicationStatus, usePublications } from "@/hooks/queries/use_publications";
 import type { PublicationStatus } from "@/types/enums";
@@ -54,7 +55,7 @@ export function PublicationList({ ws, title, crumbs, folderId, canEdit, children
   );
 
   return (
-    <div className="flex max-w-[1320px] flex-col gap-5 px-8 pb-14 pt-7">
+    <StudioPage>
       <PageHeader
         crumbs={crumbs}
         title={title}
@@ -116,6 +117,6 @@ export function PublicationList({ ws, title, crumbs, folderId, canEdit, children
 
       {canEdit && <UploadDialog ws={ws} open={upload_open} onClose={() => set_upload_open(false)} defaultFolderId={folderId ?? null} />}
       <PublicationDialogs ws={ws} dialog={dialog} onClose={() => set_dialog(null)} />
-    </div>
+    </StudioPage>
   );
 }

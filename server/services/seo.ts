@@ -1,6 +1,7 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { cache } from "react";
 import { db, schema } from "@/server/db/client";
+import { load_snapshot } from "./snapshots";
 
 /**
  * What search engines and link previews see for public catalogs. SERVER ONLY.
@@ -42,13 +43,12 @@ export const load_public_catalog = cache(read_public_catalog);
 async function read_public_catalog(workspace_slug: string, slug: string): Promise<PublicCatalog | null> {
   const [row] = await db
     .select({
-      id: p.id,
       name: p.name,
       status: p.status,
       passwordHash: p.passwordHash,
       publishedAt: p.publishedAt,
       workspaceName: w.name,
-      cover: sql<string | null>`(SELECT s.data#>>'{pages,0,images,md}' FROM publication_snapshots s WHERE s.id = ${p.publishedSnapshotId})`,
+      snapshotId: p.publishedSnapshotId,
     })
     .from(p)
     .innerJoin(w, eq(w.id, p.workspaceId))
@@ -56,25 +56,16 @@ async function read_public_catalog(workspace_slug: string, slug: string): Promis
   if (!row) return null;
 
   const password_protected = !!row.passwordHash;
-  const pages = password_protected
-    ? []
-    : (
-        await db
-          .select({ pageNumber: schema.publication_pages.pageNumber, text: schema.publication_pages.text })
-          .from(schema.publication_pages)
-          .where(and(eq(schema.publication_pages.publicationId, row.id), gt(schema.publication_pages.pageNumber, 0)))
-          .orderBy(asc(schema.publication_pages.pageNumber))
-      ).flatMap((r) => {
-        const text = r.text?.replace(/\s+/g, " ").trim();
-        return text ? [{ pageNumber: r.pageNumber, text }] : [];
-      });
+  // Always the published version, never the draft; nothing of what a password protects.
+  const snapshot = password_protected ? null : await load_snapshot(row.snapshotId!);
+  const pages = (snapshot?.pages ?? []).flatMap((page, i) => (snapshot!.texts[i] ? [{ pageNumber: page.pageNumber, text: snapshot!.texts[i] }] : []));
 
   return {
     name: row.name,
     workspaceName: row.workspaceName,
     indexable: row.status === "live" && !password_protected,
     passwordProtected: password_protected,
-    coverUrl: password_protected ? null : row.cover,
+    coverUrl: snapshot?.pages[0]?.images.md ?? null,
     publishedAt: row.publishedAt,
     pages,
   };
@@ -103,13 +94,13 @@ export async function list_indexable_catalogs() {
     .limit(50_000);
 }
 
-/** The catalog behind a short link /c/<alias>, if it exists (any status; the reader checks access). */
+/** The published catalog behind a short link /c/<alias>, or null: drafts and archived ones do not give away their address. */
 export async function resolve_alias(alias: string): Promise<{ workspace: string; slug: string } | null> {
   if (!/^[a-z0-9-]{3,60}$/.test(alias)) return null;
   const [row] = await db
     .select({ workspace: schema.workspaces.slug, slug: schema.publications.slug })
     .from(schema.publications)
     .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.publications.workspaceId))
-    .where(eq(schema.publications.alias, alias));
+    .where(and(eq(p.alias, alias), inArray(p.status, ["live", "unlisted"]), isNotNull(p.publishedSnapshotId)));
   return row ?? null;
 }

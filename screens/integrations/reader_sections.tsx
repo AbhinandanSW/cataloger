@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { DocSection } from "@/components/doc_section";
-import { PlanNotice } from "@/components/plan_notice";
 import { SCRIPT_EVENTS, SCRIPT_METHODS } from "@/common/viewer_script";
 import { CopyCode } from "@/ui";
 import { CART_SCRIPT_EXAMPLE, embed_example } from "./examples";
@@ -26,7 +25,6 @@ const LIST_CLASS = "m-0 mt-2 flex list-none flex-col gap-2.5 p-0 text-sm [&_li]:
 export function CustomCodeSection({ ws }: { ws: string }) {
   return (
     <DocSection id="code" title="Custom code in the reader">
-      <PlanNotice ws={ws} feature="customCode" />
       <p>
         Code saved in <Link href={`/w/${ws}/settings?tab=code`}>Settings → Custom code</Link> runs in every flipbook of this workspace, in a sandbox: it can call your own APIs (cart,
         analytics) but cannot read the page or its cookies.
@@ -56,27 +54,6 @@ export function CustomCodeSection({ ws }: { ws: string }) {
         </div>
       </div>
       <CopyCode title="Add to cart from a product hotspot" code={CART_SCRIPT_EXAMPLE} />
-    </DocSection>
-  );
-}
-
-const COMING_NEXT = [
-  ["Webhooks", "Notify your systems when a publication is converted, published or a feed sync fails."],
-  ["Upload through the API", "Create publications from your CMS without the studio."],
-  ["Single sign-on", "Sign in with your company account (Google Workspace, Microsoft)."],
-];
-
-export function ComingNextSection() {
-  return (
-    <DocSection id="soon" title="Coming next">
-      <ul className={LIST_CLASS}>
-        {COMING_NEXT.map(([title, text]) => (
-          <li key={title}>
-            <b>{title}</b>
-            <span>{text}</span>
-          </li>
-        ))}
-      </ul>
     </DocSection>
   );
 }

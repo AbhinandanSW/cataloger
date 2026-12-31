@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/auth_card";
 import { FormError } from "@/components/form_error";
 import { resolve_home, useLogin } from "@/hooks/queries/use_auth";
@@ -36,6 +36,15 @@ function LoginForm() {
     } catch {}
     router.replace(await resolve_home(next));
   };
+
+  // Already signed in: go straight to the studio.
+  useEffect(() => {
+    let left = false;
+    resolve_home(next).then((home) => !left && router.replace(home), () => {});
+    return () => {
+      left = true;
+    };
+  }, [next, router]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

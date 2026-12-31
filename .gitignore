@@ -2,8 +2,6 @@
 
 # dependencies
 node_modules/
-/worker/cloudflare/node_modules
-/worker/cloudflare/.wrangler
 /.pnp
 .pnp.*
 .yarn/*
@@ -36,7 +34,7 @@ yarn-error.log*
 .env*
 !.env.example
 
-# local data (embedded database + uploaded/rendered files)
+# local data (database, uploaded and rendered files, backups)
 /local/
 
 # vercel

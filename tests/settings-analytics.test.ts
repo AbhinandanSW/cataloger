@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PublicationAnalytics, PublicationSummary, PresignResponse, WorkspaceAnalytics, WorkspaceResponse } from "@/types/api";
 import { resolve_sidebar } from "@/types/settings";
 import { build_script_document } from "@/common/viewer_script";
+import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { make_test_pdf } from "./fixtures/pdf";
 
@@ -60,6 +61,9 @@ describe("analytics", () => {
 
     const reader = new TestClient();
     const send = (session_id: string, events: unknown[]) => reader.post("/v/events", { publicationId: pub.id, sessionId: session_id, events });
+    await send("session-draft", [{ type: "view" }]); // not public: does not count
+    await drain_jobs();
+    expect((await c.post(`/publications/${pub.id}/status`, { status: "live" })).status).toBe(200);
     await send("session-aaaa", [{ type: "view" }, { type: "page", page: 1 }, { type: "page", page: 2 }, { type: "hotspot", page: 2, hotspotId: "h1" }]);
     await send("session-bbbb", [{ type: "view" }, { type: "page", page: 2 }, { type: "product", page: 2, sku: "KT-1" }, { type: "cta", sku: "KT-1" }]);
 

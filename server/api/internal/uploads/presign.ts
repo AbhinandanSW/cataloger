@@ -1,5 +1,5 @@
 import { put_json, remote, signed_put_url } from "@/server/services/storage";
-import { UploadMeta, too_large, upload_data_key, upload_limit, upload_meta_key } from "@/server/services/uploads";
+import { UploadMeta, too_large, upload_data_key, limit_uploads, upload_limit, upload_meta_key } from "@/server/services/uploads";
 import { presign_upload_body, type PresignResponse } from "@/types/api";
 import { INTERNAL_API_BASE } from "@/common/api_client";
 import { created, parse_body } from "@/server/http/responses";
@@ -11,6 +11,7 @@ export async function presign_upload({ req, user }: AuthedContext): Promise<Resp
   const max_bytes = upload_limit(body.contentType);
   if (body.size > max_bytes) throw too_large(body.contentType);
 
+  await limit_uploads(user.id);
   const upload_key = crypto.randomUUID();
   const meta: UploadMeta = {
     userId: user.id,

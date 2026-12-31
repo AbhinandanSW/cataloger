@@ -1,5 +1,5 @@
 import { db, schema } from "@/server/db/client";
-import { to_public_user } from "@/server/services/auth";
+import { to_public_user, void_pending_sign_ins } from "@/server/services/auth";
 import { hash_password, hash_token } from "@/server/services/password";
 import {
     reset_password_body,
@@ -27,16 +27,20 @@ export async function reset_password({ req }: HandlerContext): Promise<Response>
         gt(schema.password_resets.expiresAt, new Date()),
       ),
     );
-  if (!reset) throw new HttpError(400, "invalid_token", "This link has expired or was already used. Ask for a new one.");
+  const expired = () => new HttpError(400, "invalid_token", "This link has expired or was already used. Ask for a new one.");
+  if (!reset) throw expired();
 
   const password_hash = await hash_password(body.password);
   await db.transaction(async (tx) => {
-    await tx.update(schema.users).set({ passwordHash: password_hash }).where(eq(schema.users.id, reset.userId));
-    // This link and any other open links for the account stop working.
-    await tx
+    // Claimed first: of two requests with the same link only one changes the password.
+    const claimed = await tx
       .update(schema.password_resets)
       .set({ usedAt: new Date() })
-      .where(and(eq(schema.password_resets.userId, reset.userId), isNull(schema.password_resets.usedAt)));
+      .where(and(eq(schema.password_resets.id, reset.id), isNull(schema.password_resets.usedAt)))
+      .returning({ id: schema.password_resets.id });
+    if (claimed.length === 0) throw expired();
+    await tx.update(schema.users).set({ passwordHash: password_hash }).where(eq(schema.users.id, reset.userId));
+    await void_pending_sign_ins(tx, reset.userId);
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, reset.userId));
   });
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, reset.userId));

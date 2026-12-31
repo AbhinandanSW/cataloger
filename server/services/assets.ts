@@ -2,7 +2,8 @@ import { db, schema } from "@/server/db/client";
 import { file_url } from "@/server/services/storage";
 import { type AssetItem, type ViewerAsset } from "@/types/api";
 import type { AssetKind } from "@/types/enums";
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { require_workspace_role_by_id } from "@/server/auth/session";
 import { not_found } from "@/server/http/responses";
 
@@ -48,20 +49,21 @@ export async function require_asset(user_id: string, id: string, min_role: "view
   return row;
 }
 
-/** Publications whose draft or published versions use the asset (ids are UUIDs, so a text match is exact). */
-export async function usage(asset_id: string) {
-  const needle = `%"${asset_id}"%`;
+/** Publications of the asset's workspace whose draft or published versions use it (ids are UUIDs, so a text match is exact). */
+export async function usage(asset: { id: string; workspaceId: string }) {
+  const needle = `"${asset.id}"`;
+  const uses = (column: SQLiteColumn) => and(eq(schema.publications.workspaceId, asset.workspaceId), sql`instr(${column}, ${needle}) > 0`);
   const [drafts, snapshots] = await Promise.all([
     db
       .selectDistinct({ id: schema.publications.id, name: schema.publications.name })
       .from(schema.publication_pages)
       .innerJoin(schema.publications, eq(schema.publications.id, schema.publication_pages.publicationId))
-      .where(like(sql`${schema.publication_pages.overlays}::text`, needle)),
+      .where(uses(schema.publication_pages.overlays)),
     db
       .selectDistinct({ id: schema.publications.id, name: schema.publications.name })
       .from(schema.publication_snapshots)
       .innerJoin(schema.publications, eq(schema.publications.id, schema.publication_snapshots.publicationId))
-      .where(like(sql`${schema.publication_snapshots.data}::text`, needle)),
+      .where(uses(schema.publication_snapshots.data)),
   ]);
   const by_id = new Map([...drafts, ...snapshots].map((p) => [p.id, p.name]));
   return [...by_id.values()];

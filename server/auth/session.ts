@@ -3,10 +3,10 @@ import { db, query, schema } from "@/server/db/client";
 import { hash_token, new_session_token } from "@/server/services/password";
 import { has_role } from "@/common/roles";
 import { SESSION_COOKIE } from "@/common/session";
+import { served_over_https } from "@/server/http/cookies";
 import type { PublicUser, Workspace } from "@/types/models";
 import type { WorkspaceRole } from "@/types/enums";
 import type { WorkspaceSummary } from "@/types/api";
-import { api_key_access, is_api_key_user } from "./api_keys";
 import { forbidden, not_found } from "../http/responses";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -17,7 +17,12 @@ export function read_cookie(req: Request, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k === name) return decodeURIComponent(v.join("="));
+    if (k !== name) continue;
+    try {
+      return decodeURIComponent(v.join("="));
+    } catch {
+      return null;
+    }
   }
   return null;
 }
@@ -44,7 +49,7 @@ export function current_session_hash(req: Request): string | null {
 /**
  * Creates a session row and returns the Set-Cookie header value; null when the account's
  * password is no longer `password_hash` (the one the caller checked). The row is only written
- * while the user row still has that hash, locked, so a sign-in that was checking the old
+ * while the user row still has that hash (one statement), so a sign-in that was checking the old
  * password while a reset or change committed cannot outlive the sessions that one ended.
  * Also prunes expired sessions.
  */
@@ -54,11 +59,9 @@ export async function create_session(user_id: string, password_hash: string): Pr
   const created = await db.transaction(async (tx) => {
     await tx.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date()));
     const rows = await query<{ id: string }>(
-      tx,
       sql`INSERT INTO sessions (id, user_id, token_hash, expires_at)
-          SELECT ${crypto.randomUUID()}, id, ${tokenHash}, ${expires_at.toISOString()}::timestamptz
+          SELECT ${crypto.randomUUID()}, id, ${tokenHash}, ${expires_at.getTime()}
           FROM users WHERE id = ${user_id} AND password_hash = ${password_hash}
-          FOR SHARE
           RETURNING id`,
     );
     return rows.length > 0;
@@ -74,7 +77,7 @@ export async function destroy_session(req: Request): Promise<void> {
 
 /** Set-Cookie header value for a session (httpOnly, SameSite=Lax). */
 function session_cookie(token: string, max_age_ms = SESSION_TTL_MS): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = served_over_https() ? "; Secure" : "";
   return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(max_age_ms / 1000)}${secure}`;
 }
 
@@ -85,17 +88,6 @@ export const clear_session_cookie = () => session_cookie("", 0);
 export type WorkspaceAccess = { workspace: Workspace; role: WorkspaceRole };
 
 async function load_access(user_id: string, where: SQL): Promise<WorkspaceAccess | undefined> {
-  if (is_api_key_user(user_id)) {
-    // An API key: its own workspace only, with the key's access as the role.
-    const key = await api_key_access(user_id);
-    if (!key) return undefined;
-    const [ws] = await db
-      .select()
-      .from(schema.workspaces)
-      .where(and(eq(schema.workspaces.id, key.workspaceId), where))
-      .limit(1);
-    return ws ? { workspace: ws, role: key.role } : undefined;
-  }
   const [row] = await db
     .select({ workspace: schema.workspaces, role: schema.workspace_members.role })
     .from(schema.workspaces)

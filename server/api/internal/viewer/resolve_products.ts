@@ -4,16 +4,15 @@ import {
     type ProductCard,
 } from "@/types/api";
 import { and, eq, inArray } from "drizzle-orm";
+import { CACHE_PRIVATE } from "@/server/http/cache_headers";
 import { json, not_found, parse_body } from "@/server/http/responses";
+import { readable_publication } from "@/server/services/viewer";
 import type { HandlerContext } from "@/server/http/router";
 
 /** POST /v/products/resolve — SKUs in, live price, stock and photos out. */
-export async function resolve_products({ req }: HandlerContext): Promise<Response> {
+export async function resolve_products({ req, user }: HandlerContext): Promise<Response> {
   const body = await parse_body(req, resolve_products_body);
-  const [pub] = await db
-    .select({ workspaceId: schema.publications.workspaceId })
-    .from(schema.publications)
-    .where(eq(schema.publications.id, body.publicationId));
+  const pub = (await readable_publication(req, body.publicationId, user?.id))?.pub;
   if (!pub) throw not_found("Publication");
 
   const rows = await db
@@ -46,5 +45,5 @@ export async function resolve_products({ req }: HandlerContext): Promise<Respons
       },
     ];
   });
-  return json(cards, { headers: { "Cache-Control": "public, max-age=300" } });
+  return json(cards, { headers: { "Cache-Control": CACHE_PRIVATE } });
 }

@@ -134,7 +134,7 @@ export async function run_chunk(run: PdfRun, index: number): Promise<boolean> {
     }
     const k = result.outputs.length;
     const progress = schema.publications.processingProgress;
-    await atomic([...writes, db.update(schema.publications).set({ processingProgress: sql`LEAST(${progress} + ${k}, ${total})` }).where(eq(schema.publications.id, run.publicationId))]);
+    await atomic([...writes, db.update(schema.publications).set({ processingProgress: sql`min(${progress} + ${k}, ${total})` }).where(eq(schema.publications.id, run.publicationId))]);
     count_saved_pages(k);
   };
 
@@ -161,7 +161,7 @@ export async function run_chunk(run: PdfRun, index: number): Promise<boolean> {
 }
 
 /**
- * Counts the chunk as done, once: the row lock serializes chunks finishing together, and a
+ * Counts the chunk as done, once: writes run one at a time, so chunks can finish together, and a
  * retried chunk that was already counted changes nothing. True for the run's last chunk.
  */
 async function count_chunk_done(run: PdfRun, index: number): Promise<boolean> {
@@ -169,11 +169,11 @@ async function count_chunk_done(run: PdfRun, index: number): Promise<boolean> {
   const [row] = await db
     .update(r)
     .set({
-      doneChunks: sql`${r.doneChunks} || jsonb_build_array(${index}::int)`,
+      doneChunks: sql`json_insert(${r.doneChunks}, '$[#]', ${index})`,
       chunksDone: sql`${r.chunksDone} + 1`,
       updatedAt: new Date(),
     })
-    .where(and(eq(r.id, run.id), eq(r.status, "converting"), sql`NOT (${r.doneChunks} @> jsonb_build_array(${index}::int))`))
+    .where(and(eq(r.id, run.id), eq(r.status, "converting"), sql`NOT EXISTS (SELECT 1 FROM json_each(${r.doneChunks}) WHERE value = ${index})`))
     .returning({ chunksDone: r.chunksDone, chunksTotal: r.chunksTotal });
   return !!row && row.chunksDone >= row.chunksTotal;
 }
@@ -182,7 +182,7 @@ async function count_chunk_done(run: PdfRun, index: number): Promise<boolean> {
 
 /**
  * The worker thread's source file. Run by Node directly (it strips the types). When this module
- * is bundled into the Next.js server (embedded database: the worker runs inside next dev),
+ * is bundled into the Next.js server (the worker runs in there),
  * import.meta.url no longer points at the source folder, so fall back to the project's copy.
  */
 function page_worker_file(): URL {
@@ -192,8 +192,8 @@ function page_worker_file(): URL {
 }
 
 /**
- * node:worker_threads, loaded at run time. Bundlers (Turbopack, when the worker runs inside
- * next dev) treat `new Worker(...)` as a file to bundle; the thread runs from source instead.
+ * node:worker_threads, loaded at run time. Bundlers (Turbopack: the worker
+ * runs inside the Next.js server) treat `new Worker(...)` as a file to bundle; the thread runs from source instead.
  */
 const threads = () => process.getBuiltinModule("node:worker_threads") as typeof import("node:worker_threads");
 

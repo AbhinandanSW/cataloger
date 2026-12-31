@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FolderNode, MemberResponse, WorkspaceResponse } from "@/types/api";
-import { TestClient } from "./apiClient";
+import { add_member, TestClient } from "./apiClient";
 
 async function owner_with_workspace(name = "Northwind Home") {
   const owner = new TestClient();
@@ -48,20 +48,20 @@ describe("workspaces", () => {
 });
 
 describe("members & roles", () => {
-  it("lets admins add members; enforces roles", async () => {
+  it("enforces roles, and offers no way to add people", async () => {
     const { owner, ws } = await owner_with_workspace();
     const editor = new TestClient();
     const editor_email = await editor.signup("Editor");
     const viewer = new TestClient();
     const viewer_email = await viewer.signup("Viewer");
 
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: editor_email, role: "editor" })).status).toBe(201);
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: viewer_email, role: "viewer" })).status).toBe(201);
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: viewer_email, role: "viewer" })).status).toBe(409);
-    expect((await owner.post(`/workspaces/${ws}/members`, { email: "nobody@example.com", role: "viewer" })).status).toBe(404);
+    await add_member(ws, editor_email, "editor");
+    await add_member(ws, viewer_email, "viewer");
+    expect((await owner.post(`/workspaces/${ws}/members`, { email: "nobody@example.com", role: "viewer" })).status).toBe(405);
 
     // editor cannot manage members, viewer cannot create folders
-    expect((await editor.post(`/workspaces/${ws}/members`, { email: viewer_email, role: "admin" })).status).toBe(403);
+    const viewer_row = (await owner.get<MemberResponse[]>(`/workspaces/${ws}/members`)).body.find((m) => m.role === "viewer")!;
+    expect((await editor.patch(`/workspaces/${ws}/members/${viewer_row.userId}`, { role: "admin" })).status).toBe(403);
     expect((await viewer.post(`/workspaces/${ws}/folders`, { name: "Nope" })).status).toBe(403);
     expect((await editor.post(`/workspaces/${ws}/folders`, { name: "Yes" })).status).toBe(201);
 

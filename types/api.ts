@@ -33,7 +33,7 @@ export const update_me_body = z.object({
 });
 
 export const change_password_body = z.object({
-  currentPassword: z.string().min(1),
+  currentPassword: z.string().min(1).max(200),
   newPassword: z.string().min(8).max(200),
 });
 
@@ -57,8 +57,10 @@ export const login_two_step_body = z.object({
   code: z.string().trim().min(6).max(40),
 });
 
+/** Changing how you sign in asks for the password again; turning two-step off also needs a code (or recovery code). */
+export const set_up_two_step_body = z.object({ password: z.string().min(1).max(200) });
 export const enable_two_step_body = z.object({ code: z.string().trim().min(6).max(10) });
-export const disable_two_step_body = z.object({ password: z.string().min(1) });
+export const disable_two_step_body = z.object({ password: z.string().min(1).max(200), code: z.string().trim().min(6).max(40) });
 
 /** POST /auth/login answers this instead of signing in when the account uses two-step login. */
 export type LoginTwoStepRequired = { twoStepRequired: true; challenge: string };
@@ -83,11 +85,6 @@ export const update_workspace_body = z.object({
 });
 
 const assignable_role = z.enum(WORKSPACE_ROLES).exclude(["owner"]);
-
-export const invite_member_body = z.object({
-  email: email_field,
-  role: assignable_role,
-});
 
 export const update_member_body = z.object({
   role: assignable_role,
@@ -583,31 +580,6 @@ export type PublicationListResponse = Paged<PublicationSummary> & { counts: Reco
 /** Paged list response. */
 export type Paged<T> = { items: T[]; nextCursor: string | null };
 
-// ---- API keys ----------------------------------------------------------------
-
-export const API_KEY_ACCESS = ["read", "write"] as const;
-export type ApiKeyAccess = (typeof API_KEY_ACCESS)[number];
-
-export const create_api_key_body = z.object({
-  name: z.string().trim().min(1, "Give the key a name").max(80),
-  access: z.enum(API_KEY_ACCESS).default("read"),
-});
-
-export type ApiKeySummary = {
-  id: string;
-  name: string;
-  /** First characters of the key, to recognise it (the full key is shown once). */
-  prefix: string;
-  access: ApiKeyAccess;
-  createdBy: string | null;
-  createdAt: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-};
-
-/** POST /workspaces/:ws/api-keys: the full key, shown once. */
-export type CreatedApiKey = { apiKey: ApiKeySummary; key: string };
-
 // ---- short links + orders (reader checkout, Sales) ------------------------------
 
 /** POST /v/checkout/code: email a one-time code to the buyer. */
@@ -683,23 +655,3 @@ export const update_order_body = z.object({
   synced: z.boolean().optional(),
 });
 
-/** GET /admin/jobs (platform admins): the job queue and the server's memory. */
-export type JobsStatusResponse = {
-  counts: { status: string; type: string; n: number }[];
-  jobs: {
-    id: string;
-    type: string;
-    status: string;
-    attempts: number;
-    maxAttempts: number;
-    workspace: string | null;
-    publication: string | null;
-    pagesDone: number | null;
-    pageCount: number | null;
-    /** Seconds since it started running (running) or became due (queued). */
-    seconds: number | null;
-    lastError: string | null;
-  }[];
-  memory: { rssMb: number; peakRssMb: number; heapMb: number };
-  time: string;
-};

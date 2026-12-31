@@ -1,6 +1,6 @@
 import { db, schema } from "@/server/db/client";
 import { file_url } from "@/server/services/storage";
-import { reader_settings, snapshot_meta, snapshot_toc, viewer_source } from "@/server/services/viewer";
+import { reader_settings, viewer_source } from "@/server/services/viewer";
 import {
     type ViewerManifest,
     type ViewerPageMeta,
@@ -21,8 +21,8 @@ export async function get_manifest({ req, params, query, user }: HandlerContext)
   let pages: ViewerPageMeta[];
   let toc = pub.toc;
   if (source.kind === "snapshot") {
-    pages = (await snapshot_meta(source.snapshotId)).map((p) => ({ ...p, thumb: p.thumb ?? "" }));
-    toc = await snapshot_toc(source.snapshotId);
+    pages = source.snapshot.pages.map((p) => ({ pageNumber: p.pageNumber, width: p.width, height: p.height, thumb: p.images.thumb }));
+    toc = source.snapshot.toc;
   } else {
     const rows = await db
       .select({
@@ -37,14 +37,14 @@ export async function get_manifest({ req, params, query, user }: HandlerContext)
     pages = rows.flatMap((r) => (r.imageKeys ? [{ pageNumber: r.pageNumber, width: r.width, height: r.height, thumb: file_url(r.imageKeys.thumb) }] : []));
   }
 
-  const version = source.kind === "snapshot" ? source.version : null;
+  const version = source.kind === "snapshot" ? source.snapshot.version : null;
   const body: ViewerManifest = {
     publication: { id: pub.id, name: pub.name, slug: pub.slug, layout: pub.layout, pageCount: pages.length },
     workspace: { name: workspace.name, slug: workspace.slug },
     version,
     pages,
     toc,
-    settings: reader_settings(workspace, { ...workspace.settings, ...pub.settings }),
+    settings: reader_settings(workspace, pub),
   };
   return json(body, {
     headers: { "Cache-Control": version != null && !member && !pub.passwordHash ? CACHE_PUBLISHED : CACHE_PRIVATE },

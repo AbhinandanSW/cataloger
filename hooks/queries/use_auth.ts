@@ -10,8 +10,15 @@ type AuthResult = { user: MeResponse["user"] };
 
 /** Only allow same-site relative paths as a post-login destination. */
 export function safe_next(next: string | null | undefined): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  return next;
+  if (!next) return null;
+  try {
+    // Parsed the way the browser will: tabs, backslashes and "//" can all turn a path into another site.
+    const here = "http://this.invalid";
+    const url = new URL(next, here);
+    return next.startsWith("/") && url.origin === here ? url.pathname + url.search + url.hash : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Where to go after sign-in: ?next=, else first workspace, else onboarding. */

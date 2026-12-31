@@ -38,11 +38,11 @@ export function SalesScreen() {
   return (
     <StudioPage className="gap-4">
       <title>{`Sales · ${workspace.data?.workspace.name ?? BRAND.name}`}</title>
-      <PageHeader crumbs={workspace.data?.workspace.name} title="Sales" description="Orders readers placed from your flipbooks' cart, after confirming their email with a code." />
+      <PageHeader crumbs={workspace.data?.workspace.name} title="Sales" description="Orders readers placed from your flipbooks' cart." />
 
       {has_none && !term ? (
         <EmptyState title="No orders yet" action={<Link href={`/w/${ws}`}>Go to publications</Link>}>
-          Share a published flipbook (a short link works well). When readers add products to the cart and place an order, it appears here and they get a confirmation email.
+          Share a published flipbook (a short link works well). When readers add products to the cart and place an order, it appears here.
         </EmptyState>
       ) : (
         <>
@@ -67,10 +67,6 @@ export function SalesScreen() {
             </Button>
           )}
 
-          <p className="mt-1 text-[12.5px] leading-[1.7] text-muted">
-            To copy orders to your shop, ERP or CRM, use an API key: <code>GET /api/v1/workspaces/{ws}/orders?unsynced=1</code>, then <code>PATCH /api/v1/orders/:id</code> with{" "}
-            <code>{`{ "externalId": "…", "synced": true }`}</code>. Keys are in <Link href={`/w/${ws}/settings?tab=api`}>Settings</Link>.
-          </p>
         </>
       )}
 

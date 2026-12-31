@@ -18,7 +18,7 @@ export async function get_workspace_analytics({ user, params, query }: AuthedCon
   const empty: AnalyticsTotals = { views: 0, visitors: 0, pageViews: 0, hotspotClicks: 0, productClicks: 0, shopClicks: 0 };
 
   if (ids.length === 0) {
-    const body: WorkspaceAnalytics = { ...r.label, totals: empty, daily: await daily(sql`false`, r.from, r.end), publications: [] };
+    const body: WorkspaceAnalytics = { ...r.label, totals: empty, daily: await daily(sql`0`, r.from, r.end), publications: [] };
     return json(body);
   }
 

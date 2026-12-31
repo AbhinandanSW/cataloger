@@ -11,7 +11,6 @@ import { and, eq, gt, type SQLWrapper } from "drizzle-orm";
 import { conflict, created, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
 import { assert_folder_in_workspace } from "@/server/services/folders";
-import { require_room } from "@/server/services/plan";
 import { require_publication, to_summary } from "@/server/services/publications";
 
 /**
@@ -37,7 +36,6 @@ export async function duplicate_publication({ req, user, params }: AuthedContext
       .from(schema.publication_pages)
       .where(and(eq(schema.publication_pages.publicationId, pub.id), gt(schema.publication_pages.pageNumber, 0))),
   ]);
-  await require_room(workspace, "storageMb", sources.reduce((n, s) => n + s.fileSize, 0)); // the copy has its own files
   const source_ids = new Map(sources.map((s) => [s.id, crypto.randomUUID()]));
   const copy_keys = (k: PageImageKeys): PageImageKeys => ({ thumb: new_key(k.thumb), md: new_key(k.md), lg: new_key(k.lg), xl: new_key(k.xl) });
 

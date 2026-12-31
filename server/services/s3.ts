@@ -2,8 +2,8 @@ import { AwsClient } from "aws4fetch";
 import { XMLParser } from "fast-xml-parser";
 
 /**
- * S3-compatible object storage (Cloudflare R2, Supabase Storage, Amazon S3, Google Cloud
- * Storage in interoperability mode). Path-style URLs: <endpoint>/<bucket>/<key>.
+ * S3-compatible object storage (Amazon S3, Cloudflare R2, MinIO, Google Cloud Storage in
+ * interoperability mode). Path-style URLs: <endpoint>/<bucket>/<key>.
  * Configured by S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION.
  * SERVER ONLY.
  */

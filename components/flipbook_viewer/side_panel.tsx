@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/common/cn";
 import { ReaderIconButton } from "./reader_ui";
@@ -39,7 +40,7 @@ export function SidePanel({ title, narrow, side, onClose, children }: SidePanelP
             right ? "-left-[18px] rounded-l-md border-r-0 shadow-[-2px_0_6px_rgba(0,0,0,0.06)]" : "-right-[18px] rounded-r-md border-l-0 shadow-[2px_0_6px_rgba(0,0,0,0.06)]",
           )}
         >
-          {right ? "›" : "‹"}
+          {right ? <ChevronRight size={18} aria-hidden="true" /> : <ChevronLeft size={18} aria-hidden="true" />}
         </button>
 
         <div className="-mx-3 -mb-3 min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>

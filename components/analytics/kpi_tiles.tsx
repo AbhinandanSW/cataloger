@@ -6,7 +6,7 @@ const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part 
 /** The four headline numbers of a period. */
 export function KpiTiles({ totals }: { totals: AnalyticsTotals }) {
   const tiles = [
-    { label: "Views", value: totals.views, sub: `${totals.visitors.toLocaleString()} readers` },
+    { label: "Views", value: totals.views, sub: `${totals.visitors.toLocaleString()} ${totals.visitors === 1 ? "reader" : "readers"}` },
     { label: "Page views", value: totals.pageViews, sub: totals.views ? `${(totals.pageViews / totals.views).toFixed(1)} per visit` : "—" },
     { label: "Hotspot clicks", value: totals.hotspotClicks, sub: `${share(totals.hotspotClicks, totals.views)} of visits` },
     { label: "Product opens", value: totals.productClicks, sub: `${totals.shopClicks.toLocaleString()} went to the shop` },

@@ -12,7 +12,7 @@ import type { MultipartUploadResponse } from "@/types/api";
  * a time, retries a part that fails and, after a reload, asks which parts arrived and sends only
  * the rest. Parts are files under uploads/<key>.parts/; complete joins them into the usual
  * uploads/<key>.bin, so everything after that is the same as a single-request upload.
- * Unfinished uploads are removed after a day (sweep_stale_multipart_uploads).
+ * Uploads nobody finished or used are removed after a day (sweep_old_uploads).
  */
 
 const MB = 1024 * 1024;
@@ -132,17 +132,24 @@ async function read_head(file: string, bytes: number): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-/** Removes uploads in parts that nobody touched for a day (local storage; run by the worker's schedule). */
-export async function sweep_stale_multipart_uploads(max_age_ms = 24 * 3600_000): Promise<number> {
+/**
+ * Removes uploads that nobody finished, or finished but never used, after a day (local storage;
+ * run by the worker's schedule). With a bucket, set a lifecycle rule on uploads/ instead.
+ */
+export async function sweep_old_uploads(max_age_ms = 24 * 3600_000): Promise<number> {
   if (remote) return 0;
   const dir = local_path("uploads");
-  const names = await readdir(dir).catch(() => [] as string[]);
-  let removed = 0;
-  for (const name of names.filter((n) => n.endsWith(".parts"))) {
-    const info = await stat(path.join(dir, name)).catch(() => null);
+  const removed = new Set<string>();
+  for (const name of await readdir(dir).catch(() => [] as string[])) {
+    const file = path.join(dir, name);
+    const info = await stat(file).catch(() => null);
     if (!info || (max_age_ms > 0 && Date.now() - info.mtimeMs < max_age_ms)) continue;
-    await abort_multipart(name.slice(0, -".parts".length));
-    removed++;
+    // A note is older than its parts while a slow upload is still running: they go together.
+    const key = name.split(".")[0];
+    const parts = name.endsWith(".json") ? await stat(path.join(dir, `${key}.parts`)).catch(() => null) : null;
+    if (parts && max_age_ms > 0 && Date.now() - parts.mtimeMs < max_age_ms) continue;
+    await rm(file, { recursive: true, force: true });
+    removed.add(key);
   }
-  return removed;
+  return removed.size;
 }

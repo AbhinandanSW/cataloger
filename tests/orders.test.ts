@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type {
   CheckoutCodeResponse,
   CheckoutVerifyResponse,
@@ -16,6 +16,10 @@ import type {
 import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { make_test_pdf } from "./fixtures/pdf";
+
+/** Codes are off by default (they need an email service). */
+const with_email_codes = () => void (process.env.NEXT_PUBLIC_CHECKOUT_EMAIL_CODES = "on");
+afterEach(() => void delete process.env.NEXT_PUBLIC_CHECKOUT_EMAIL_CODES);
 
 const TSV = [
   "id\ttitle\tprice\tsale_price\tlink\timage_link\tavailability",
@@ -82,6 +86,7 @@ describe("short links", () => {
 
 describe("checkout and sales", () => {
   it("confirms the email with a code, prices the order from the feed and lists it in Sales", async () => {
+    with_email_codes();
     const { team, ws, publicationId } = await shop();
     const buyer = new TestClient();
     const email = `buyer.${crypto.randomUUID().slice(0, 6)}@example.com`;
@@ -153,7 +158,8 @@ describe("checkout and sales", () => {
     expect((await stranger.get(`/workspaces/${ws}/orders`)).status).toBe(404);
   });
 
-  it("accepts a fixed test code when CHECKOUT_TEST_CODE is set, never on Vercel", async () => {
+  it("accepts a fixed test code when CHECKOUT_TEST_CODE is set, and shows none otherwise", async () => {
+    with_email_codes();
     const { publicationId } = await shop();
     const buyer = new TestClient();
     process.env.CHECKOUT_TEST_CODE = "123456";
@@ -163,30 +169,24 @@ describe("checkout and sales", () => {
       const ok = await buyer.post<CheckoutVerifyResponse>("/v/checkout/verify", { codeId: sent.body.codeId, code: "123456" });
       expect(ok.status).toBe(200);
 
-      process.env.VERCEL = "1";
+      delete process.env.CHECKOUT_TEST_CODE;
       const live = await buyer.post<CheckoutCodeResponse>("/v/checkout/code", { publicationId, email: "live.buyer@example.com" });
       expect(live.body.testCode).toBeUndefined();
     } finally {
       delete process.env.CHECKOUT_TEST_CODE;
-      delete process.env.VERCEL;
     }
   });
 
-  it("orders without an email code when codes are off (the local product)", async () => {
+  it("orders without an email code by default", async () => {
     const { publicationId } = await shop();
     const buyer = new TestClient();
-    process.env.NEXT_PUBLIC_CHECKOUT_EMAIL_CODES = "off";
-    try {
-      const sent = await buyer.post<CheckoutCodeResponse>("/v/checkout/code", { publicationId, email: "no.code@example.com" });
-      expect(sent.status).toBe(201);
-      expect(sent.body.verified?.email).toBe("no.code@example.com");
-      const order = await buyer.post("/v/orders", { publicationId, token: sent.body.verified!.token, items: [{ sku: "KT-2041", qty: 1 }] });
-      expect(order.status).toBe(201);
-      // The token is not a code: the verify step still refuses it.
-      expect((await buyer.post("/v/checkout/verify", { codeId: sent.body.codeId, code: "000000" })).status).toBe(400);
-    } finally {
-      delete process.env.NEXT_PUBLIC_CHECKOUT_EMAIL_CODES;
-    }
+    const sent = await buyer.post<CheckoutCodeResponse>("/v/checkout/code", { publicationId, email: "no.code@example.com" });
+    expect(sent.status).toBe(201);
+    expect(sent.body.verified?.email).toBe("no.code@example.com");
+    const order = await buyer.post("/v/orders", { publicationId, token: sent.body.verified!.token, items: [{ sku: "KT-2041", qty: 1 }] });
+    expect(order.status).toBe(201);
+    // The token is not a code: the verify step still refuses it.
+    expect((await buyer.post("/v/checkout/verify", { codeId: sent.body.codeId, code: "000000" })).status).toBe(400);
   });
 
   it("takes no orders for unpublished catalogs", async () => {

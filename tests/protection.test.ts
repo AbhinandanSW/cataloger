@@ -1,11 +1,14 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ArchiveResponse, PresignResponse, PublicationDetail, PublicationSummary, ViewerManifest, WorkspaceResponse } from "@/types/api";
 import { STORAGE_DIR } from "@/server/services/storage";
 import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { make_test_pdf } from "./fixtures/pdf";
+
+// One proxy of our own in front, so limits count per reader (read when rate_limit.ts loads).
+vi.hoisted(() => (process.env.TRUST_PROXY = "1"));
 
 describe("password-protected publications", () => {
   it("asks readers for the password, unlocks with a cookie, and forgets it when the password changes", async () => {
@@ -46,7 +49,7 @@ describe("password-protected publications", () => {
     expect((await new TestClient().get(`/v/${ws}/price-list/manifest`)).status).toBe(200);
   });
 
-  it("slows down password guessing", async () => {
+  it("slows down password guessing, whatever address the guesser claims", async () => {
     const c = new TestClient();
     await c.signup("Owner2");
     const ws = (await c.post<WorkspaceResponse>("/workspaces", { name: "Brake Co" })).body.workspace.slug;
@@ -60,9 +63,13 @@ describe("password-protected publications", () => {
 
     const reader = new TestClient();
     const statuses: number[] = [];
-    for (let i = 0; i < 11; i++) statuses.push((await reader.post(`/v/${ws}/guarded/unlock`, { password: `guess-${i}` })).status);
+    const from = (proxy_chain: string) => ({ "x-forwarded-for": proxy_chain });
+    const unlock = (password: string, chain: string) => reader.request("POST", `/v/${ws}/guarded/unlock`, { password }, from(chain));
+    // The last entry is what our own proxy saw; everything before it the client can make up.
+    for (let i = 0; i < 11; i++) statuses.push((await unlock(`guess-${i}`, `10.9.8.${i}, 203.0.113.7`)).status);
     expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
     expect(statuses[10]).toBe(429);
+    expect((await unlock("right-one", "203.0.113.8")).status).toBe(204); // other readers are not affected
   });
 });
 

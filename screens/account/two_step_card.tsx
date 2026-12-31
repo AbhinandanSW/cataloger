@@ -47,16 +47,18 @@ function Form({ onSubmit, children }: { onSubmit: () => void; children: ReactNod
 
 function Start({ onStarted }: { onStarted: (setup: TwoStepSetup) => void }) {
   const start = useStartTwoStep();
+  const [password, set_password] = useState("");
   return (
-    <>
+    <Form onSubmit={() => start.mutate(password, { onSuccess: onStarted })}>
       <p className="text-sm text-muted">Off. Add a code from your phone to your password, so a leaked password alone cannot open your account.</p>
+      <TextField label="Your password" type="password" autoComplete="current-password" value={password} onChange={(event) => set_password(event.target.value)} />
       <FormError error={start.error} />
       <div>
-        <Button variant="primary" onClick={() => start.mutate(undefined, { onSuccess: onStarted })} disabled={start.isPending}>
+        <Button type="submit" variant="primary" disabled={!password || start.isPending}>
           {start.isPending ? "Starting…" : "Set up two-step login"}
         </Button>
       </div>
-    </>
+    </Form>
   );
 }
 
@@ -116,11 +118,13 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
 function TurnOff({ codesLeft, onOff }: { codesLeft: number; onOff: () => void }) {
   const disable = useDisableTwoStep();
   const [password, set_password] = useState("");
+  const [code, set_code] = useState("");
 
   const submit = () =>
-    disable.mutate(password, {
+    disable.mutate({ password, code }, {
       onSuccess: () => {
         set_password("");
+        set_code("");
         onOff();
       },
     });
@@ -130,10 +134,12 @@ function TurnOff({ codesLeft, onOff }: { codesLeft: number; onOff: () => void })
       <p className="text-sm text-muted">
         On. Signing in asks for a code from your authenticator app. {codesLeft} recovery code{codesLeft === 1 ? "" : "s"} left.
       </p>
-      <TextField label="Password, to turn it off" type="password" autoComplete="current-password" value={password} onChange={(event) => set_password(event.target.value)} />
+      <p className="text-sm text-muted">To turn it off, enter your password and a code from the app, or a recovery code.</p>
+      <TextField label="Your password" type="password" autoComplete="current-password" value={password} onChange={(event) => set_password(event.target.value)} />
+      <TextField label="Code" autoComplete="one-time-code" maxLength={40} value={code} onChange={(event) => set_code(event.target.value)} />
       <FormError error={disable.error} />
       <div>
-        <Button type="submit" disabled={!password || disable.isPending}>
+        <Button type="submit" disabled={!password || code.trim().length < 6 || disable.isPending}>
           {disable.isPending ? "Turning off…" : "Turn off two-step login"}
         </Button>
       </div>

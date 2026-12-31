@@ -113,6 +113,10 @@ describe("feeds API + sync", () => {
         return pre.body.uploadKey;
       })(),
     });
+    await run_worker();
+    // Not public yet: only the team sees its products.
+    expect((await new TestClient().post("/v/products/resolve", { publicationId: pub.body.id, skus: ["KT-2041"] })).status).toBe(404);
+    expect((await c.post(`/publications/${pub.body.id}/status`, { status: "live" })).status).toBe(200);
     const cards = await new TestClient().post<ProductCard[]>("/v/products/resolve", { publicationId: pub.body.id, skus: ["KT-2041", "NOPE"] });
     expect(cards.body).toHaveLength(1);
     expect(cards.body[0]).toMatchObject({ sku: "KT-2041", title: "Pour-over kettle", availability: "in stock" });

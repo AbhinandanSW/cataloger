@@ -280,7 +280,7 @@ export function ViewerSettingsForm({
                 <h3 className="text-base font-semibold">Shopping</h3>
                 <SwitchField
                   label="Online orders"
-                  description="Readers can place orders from the cart after confirming their email with a code. Orders appear under Sales."
+                  description="Readers can place orders from the cart. Orders appear under Sales."
                   checked={orders}
                   disabled={!canEdit}
                   onChange={changed(set_orders)}

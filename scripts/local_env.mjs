@@ -1,54 +1,49 @@
 /**
- * Shared by `npm run dev:local` and `npm run start:local`: the environment that keeps everything
- * on this computer, whatever .env says. Next.js never overrides variables that are already set,
- * so the empty values below win over .env.
- *  - embedded Postgres in local/db and files in local/storage (never Supabase, R2 or S3)
- *  - the worker inside the Next.js server, WORKER_CONCURRENCY jobs at once (default 3)
- *  - no email service: emails are printed in the console and saved to local/storage/outbox
- *  - no plan limits (PLAN_LIMITS=off) and no email codes at checkout
- *  - only this computer: the server listens on 127.0.0.1 (LOCAL_HOST) and the API answers only
- *    requests whose Host is a loopback name (ALLOWED_HOSTS), which stops DNS rebinding
- *  - the demo account gets a random password on the first seed, kept in local/demo-password.txt
+ * Shared by `npm run dev`, `npm start` and `npm run demo`: settings from .env (all optional, see
+ * .env.example) with everything on this computer by default.
+ *  - the database is one SQLite file, files are in a folder next to it, and the worker runs
+ *    inside the Next.js server, WORKER_CONCURRENCY jobs at once (default 3)
+ *  - emails are printed in the console and saved to storage/outbox unless SMTP_HOST is set
+ *  - the server listens on 127.0.0.1 and answers only requests for a loopback name
+ *    (ALLOWED_HOSTS), which stops DNS rebinding. `-- --lan` opens it to your own network.
  */
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import path from "node:path";
 
 export const root = process.cwd();
+if (existsSync(path.join(root, ".env"))) process.loadEnvFile(path.join(root, ".env")); // never overrides what is already set
 
-export function local_port() {
-  const args = process.argv.slice(2);
-  return Number(args[args.indexOf("--port") + 1]) || 3000;
-}
+const args = process.argv.slice(2);
+export const has_flag = (name) => args.includes(`--${name}`);
+export const port = Number(args[args.indexOf("--port") + 1]) || Number(process.env.PORT) || 3000;
 
-/** The server binds here: this computer only. */
-export const LOCAL_HOST = "127.0.0.1";
+const lan_addresses = () =>
+  Object.values(networkInterfaces())
+    .flat()
+    .filter((a) => a && a.family === "IPv4" && !a.internal)
+    .map((a) => a.address);
 
-export function local_env(port) {
+/** The environment and address to serve with. `data_dir` holds the database and the files. */
+export function local_setup({ data_dir = "local", lan = has_flag("lan"), overrides = {} } = {}) {
+  const env = { ...process.env, ...overrides };
+  const dir = path.join(root, data_dir);
+  const app_url = env.APP_URL || `http://localhost:${port}`;
+  const names = ["localhost", "127.0.0.1", "[::1]", new URL(app_url).hostname, ...(lan ? lan_addresses() : [])];
   return {
-    ...process.env,
-    DATABASE_URL: "",
-    PGLITE_DIR: path.join(root, "local", "db"),
-    STORAGE_DIR: path.join(root, "local", "storage"),
-    S3_ENDPOINT: "",
-    S3_BUCKET: "",
-    SUPABASE_URL: "",
-    NEXT_PUBLIC_SUPABASE_URL: "",
-    SUPABASE_SECRET_KEY: "",
-    SUPABASE_SERVICE_ROLE_KEY: "",
-    WORKER_WAKE_URL: "",
-    FILES_PUBLIC_URL: "",
-    STORAGE_MAX_FILE_MB: "",
-    SMTP_HOST: "",
-    RESEND_API_KEY: "",
-    APP_URL: `http://localhost:${port}`,
-    ALLOWED_HOSTS: "localhost,127.0.0.1,[::1]",
-    PLAN_LIMITS: "off",
-    NEXT_PUBLIC_CHECKOUT_EMAIL_CODES: "off",
-    PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS || "demo@flipbook.local",
-    WORKER_CONCURRENCY: process.env.WORKER_CONCURRENCY || "3",
-    UV_THREADPOOL_SIZE: process.env.UV_THREADPOOL_SIZE || "8", // sharp encodes page images on this pool
-    NEXT_TELEMETRY_DISABLED: "1",
+    host: lan ? "0.0.0.0" : "127.0.0.1",
+    lan: lan ? lan_addresses().map((a) => `http://${a}:${port}`) : [],
+    env: {
+      ...env,
+      DB_FILE: path.resolve(root, env.DB_FILE || path.join(dir, "app.db")),
+      STORAGE_DIR: path.resolve(root, env.STORAGE_DIR || path.join(dir, "storage")),
+      APP_URL: app_url,
+      ALLOWED_HOSTS: env.ALLOWED_HOSTS || [...new Set(names)].join(","),
+      WORKER_CONCURRENCY: env.WORKER_CONCURRENCY || "3",
+      UV_THREADPOOL_SIZE: env.UV_THREADPOOL_SIZE || "8", // sharp encodes page images on this pool
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
   };
 }
 
@@ -66,22 +61,27 @@ export function run(env, cmd, cmd_args, label) {
   });
 }
 
-export function banner(title, port, env) {
-  console.log(`
-────────────────────────────────────────────────────────────
-  ${title}
-  Open:      http://localhost:${port}
-  Sign in:   demo@flipbook.local / ${demo_password(env)}
-  Worker:    inside the app, ${env.WORKER_CONCURRENCY} job(s) at a time
-  Data:      local/db, local/storage (emails: local/storage/outbox)
-────────────────────────────────────────────────────────────`);
+export function banner(title, { env, lan }) {
+  const storage = env.S3_ENDPOINT && env.S3_BUCKET ? `${env.S3_ENDPOINT}/${env.S3_BUCKET}` : path.relative(root, env.STORAGE_DIR);
+  const lines = [
+    title,
+    `Open:      ${env.APP_URL}`,
+    ...lan.map((url) => `Network:   ${url}`),
+    `Sign in:   demo@flipbook.local / ${demo_password(env)}`,
+    `Data:      ${path.relative(root, env.DB_FILE)} · files in ${storage}`,
+    `Emails:    ${env.SMTP_HOST ? env.SMTP_HOST : "printed here and saved to storage/outbox"}`,
+    `Stop:      Ctrl+C`,
+  ];
+  const rule = "─".repeat(60);
+  console.log(`\n${rule}\n${lines.map((line) => `  ${line}`).join("\n")}\n${rule}`);
 }
 
-/** The demo password that server/db/seed.ts wrote next to the database (local/demo-password.txt). */
-export function demo_password(env) {
+/** The demo password that server/db/seed.ts wrote next to the database. */
+function demo_password(env) {
+  const file = path.join(path.dirname(env.DB_FILE), "demo-password.txt");
   try {
-    return readFileSync(path.join(path.dirname(env.PGLITE_DIR), "demo-password.txt"), "utf8").trim();
+    return readFileSync(file, "utf8").trim();
   } catch {
-    return "(see local/demo-password.txt)";
+    return `(see ${path.relative(root, file)})`;
   }
 }

@@ -1,20 +1,12 @@
 /**
- * Small client for the local scripts (jobs status, load test): calls the running app's
+ * Small client for the local scripts (load test): calls the running app's
  * internal API with a session cookie, the same way the browser does.
- * The app must be running (`npm run dev:local`); the embedded database belongs to it.
+ * The app must be running (`npm run dev`); the database belongs to it.
  */
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { INTERNAL_API_BASE } from "@/common/api_client";
-
-/** The demo account; its password is the one server/db/seed.ts wrote to local/demo-password.txt. */
-export const DEMO_LOGIN = {
-  email: "demo@flipbook.local",
-  get password() {
-    return process.env.DEMO_PASSWORD || readFileSync("local/demo-password.txt", "utf8").trim();
-  },
-};
 
 export class ApiError extends Error {
   constructor(

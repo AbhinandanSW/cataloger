@@ -1,18 +1,5 @@
-import {
-  pgTable,
-  text,
-  integer,
-  smallint,
-  bigint,
-  boolean,
-  doublePrecision,
-  jsonb,
-  timestamp,
-  primaryKey,
-  uniqueIndex,
-  index,
-  type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { sqliteTable, text, integer, real, primaryKey, uniqueIndex, index, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type {
   PublicationStatus,
   ProcessingStatus,
@@ -31,7 +18,6 @@ import type {
 import type { PageOverlays, TocEntry } from "@/types/overlay";
 import type { CatalogRecipe } from "@/types/catalog";
 import type { DetectOptions } from "@/types/api";
-import type { PlanId, PlanOverrides } from "@/types/plans";
 import type {
   WorkspaceSettings,
   FolderSettings,
@@ -47,22 +33,29 @@ const id = () =>
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 
-/** Moments in time: timestamptz, read and written as JS Dates. */
-const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+/** Moments in time: milliseconds since 1970 (UTC), read and written as JS Dates. */
+const ts = (name: string) => integer(name, { mode: "timestamp_ms" });
 
-const created_at = () => ts("created_at").notNull().defaultNow();
+/** The same moment in SQL, for rows written without drizzle's defaults. */
+const now_ms = sql`(cast(unixepoch('subsec') * 1000 as integer))`;
+
+const created_at = () => ts("created_at").notNull().default(now_ms).$defaultFn(() => new Date());
 
 const updated_at = () =>
   ts("updated_at")
     .notNull()
-    .defaultNow()
+    .default(now_ms)
+    .$defaultFn(() => new Date())
     .$onUpdateFn(() => new Date());
 
-const json = <T>(name: string) => jsonb(name).$type<T>();
+const bool = (name: string) => integer(name, { mode: "boolean" });
+
+/** A JSON document stored as text; SQLite's json functions read inside it. */
+const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
 
 // ---- users & auth ----------------------------------------------------------
 
-export const users = pgTable("users", {
+export const users = sqliteTable("users", {
   id: id(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
@@ -77,7 +70,7 @@ export const users = pgTable("users", {
   updatedAt: updated_at(),
 });
 
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   "sessions",
   {
     id: id(),
@@ -92,7 +85,7 @@ export const sessions = pgTable(
 );
 
 /** One-time links for "forgot password" (only the token's hash is stored). */
-export const password_resets = pgTable(
+export const password_resets = sqliteTable(
   "password_resets",
   {
     id: id(),
@@ -108,7 +101,7 @@ export const password_resets = pgTable(
 );
 
 /** Password checked, waiting for the two-step code. The token goes to the browser once. */
-export const login_challenges = pgTable(
+export const login_challenges = sqliteTable(
   "login_challenges",
   {
     id: id(),
@@ -125,7 +118,7 @@ export const login_challenges = pgTable(
 
 // ---- workspaces & folders --------------------------------------------------
 
-export const workspaces = pgTable("workspaces", {
+export const workspaces = sqliteTable("workspaces", {
   id: id(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
@@ -134,38 +127,11 @@ export const workspaces = pgTable("workspaces", {
     .references(() => users.id),
   settings: json<WorkspaceSettings>("settings").notNull().default({}),
   customDomain: text("custom_domain"),
-  /** Plan id (types/plans.ts) and per-workspace overrides set by a platform admin. */
-  plan: text("plan").$type<PlanId>().notNull().default("free"),
-  planOverrides: json<PlanOverrides>("plan_overrides").notNull().default({}),
   createdAt: created_at(),
   updatedAt: updated_at(),
 });
 
-/**
- * Keys for server-to-server API calls. Only a SHA-256 of the key is stored; `prefix` (the
- * first characters) lets people recognise a key. Access is "read" (viewer) or "write" (editor),
- * always limited to the key's own workspace.
- */
-export const api_keys = pgTable(
-  "api_keys",
-  {
-    id: id(),
-    workspaceId: text("workspace_id")
-      .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    prefix: text("prefix").notNull(),
-    keyHash: text("key_hash").notNull().unique(),
-    access: text("access").$type<"read" | "write">().notNull().default("read"),
-    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
-    lastUsedAt: ts("last_used_at"),
-    revokedAt: ts("revoked_at"),
-    createdAt: created_at(),
-  },
-  (t) => [index("api_keys_workspace_idx").on(t.workspaceId)],
-);
-
-export const workspace_members = pgTable(
+export const workspace_members = sqliteTable(
   "workspace_members",
   {
     workspaceId: text("workspace_id")
@@ -177,17 +143,17 @@ export const workspace_members = pgTable(
     role: text("role").$type<WorkspaceRole>().notNull(),
     createdAt: created_at(),
   },
-  (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
+  (t) => [primaryKey({ columns: [t.workspaceId, t.userId] }), index("members_user_idx").on(t.userId)],
 );
 
-export const folders = pgTable(
+export const folders = sqliteTable(
   "folders",
   {
     id: id(),
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    parentId: text("parent_id").references((): AnyPgColumn => folders.id, {
+    parentId: text("parent_id").references((): AnySQLiteColumn => folders.id, {
       onDelete: "cascade",
     }),
     name: text("name").notNull(),
@@ -201,7 +167,7 @@ export const folders = pgTable(
 
 // ---- publications ----------------------------------------------------------
 
-export const publications = pgTable(
+export const publications = sqliteTable(
   "publications",
   {
     id: id(),
@@ -252,7 +218,7 @@ export const publications = pgTable(
 );
 
 /** Every uploaded PDF version. "Replace PDF" adds a row; pages keep their hotspots. */
-export const publication_sources = pgTable("publication_sources", {
+export const publication_sources = sqliteTable("publication_sources", {
   id: id(),
   publicationId: text("publication_id")
     .notNull()
@@ -265,9 +231,9 @@ export const publication_sources = pgTable("publication_sources", {
     .notNull()
     .references(() => users.id),
   createdAt: created_at(),
-});
+}, (t) => [index("sources_publication_idx").on(t.publicationId)]);
 
-export const publication_pages = pgTable(
+export const publication_pages = sqliteTable(
   "publication_pages",
   {
     id: id(),
@@ -293,7 +259,16 @@ export const publication_pages = pgTable(
 );
 
 /** Frozen copy of all pages + hotspots; this is what the viewer reads. */
-export const publication_snapshots = pgTable(
+/** Short links a workspace gave up: printed QR codes still point there, so no other workspace gets them. */
+export const released_aliases = sqliteTable("released_aliases", {
+  alias: text("alias").primaryKey(),
+  workspaceId: text("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  createdAt: created_at(),
+});
+
+export const publication_snapshots = sqliteTable(
   "publication_snapshots",
   {
     id: id(),
@@ -302,6 +277,9 @@ export const publication_snapshots = pgTable(
       .references(() => publications.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
     data: json<unknown>("data").notNull(),
+    /** First page's image and the page count, also in `data`: lists read these without parsing it. */
+    cover: text("cover"),
+    pageCount: integer("page_count").notNull().default(0),
     publishedBy: text("published_by")
       .notNull()
       .references(() => users.id),
@@ -312,7 +290,7 @@ export const publication_snapshots = pgTable(
 
 // ---- media -----------------------------------------------------------------
 
-export const assets = pgTable(
+export const assets = sqliteTable(
   "assets",
   {
     id: id(),
@@ -337,7 +315,7 @@ export const assets = pgTable(
 
 // ---- products & feeds ------------------------------------------------------
 
-export const product_feeds = pgTable("product_feeds", {
+export const product_feeds = sqliteTable("product_feeds", {
   id: id(),
   workspaceId: text("workspace_id")
     .notNull()
@@ -356,7 +334,7 @@ export const product_feeds = pgTable("product_feeds", {
   updatedAt: updated_at(),
 });
 
-export const products = pgTable(
+export const products = sqliteTable(
   "products",
   {
     id: id(),
@@ -371,13 +349,13 @@ export const products = pgTable(
     description: text("description"),
     brand: text("brand"),
     category: text("category"),
-    price: doublePrecision("price"),
-    salePrice: doublePrecision("sale_price"),
+    price: real("price"),
+    salePrice: real("sale_price"),
     url: text("url"),
     images: json<string[]>("images").notNull().default([]),
     availability: text("availability"),
     gtin: text("gtin"),
-    active: boolean("active").notNull().default(true),
+    active: bool("active").notNull().default(true),
     extra: json<Record<string, string>>("extra").notNull().default({}),
     lastSeenAt: ts("last_seen_at"),
     createdAt: created_at(),
@@ -389,7 +367,7 @@ export const products = pgTable(
   ],
 );
 
-export const feed_sync_runs = pgTable(
+export const feed_sync_runs = sqliteTable(
   "feed_sync_runs",
   {
     id: id(),
@@ -408,7 +386,7 @@ export const feed_sync_runs = pgTable(
 );
 
 /** Reverse index: which pages/hotspots reference a SKU. Rebuilt on overlay save. */
-export const publication_product_refs = pgTable(
+export const publication_product_refs = sqliteTable(
   "publication_product_refs",
   {
     publicationId: text("publication_id")
@@ -426,10 +404,10 @@ export const publication_product_refs = pgTable(
 
 // ---- analytics -------------------------------------------------------------
 
-export const analytics_events = pgTable(
+export const analytics_events = sqliteTable(
   "analytics_events",
   {
-    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     publicationId: text("publication_id")
       .notNull()
       .references(() => publications.id, { onDelete: "cascade" }),
@@ -452,7 +430,7 @@ export const analytics_events = pgTable(
  * A one-time code emailed to a reader at checkout. After the right code the reader gets a
  * checkout token (only its hash is stored) that lets them place orders for a while.
  */
-export const checkout_codes = pgTable(
+export const checkout_codes = sqliteTable(
   "checkout_codes",
   {
     id: id(),
@@ -482,7 +460,7 @@ export type OrderItem = {
 };
 
 /** Orders placed from a flipbook. Shown in the studio under Sales; synced elsewhere through the API. */
-export const orders = pgTable(
+export const orders = sqliteTable(
   "orders",
   {
     id: id(),
@@ -499,7 +477,7 @@ export const orders = pgTable(
     note: text("note"),
     items: json<OrderItem[]>("items").notNull(),
     currency: text("currency").notNull(),
-    total: doublePrecision("total").notNull(),
+    total: real("total").notNull(),
     status: text("status").$type<OrderStatus>().notNull().default("new"),
     /** Set by an integration that copied the order to another system (shop, ERP, CRM). */
     externalId: text("external_id"),
@@ -507,12 +485,12 @@ export const orders = pgTable(
     createdAt: created_at(),
     updatedAt: updated_at(),
   },
-  (t) => [index("orders_workspace_time_idx").on(t.workspaceId, t.createdAt)],
+  (t) => [index("orders_workspace_time_idx").on(t.workspaceId, t.createdAt), index("orders_publication_idx").on(t.publicationId)],
 );
 
-// ---- background jobs (queue in Postgres, polled by worker/) -----------------
+// ---- background jobs (queue in the database, run by worker/) -----------------
 
-export const jobs = pgTable(
+export const jobs = sqliteTable(
   "jobs",
   {
     id: id(),
@@ -526,12 +504,13 @@ export const jobs = pgTable(
     result: json<Record<string, unknown>>("result"),
     runAt: ts("run_at")
       .notNull()
-      .defaultNow(),
+      .default(now_ms)
+      .$defaultFn(() => new Date()),
     lockedAt: ts("locked_at"),
     /** For fair sharing: a workspace runs at most JOB_MAX_PER_WORKSPACE jobs at once. */
     workspaceId: text("workspace_id"),
     /** 0 interactive, 1 normal, 2 bulk (JOB_PRIORITY); lower runs first. */
-    priority: smallint("priority").notNull().default(1),
+    priority: integer("priority").notNull().default(1),
     createdAt: created_at(),
     updatedAt: updated_at(),
   },
@@ -543,7 +522,7 @@ export const jobs = pgTable(
 /** One output page planned by pdf.process: a PDF page, or half of a spread. */
 export type PlannedPage = { sourcePage: number; split: PageSplit; width: number; height: number };
 
-export const pdf_runs = pgTable(
+export const pdf_runs = sqliteTable(
   "pdf_runs",
   {
     id: id(),
@@ -574,7 +553,7 @@ export const pdf_runs = pgTable(
 // ---- rate limits (shared by every server instance) ---------------------------
 
 /** Calls per key in the current window: see server/http/rate_limit.ts. */
-export const rate_limits = pgTable(
+export const rate_limits = sqliteTable(
   "rate_limits",
   {
     key: text("key").primaryKey(),

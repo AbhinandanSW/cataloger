@@ -12,9 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Not part of the app: own package (Cloudflare) and local runtime data.
-    "worker/cloudflare/**",
+    // Not part of the app: local runtime data and tools for coding agents.
     "local/**",
+    ".claude/**",
   ]),
 ]);
 

@@ -119,6 +119,7 @@ describe("publication report", () => {
     ];
     expect((await team.put(`/publications/${pub.id}/pages/2/overlays`, { overlays: { schemaVersion: 1, items }, version: pages[1].overlaysVersion })).status).toBe(200);
 
+    expect((await team.post(`/publications/${pub.id}/status`, { status: "live" })).status).toBe(200);
     const reader = new TestClient();
     const send = (session_id: string, events: unknown[]) => reader.post("/v/events", { publicationId: pub.id, sessionId: session_id, events });
     await send("session-aaaa", [{ type: "view" }, { type: "page", page: 1 }, { type: "page", page: 2 }, { type: "hotspot", page: 2, hotspotId: "hs-kettle" }, { type: "product", page: 2, sku: "KT-2041" }]);

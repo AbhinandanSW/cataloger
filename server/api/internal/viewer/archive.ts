@@ -9,8 +9,7 @@ import type { HandlerContext } from "@/server/http/router";
 
 /**
  * GET /v/:ws/publications — A workspace's live publications (public archive page), newest first.
- * Cover and page count come from the published snapshot (what readers see), read in SQL so the
- * page list itself is never loaded.
+ * Cover and page count come from the published snapshot (what readers see).
  */
 export async function list_archive({ params }: HandlerContext): Promise<Response> {
   const [workspace] = await db
@@ -25,8 +24,8 @@ export async function list_archive({ params }: HandlerContext): Promise<Response
       slug: schema.publications.slug,
       publishedAt: schema.publications.publishedAt,
       locked: sql<number>`${schema.publications.passwordHash} is not null`,
-      cover: sql<string | null>`${snap.data}#>>'{pages,0,images,md}'`,
-      pageCount: sql<number>`jsonb_array_length(${snap.data}->'pages')`,
+      cover: snap.cover,
+      pageCount: snap.pageCount,
     })
     .from(schema.publications)
     .innerJoin(snap, eq(snap.id, schema.publications.publishedSnapshotId))
@@ -38,7 +37,7 @@ export async function list_archive({ params }: HandlerContext): Promise<Response
     items: rows.map((r) => ({
       name: r.name,
       slug: r.slug,
-      coverUrl: r.cover,
+      coverUrl: r.locked ? null : r.cover, // the cover is part of what the password protects
       pageCount: Number(r.pageCount),
       publishedAt: r.publishedAt?.toISOString() ?? null,
       locked: !!r.locked,

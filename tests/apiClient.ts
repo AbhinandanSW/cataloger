@@ -1,5 +1,8 @@
-import { dispatch_external, dispatch_internal } from "@/server/api";
-import { EXTERNAL_API_BASE, INTERNAL_API_BASE } from "@/common/api_client";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/server/db/client";
+import type { WorkspaceRole } from "@/types/enums";
+import { dispatch_internal } from "@/server/api";
+import { INTERNAL_API_BASE } from "@/common/api_client";
 
 /** Calls the API router in-process like a browser would, keeping a cookie jar. */
 export class TestClient {
@@ -7,11 +10,8 @@ export class TestClient {
 
   async request<T = unknown>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const is_raw = body instanceof Uint8Array;
-    // A request with an API key goes to the external API, like a client's platform would.
-    const external = /^Bearer /.test(headers.authorization ?? "");
-    const base = external ? EXTERNAL_API_BASE : INTERNAL_API_BASE;
     // Accepts "/publications/1" or a full URL path as returned by the API.
-    const url = path.startsWith(base) ? path : `${base}${path}`;
+    const url = path.startsWith(INTERNAL_API_BASE) ? path : `${INTERNAL_API_BASE}${path}`;
     const req = new Request(`http://localhost${url}`, {
       method,
       headers: {
@@ -22,7 +22,7 @@ export class TestClient {
       },
       body: body === undefined ? undefined : is_raw ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body),
     });
-    const res = await (external ? dispatch_external : dispatch_internal)(req);
+    const res = await dispatch_internal(req);
     const set_cookie = res.headers.get("set-cookie");
     if (set_cookie) {
       const pair = set_cookie.split(";")[0];
@@ -47,4 +47,11 @@ export class TestClient {
     if (res.status !== 201) throw new Error(`signup failed: ${JSON.stringify(res.body)}`);
     return email;
   }
+}
+
+/** Puts an existing account in a workspace, straight in the database: the app has no invitations. */
+export async function add_member(ws: string, email: string, role: WorkspaceRole) {
+  const [workspace] = await db.select().from(schema.workspaces).where(eq(schema.workspaces.slug, ws));
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  await db.insert(schema.workspace_members).values({ workspaceId: workspace.id, userId: user.id, role });
 }

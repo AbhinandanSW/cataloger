@@ -25,7 +25,7 @@
   /* text */
   --color-ink: #0b0b0b;
   --color-muted: #5e5e5e;
-  --color-faint: #9b9b9b;
+  --color-faint: #737373; /* still 4.5:1 on white */
 
   /* lines */
   --color-line: #e6e6e6;

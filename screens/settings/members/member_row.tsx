@@ -27,7 +27,7 @@ export function MemberRow({ member, isMe, isAdmin, busy, onRoleChange, onRemove 
   const is_owner = member.role === "owner";
 
   return (
-    <li className="grid grid-cols-[36px_1fr] items-center gap-3 border-b border-line px-1 py-3 last:border-b-0 sm:grid-cols-[40px_1fr_150px_90px] [&>:nth-child(n+3)]:col-start-2 sm:[&>:nth-child(n+3)]:col-start-auto">
+    <li className="grid grid-cols-[36px_1fr] items-center gap-3 border-b border-line px-1 py-3 last:border-b-0 sm:grid-cols-[40px_1fr_auto_auto] [&>:nth-child(n+3)]:col-start-2 sm:[&>:nth-child(n+3)]:col-start-auto">
       <span aria-hidden="true" className="grid size-[38px] place-items-center rounded-full bg-accent-soft text-sm font-bold text-accent">
         {initials(member.name)}
       </span>
@@ -51,13 +51,11 @@ export function MemberRow({ member, isMe, isAdmin, busy, onRoleChange, onRemove 
         </Chip>
       )}
 
-      <span className="sm:text-right">
-        {!is_owner && (isAdmin || isMe) && (
-          <Button size="sm" variant="ghost" onClick={onRemove}>
-            {isMe ? "Leave" : "Remove"}
-          </Button>
-        )}
-      </span>
+      {!is_owner && (isAdmin || isMe) && (
+        <Button size="sm" variant="ghost" onClick={onRemove} className="justify-self-start">
+          {isMe ? "Leave" : "Remove"}
+        </Button>
+      )}
     </li>
   );
 }

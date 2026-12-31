@@ -28,9 +28,9 @@ export function ForgotPasswordScreen() {
           <p>
             If <b>{email}</b> has an account, a reset link is on its way. It works for one hour.
           </p>
-          {process.env.NODE_ENV !== "production" && (
+          {["localhost", "127.0.0.1"].includes(window.location.hostname) && (
             <Alert tone="warn">
-              Running locally: no email is sent. The link is printed in the server console and saved in <code>local/storage/outbox/</code>.
+              The app runs on this computer. Without an email server the link is printed in the server window and saved in <code>local/storage/outbox/</code>.
             </Alert>
           )}
           <Button onClick={() => send.reset()}>Use another email</Button>

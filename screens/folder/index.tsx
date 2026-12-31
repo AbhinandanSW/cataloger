@@ -23,7 +23,7 @@ export function FolderScreen() {
 
   if (!folder) {
     return (
-      <div className="px-8 pb-14 pt-7">
+      <div className="p-4 min-[761px]:px-8 min-[761px]:pb-14 min-[761px]:pt-7">
         <EmptyState title="Folder not found" action={<Link href={`/w/${ws}`}>Back to all publications</Link>}>
           It may have been deleted or moved.
         </EmptyState>

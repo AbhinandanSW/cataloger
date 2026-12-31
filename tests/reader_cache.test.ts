@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PresignResponse, PublicationSummary, ViewerManifest, WorkspaceResponse } from "@/types/api";
-import { CACHE_IMMUTABLE, CACHE_PRIVATE, CACHE_PUBLISHED } from "@/server/http/cache_headers";
+import { CACHE_PRIVATE, CACHE_PUBLISHED, CACHE_VERSIONED } from "@/server/http/cache_headers";
 import { drain_jobs } from "@/worker/jobs";
 import { TestClient } from "./apiClient";
 import { make_test_pdf } from "./fixtures/pdf";
 
 describe("reader cache headers", () => {
-  it("lets CDNs keep published catalogs and never stores drafts or members' views", async () => {
+  it("lets the browser keep published catalogs and never stores drafts or members' views", async () => {
     const team = new TestClient();
     await team.signup("Cache Owner");
     const ws = (await team.post<WorkspaceResponse>("/workspaces", { name: "Cache Co" })).body.workspace.slug;
@@ -28,7 +28,7 @@ describe("reader cache headers", () => {
     expect(version).not.toBeNull();
 
     // The chunk for the served version never changes; an old or missing version only briefly.
-    expect((await reader.get(`/v/${ws}/cached/pages?from=1&count=24&v=${version}`)).headers.get("cache-control")).toBe(CACHE_IMMUTABLE);
+    expect((await reader.get(`/v/${ws}/cached/pages?from=1&count=24&v=${version}`)).headers.get("cache-control")).toBe(CACHE_VERSIONED);
     expect((await reader.get(`/v/${ws}/cached/pages?from=1&count=24&v=999`)).headers.get("cache-control")).toBe(CACHE_PUBLISHED);
     expect((await reader.get(`/v/${ws}/cached/pages?from=1&count=24`)).headers.get("cache-control")).toBe(CACHE_PUBLISHED);
     expect((await reader.get(`/v/${ws}/publications`)).headers.get("cache-control")).toBe(CACHE_PUBLISHED);

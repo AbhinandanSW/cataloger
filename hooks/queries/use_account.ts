@@ -27,7 +27,7 @@ export function useTwoStepStatus() {
 
 /** Creates a secret and its QR code; nothing changes until a code confirms it. */
 export function useStartTwoStep() {
-  return useMutation({ mutationFn: () => api_fetch<TwoStepSetup>("/me/two-step/setup", { method: "POST" }) });
+  return useMutation({ mutationFn: (password: string) => api_fetch<TwoStepSetup>("/me/two-step/setup", { method: "POST", body: { password } }) });
 }
 
 export function useEnableTwoStep() {
@@ -41,7 +41,7 @@ export function useEnableTwoStep() {
 export function useDisableTwoStep() {
   const query_client = useQueryClient();
   return useMutation({
-    mutationFn: (password: string) => api_fetch<void>("/me/two-step/disable", { method: "POST", body: { password } }),
+    mutationFn: (body: { password: string; code: string }) => api_fetch<void>("/me/two-step/disable", { method: "POST", body }),
     onSuccess: () => query_client.invalidateQueries({ queryKey: two_step_key }),
   });
 }

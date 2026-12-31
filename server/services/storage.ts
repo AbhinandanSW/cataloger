@@ -5,13 +5,12 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { S3Store, s3_config_from_env } from "./s3.ts";
-import { SupabaseStore, supabase_config_from_env } from "./supabase_storage.ts";
 
 /**
- * File storage behind one set of functions, the first that is configured:
- *  - S3_ENDPOINT + S3_BUCKET: S3-compatible object storage (Cloudflare R2, Amazon S3, …).
- *  - NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY: Supabase Storage (bucket created for you).
- *  - Otherwise: a local folder (local/storage), for development and tests.
+ * File storage behind one set of functions:
+ *  - a local folder (STORAGE_DIR, default local/storage), or
+ *  - S3-compatible object storage (Amazon S3, Cloudflare R2, MinIO on this computer, …) when
+ *    S3_ENDPOINT and S3_BUCKET are set. The database and the worker stay on this computer.
  * SERVER ONLY — do not import from client components.
  *
  * Keys are forward-slash paths such as:
@@ -21,30 +20,28 @@ import { SupabaseStore, supabase_config_from_env } from "./supabase_storage.ts";
  */
 
 // turbopackIgnore: local files are read at run time, never part of the deployed bundle.
-export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "local", "storage");
+export const STORAGE_DIR = process.env.STORAGE_DIR
+  ? path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR)
+  : path.join(/*turbopackIgnore: true*/ process.cwd(), "local", "storage");
 
 const s3_config = s3_config_from_env();
-const supabase_config = s3_config ? null : supabase_config_from_env();
-const supabase = supabase_config ? new SupabaseStore(supabase_config) : null;
 
 /** The object store, or null when files live in the local folder. */
-export const remote: S3Store | SupabaseStore | null = s3_config ? new S3Store(s3_config) : supabase;
-export const STORAGE_LABEL = s3_config
-  ? `s3 ${s3_config.endpoint.replace(/^https?:\/\//, "")}/${s3_config.bucket}`
-  : (supabase?.label ?? `local ${STORAGE_DIR}`);
+export const remote: S3Store | null = s3_config ? new S3Store(s3_config) : null;
+export const STORAGE_LABEL = s3_config ? `s3 ${s3_config.endpoint.replace(/^https?:\/\//, "")}/${s3_config.bucket}` : `local ${STORAGE_DIR}`;
 
 /**
- * Where browsers load public files (page images, media) from: FILES_PUBLIC_URL (e.g. a CDN
- * domain in front of the bucket), else the Supabase bucket's public address. Without either,
- * files go through /api/internal/files/*.
+ * FILES_PUBLIC_URL: a public domain in front of the bucket (e.g. a CDN). Page images and media
+ * then load straight from there, with no check of who asks: anyone with a file's address can
+ * open it, also for drafts and password-protected catalogs. Without it every file goes through
+ * /api/internal/files/*, which checks.
  */
-const PUBLIC_BASE = process.env.FILES_PUBLIC_URL?.replace(/\/+$/, "") || supabase?.publicBase || null;
+const PUBLIC_BASE = process.env.FILES_PUBLIC_URL?.replace(/\/+$/, "") || null;
 
-/** Largest file the storage accepts, in MB (Supabase Free: 50), or null for no extra limit. */
+/** Largest file the storage accepts, in MB (STORAGE_MAX_FILE_MB), or null for no extra limit. */
 export const storage_max_file_mb = (): number | null => {
   const configured = Number(process.env.STORAGE_MAX_FILE_MB);
-  if (configured > 0) return configured;
-  return supabase ? 50 : null;
+  return configured > 0 ? configured : null;
 };
 const is_public_key = (key: string) => key.startsWith("pages/") || key.startsWith("assets/");
 
@@ -160,26 +157,20 @@ export async function put_stream(
   const full = resolve_key(key);
   if (remote) throw new Error("putStream is for local storage; remote uploads go straight to the bucket");
   await mkdir(path.dirname(full), { recursive: true });
-  const out = createWriteStream(full);
   let size = 0;
   let head = Buffer.alloc(0);
-  try {
-    const reader = body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > max_bytes) {
-        await reader.cancel();
-        throw new FileTooLargeError(`File is larger than ${Math.round(max_bytes / 1024 / 1024)} MB`);
-      }
-      if (head.length < 8) head = Buffer.concat([head, Buffer.from(value.subarray(0, 8 - head.length))]);
-      if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
+  async function* counted(chunks: AsyncIterable<Uint8Array>) {
+    for await (const chunk of chunks) {
+      size += chunk.byteLength;
+      if (size > max_bytes) throw new FileTooLargeError(`File is larger than ${Math.round(max_bytes / 1024 / 1024)} MB`);
+      if (head.length < 8) head = Buffer.concat([head, Buffer.from(chunk.subarray(0, 8 - head.length))]);
+      yield chunk;
     }
-    await new Promise<void>((resolve, reject) => out.end((err?: Error | null) => (err ? reject(err) : resolve())));
+  }
+  try {
+    await pipeline(Readable.fromWeb(body as never), counted, createWriteStream(full));
     return { size, head };
   } catch (err) {
-    out.destroy();
     await rm(full, { force: true });
     throw err;
   }
@@ -189,7 +180,6 @@ export async function move_file(from_key: string, to_key: string): Promise<void>
   const to = resolve_key(to_key);
   if (remote) {
     resolve_key(from_key);
-    if ("move" in remote) return remote.move(from_key, to_key); // Supabase: a rename, no copy
     await remote.copy(from_key, to_key);
     return remote.delete(from_key);
   }

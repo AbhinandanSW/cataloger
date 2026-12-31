@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { FeedMappingEditor } from "@/components/feed_mapping_editor";
 import { PageHeader } from "@/components/page_header";
-import { PlanNotice } from "@/components/plan_notice";
 import { SectionCard } from "@/components/section_card";
 import { StudioPage } from "@/components/studio_page";
 import { can } from "@/common/roles";
@@ -100,7 +99,6 @@ export function NewFeedScreen() {
         title="Connect a product feed"
         description="We read your feed, you check the column mapping, and we keep products in sync."
       />
-      <PlanNotice ws={ws} feature="products" />
       {workspace.data && !can(workspace.data.role, "feeds.manage") && (
         <p role="note" className="text-sm text-muted">
           Only admins can connect product feeds. Your role is {workspace.data.role}.

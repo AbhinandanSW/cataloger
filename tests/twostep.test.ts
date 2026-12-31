@@ -20,7 +20,8 @@ describe("two-step login", () => {
     const email = await c.signup("Two Step");
     expect((await c.get<TwoStepStatus>("/me/two-step")).body).toEqual({ enabled: false, recoveryCodesLeft: 0 });
 
-    const setup = (await c.post<TwoStepSetup>("/me/two-step/setup")).body;
+    expect((await c.post("/me/two-step/setup", { password: "nope" })).status).toBe(400);
+    const setup = (await c.post<TwoStepSetup>("/me/two-step/setup", { password: "correct-horse" })).body;
     expect(setup.otpauthUrl).toContain(`secret=${setup.secret}`);
     expect(setup.qrSvg).toContain("<svg");
     expect((await c.post("/me/two-step/enable", { code: "123456" })).status).toBe(400);
@@ -60,9 +61,11 @@ describe("two-step login", () => {
     for (let i = 0; i < 4; i++) expect((await fourth.post("/auth/login/two-step", { challenge: r2.challenge, code: "000000" })).status).toBe(400);
     expect((await fourth.post("/auth/login/two-step", { challenge: r2.challenge, code: totp_at(setup.secret, step + 2) })).status).toBe(429);
 
-    // Turning it off needs the password.
-    expect((await c.post("/me/two-step/disable", { password: "nope" })).status).toBe(400);
-    expect((await c.post("/me/two-step/disable", { password: "correct-horse" })).status).toBe(204);
+    // Turning it off needs the password and a code.
+    const last_code = on.body.recoveryCodes[1];
+    expect((await c.post("/me/two-step/disable", { password: "nope", code: last_code })).status).toBe(400);
+    expect((await c.post("/me/two-step/disable", { password: "correct-horse", code: "000000" })).status).toBe(400);
+    expect((await c.post("/me/two-step/disable", { password: "correct-horse", code: last_code })).status).toBe(204);
     const plain = new TestClient();
     const back = await plain.post<{ user: { email: string } }>("/auth/login", { email, password: "correct-horse" });
     expect(back.body.user.email).toBe(email);

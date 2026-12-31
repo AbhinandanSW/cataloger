@@ -9,7 +9,6 @@ import { created, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
 import { taken_slugs } from "@/server/services/publications";
 import { assert_folder_in_workspace } from "@/server/services/folders";
-import { require_room } from "@/server/services/plan";
 import { to_summary } from "@/server/services/publications";
 
 /** POST /workspaces/:ws/catalogs — Create a catalog from a recipe and queue its build. */
@@ -17,7 +16,6 @@ export async function create_catalog({ req, user, params }: AuthedContext): Prom
   const { workspace } = await require_workspace_role(user.id, params.ws, "editor");
   const body = await parse_body(req, create_catalog_body);
   if (body.folderId) await assert_folder_in_workspace(body.folderId, workspace.id);
-  await require_room(workspace, "storageMb", 1);
   await rate_limit(`catalog-build:${workspace.id}`, 30, 60 * 60_000, "Too many catalogs built in the last hour. Try again later.");
 
   const slug = await unique_slug(body.name, taken_slugs(workspace.id));

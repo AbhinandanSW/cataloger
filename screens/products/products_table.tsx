@@ -24,7 +24,7 @@ export function ProductsTable({ products }: { products: ProductListItem[] }) {
                 <ProductName product={product} />
               </TableCell>
               <TableCell>
-                <code>{product.sku}</code>
+                <code className="whitespace-nowrap">{product.sku}</code>
               </TableCell>
               <TableCell align="right" className="whitespace-nowrap">
                 <ProductPrice product={product} />

@@ -5,7 +5,7 @@ import type { IndexedProduct } from "@/worker/jobs/hotspots/detect";
 
 /**
  * What the three PDF jobs share. A PDF upload is converted as one run:
- *   pdf.process   opens the PDF, plans the output pages, checks limits, creates the run
+ *   pdf.process   opens the PDF, plans the output pages, creates the run
  *   pdf.chunk     converts PDF_CHUNK_PAGES source pages (many run at once, on any worker)
  *   pdf.finalize  places inserted pages or trims extra ones, marks the publication ready
  * A newer upload for the same publication supersedes the run: its chunks then do nothing.
@@ -32,9 +32,6 @@ export function pdf_worker_count(source_pages: number): number {
   const n = Number.isFinite(configured) && configured >= 0 ? configured : Math.min(4, Math.max(1, availableParallelism() - 1));
   return source_pages < MIN_PAGES_FOR_WORKERS ? 0 : Math.min(n, Math.ceil(source_pages / 2));
 }
-
-/** A plan limit will not change by retrying: the job stops and says so on the publication. */
-export class PlanLimitJobError extends Error {}
 
 /** The run is no longer the publication's current one (a newer upload, or deleted). */
 export class SupersededError extends Error {}

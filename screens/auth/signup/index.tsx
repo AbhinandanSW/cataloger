@@ -36,7 +36,7 @@ function SignupForm() {
     event.preventDefault();
     await signup.mutateAsync({ name, email, password });
     set_redirecting(true);
-    // New accounts have no workspace yet, unless they came from an invite link.
+    // New accounts have no workspace yet, unless they followed a link to one.
     router.replace(next ?? "/onboarding");
   };
 

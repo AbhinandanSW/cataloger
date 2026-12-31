@@ -100,12 +100,7 @@ export async function collect_report(pub: Pub, workspace: Workspace, range: Repo
   for (const r of product_rows.sort((a, b) => Number(b.product.active) - Number(a.product.active)))
     if (!products.has(r.product.sku)) products.set(r.product.sku, { ...r.product, currency: r.currency });
 
-  const section_values = sections.length
-    ? sql.join(
-        sections.map((s, i) => sql`(${i}, ${s.page}::int, ${s.lastPage}::int)`),
-        sql`, `,
-      )
-    : null;
+  const section_ranges = JSON.stringify(sections.map((s) => [s.page, s.lastPage]));
 
   const [totals, per_page, per_hotspot, per_page_sku, daily, per_section, order_rows] = await Promise.all([
     db
@@ -143,7 +138,7 @@ export async function collect_report(pub: Pub, workspace: Workspace, range: Repo
       .groupBy(e.pageNumber, e.sku, e.type),
     db
       .select({
-        date: sql<string>`to_char(${e.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+        date: sql<string>`strftime('%Y-%m-%d', ${e.createdAt} / 1000, 'unixepoch')`,
         views: sql<number>`sum(case when ${e.type} = 'view' then 1 else 0 end)`,
         readers: countDistinct(e.sessionId),
         pageViews: sql<number>`sum(case when ${e.type} = 'page' then 1 else 0 end)`,
@@ -155,13 +150,13 @@ export async function collect_report(pub: Pub, workspace: Workspace, range: Repo
       .where(in_range)
       .groupBy(sql`1`),
     // Readers per section: distinct sessions that saw any page in it.
-    section_values
-      ? query<{ idx: number; readers: number }>(db, sql`
-          select s.idx, count(distinct ${e.sessionId}) as readers
-          from (values ${section_values}) as s(idx, first_page, last_page)
-          join ${e} on ${e.pageNumber} between s.first_page and s.last_page
+    sections.length
+      ? query<{ idx: number; readers: number }>(sql`
+          select s.key as idx, count(distinct ${e.sessionId}) as readers
+          from json_each(${section_ranges}) as s
+          join ${e} on ${e.pageNumber} between s.value->>0 and s.value->>1
           where ${in_range} and ${e.type} = 'page'
-          group by s.idx`)
+          group by s.key`)
       : Promise.resolve([] as { idx: number; readers: number }[]),
     db
       .select({ number: schema.orders.number, items: schema.orders.items, currency: schema.orders.currency, total: schema.orders.total })

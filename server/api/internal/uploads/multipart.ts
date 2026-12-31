@@ -1,5 +1,5 @@
 import { get_json, put_json } from "@/server/services/storage";
-import { KEY_RE, too_large, upload_limit, upload_meta_key, type UploadMeta } from "@/server/services/uploads";
+import { KEY_RE, limit_uploads, too_large, upload_limit, upload_meta_key, type UploadMeta } from "@/server/services/uploads";
 import {
   abort_multipart,
   complete_multipart,
@@ -27,6 +27,7 @@ export async function start_multipart_upload({ req, user }: AuthedContext): Prom
   const body = await parse_body(req, presign_upload_body);
   const max_bytes = upload_limit(body.contentType);
   if (body.size > max_bytes) throw too_large(body.contentType);
+  await limit_uploads(user.id);
   const upload_key = crypto.randomUUID();
   const meta = new_multipart_meta({ userId: user.id, fileName: body.fileName, contentType: body.contentType, declaredSize: body.size } satisfies UploadMeta);
   await put_json(upload_meta_key(upload_key), meta);

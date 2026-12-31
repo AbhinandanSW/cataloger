@@ -3,7 +3,7 @@ import { dispatch_internal } from "@/server/api";
 
 /** Every /api/internal/* request goes to server/api/internal/routes.ts. */
 
-/** Seconds a call may run on Vercel (uploads and report building can be slow). */
+/** Seconds a call may run on hosts that limit it (uploads and report building can be slow). */
 export const maxDuration = 60;
 
 async function handle(req: Request) {

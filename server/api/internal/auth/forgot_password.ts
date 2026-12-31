@@ -5,7 +5,8 @@ import { new_session_token } from "@/server/services/password";
 import {
     forgot_password_body,
 } from "@/types/api";
-import { and, count, eq, gt } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { client_ip, count_hit, rate_limit } from "@/server/http/rate_limit";
 import { parse_body } from "@/server/http/responses";
 import type { HandlerContext } from "@/server/http/router";
 
@@ -15,14 +16,11 @@ import type { HandlerContext } from "@/server/http/router";
  */
 export async function forgot_password({ req }: HandlerContext): Promise<Response> {
   const body = await parse_body(req, forgot_password_body);
+  await rate_limit(`forgot-ip:${client_ip(req)}`, 30, 60 * 60_000);
   const [user] = await db.select({ id: schema.users.id, name: schema.users.name, email: schema.users.email }).from(schema.users).where(eq(schema.users.email, body.email));
   if (!user) return new Response(null, { status: 204 });
 
-  const [{ recent }] = await db
-    .select({ recent: count() })
-    .from(schema.password_resets)
-    .where(and(eq(schema.password_resets.userId, user.id), gt(schema.password_resets.createdAt, new Date(Date.now() - 60 * 60_000))));
-  if (recent >= RESETS_PER_HOUR) return new Response(null, { status: 204 });
+  if ((await count_hit(`forgot:${user.id}`, 60 * 60_000)) > RESETS_PER_HOUR) return new Response(null, { status: 204 });
 
   const { token, tokenHash } = new_session_token();
   await db.insert(schema.password_resets).values({ userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TTL_MS) });

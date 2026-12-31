@@ -35,7 +35,7 @@ export function PublicationCard({ ws, publication, canEdit, onStatus, onDialog }
   const waits_for_pages = (status: PublicationStatus) => !ready && is_public_status(status);
 
   return (
-    <Box as="article" className="group flex min-w-0 flex-col transition-shadow hover:border-line-strong hover:shadow-md">
+    <Box as="article" padding="none" className="group flex min-w-0 flex-col transition-shadow hover:border-line-strong hover:shadow-md">
       <Link
         href={opens_editor ? edit_href : view_href}
         target={opens_editor ? undefined : "_blank"}
@@ -68,7 +68,7 @@ export function PublicationCard({ ws, publication, canEdit, onStatus, onDialog }
         )}
       </Link>
 
-      <div className="flex flex-col gap-2 px-3.5 pb-3.5 pt-3">
+      <div className="flex flex-col gap-1 px-4 pb-4 pt-3">
         <div className="flex items-center justify-between gap-2">
           <h3 title={publication.name} className="truncate text-[14.5px]">
             {publication.name}

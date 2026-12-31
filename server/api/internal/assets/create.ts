@@ -1,14 +1,14 @@
 import { db } from "@/server/db/client";
 import { a, ASSET_TYPES, EXT, folder, to_item } from "@/server/services/assets";
-import { delete_prefix, get_file, move_file, put_file } from "@/server/services/storage";
+import { delete_prefix, get_file, put_file } from "@/server/services/storage";
 import { create_asset_body } from "@/types/api";
 import type { AssetKind } from "@/types/enums";
 import sharp from "sharp";
 import { require_workspace_role } from "@/server/auth/session";
+import { rate_limit } from "@/server/http/rate_limit";
 import { bad_request, created, parse_body } from "@/server/http/responses";
 import type { AuthedContext } from "@/server/http/router";
-import { require_room } from "@/server/services/plan";
-import { forget_upload, require_completed_upload, upload_data_key } from "@/server/services/uploads";
+import { claim_upload, require_completed_upload } from "@/server/services/uploads";
 
 /**
  * POST /workspaces/:ws/assets — Turn a finished upload (PNG, JPEG, WebP or MP4) into an asset.
@@ -17,13 +17,13 @@ import { forget_upload, require_completed_upload, upload_data_key } from "@/serv
 export async function create_asset({ req, user, params }: AuthedContext): Promise<Response> {
   const { workspace } = await require_workspace_role(user.id, params.ws, "editor");
   const body = await parse_body(req, create_asset_body);
-  const upload = await require_completed_upload(body.uploadKey, user.id, ASSET_TYPES);
-  await require_room(workspace, "storageMb", upload.size ?? 0);
+  await rate_limit(`asset:${user.id}`, 300, 60 * 60_000, "Too many files added in the last hour. Try again later."); // each one is decoded and resized here
+  const checked = await require_completed_upload(body.uploadKey, user.id, ASSET_TYPES);
   const id = crypto.randomUUID();
-  const kind: AssetKind = upload.contentType === "video/mp4" ? "video" : "image";
+  const kind: AssetKind = checked.contentType === "video/mp4" ? "video" : "image";
   const base = folder({ workspaceId: workspace.id, id });
-  const file_key = `${base}/original.${EXT[upload.contentType]}`;
-  await move_file(upload_data_key(body.uploadKey), file_key);
+  const file_key = `${base}/original.${EXT[checked.contentType]}`;
+  const upload = await claim_upload(body.uploadKey, checked, file_key);
 
   let width: number | null = null;
   let height: number | null = null;
@@ -41,11 +41,9 @@ export async function create_asset({ req, user, params }: AuthedContext): Promis
       await Promise.all([put_file(`${base}/display.webp`, display), put_file(`${base}/thumb.webp`, thumb)]);
     } catch {
       await delete_prefix(base);
-      await forget_upload(body.uploadKey);
       throw bad_request("This image could not be read. Try a PNG, JPEG or WebP file.");
     }
   }
-  await forget_upload(body.uploadKey);
 
   const [row] = await db
     .insert(a)

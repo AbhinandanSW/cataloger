@@ -52,9 +52,12 @@ describe("remote (S3/R2) storage", () => {
     expect(keys.some((k) => k.startsWith("uploads/") && k.endsWith(".bin"))).toBe(false);
     expect(s3.objects.get(keys.find((k) => k.endsWith("-md.webp"))!)?.type).toBe("image/webp");
 
-    // Private files go through the API, which redirects to a short-lived signed URL.
-    const file = await c.request("GET", `/files/${keys.find((k) => k.startsWith("sources/") || k.endsWith(".pdf"))}`);
-    expect(file.status).toBe(302);
+    // Through the API: page images redirect to a short-lived signed URL (for the team while it
+    // is a draft), and the PDF itself has no address at all.
+    const image = keys.find((k) => k.endsWith("-md.webp"))!;
+    expect((await c.request("GET", `/files/${image}`)).status).toBe(302);
+    expect((await new TestClient().request("GET", `/files/${image}`)).status).toBe(404);
+    expect((await c.request("GET", `/files/${keys.find((k) => k.endsWith(".pdf"))}`)).status).toBe(404);
 
     // Deleting the publication removes its files from the bucket.
     expect((await c.del(`/publications/${pub.body.id}`)).status).toBe(204);

@@ -13,7 +13,6 @@ export { CONTROL_CLASS, Field, Input, TextAreaField, TextField, Textarea } from 
 export { FilterChips } from "./filter_chips";
 export { Kbd } from "./kbd";
 export { Grid } from "./grid";
-export { MethodBadge } from "./method_badge";
 export { Menu, MenuItem, MenuLabel, MenuLink, MenuSeparator } from "./menu";
 export { Prose } from "./prose";
 export { RadioCards, type RadioCardOption } from "./radio_cards";

@@ -16,8 +16,8 @@ export function OrderDone({ order, onContinue }: { order: PlacedOrder | null; on
             Order <span className="font-mono text-lg font-semibold tracking-[0.04em] text-reader-ink">{order.number}</span>
           </p>
           <p className="text-sm text-reader-muted">
-            {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {format_price(order.total, order.currency)}. A confirmation is on its way to <b>{order.email}</b>. The shop will
-            contact you about payment and delivery.
+            {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {format_price(order.total, order.currency)}. The shop will contact you at{" "}
+            <b>{order.email}</b> about payment and delivery.
           </p>
         </>
       ) : (

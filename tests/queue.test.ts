@@ -5,7 +5,7 @@ import { enqueue_job } from "@/server/services/jobs";
 import { claim_next_job, complete_job, fail_job, heartbeat, recover_stale_jobs, type ClaimedJob } from "@/worker/queue";
 
 /** Makes a running job look like its worker stopped renewing the lease 5 minutes ago. */
-const stall = (id: string) => db.execute(sql`UPDATE jobs SET locked_at = now() - interval '5 minutes' WHERE id = ${id}`);
+const stall = (id: string) => db.run(sql`UPDATE jobs SET locked_at = ${Date.now() - 5 * 60_000} WHERE id = ${id}`);
 const job_row = async (id: string) => (await db.select().from(schema.jobs).where(eq(schema.jobs.id, id)))[0];
 
 describe("job queue leases", () => {
@@ -58,7 +58,7 @@ describe("job queue leases", () => {
 describe("fair claiming", () => {
   it("runs higher priority first, then oldest, and caps running jobs per workspace", async () => {
     // Leave nothing from earlier tests in the way.
-    await db.execute(sql`UPDATE jobs SET status = 'done' WHERE status IN ('queued', 'running')`);
+    await db.run(sql`UPDATE jobs SET status = 'done' WHERE status IN ('queued', 'running')`);
     const ws_a = crypto.randomUUID();
     const ws_b = crypto.randomUUID();
     const label = (job: ClaimedJob | null) => (job ? String(job.payload.label) : null);

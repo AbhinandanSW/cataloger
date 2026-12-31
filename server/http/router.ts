@@ -1,7 +1,6 @@
 import { get_session_user } from "@/server/auth/session";
-import { bearer_api_key, user_from_api_key } from "@/server/auth/api_keys";
 import type { PublicUser } from "@/types/models";
-import { error_response, forbidden, to_error_response, unauthorized } from "./responses";
+import { bad_request, error_response, forbidden, to_error_response, unauthorized } from "./responses";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -10,7 +9,7 @@ export type HandlerContext = {
   /** Path params, e.g. { ws: "northwind", id: "…" }. A `*key` wildcard is joined with "/". */
   params: Record<string, string>;
   query: URLSearchParams;
-  /** The signed-in user, or the API key's user. Always set when the route's auth is "user". */
+  /** The signed-in user. Always set when the route's auth is "user". */
   user: PublicUser | null;
 };
 
@@ -20,7 +19,7 @@ type Handler = (ctx: HandlerContext) => Promise<Response> | Response;
 type AuthedHandler = (ctx: AuthedContext) => Promise<Response> | Response;
 
 /**
- * auth: "user"     must be signed in (session or API key, depending on the API)
+ * auth: "user"     must be signed in (session cookie)
  *       "optional" user set if signed in
  *       "public"   no user lookup
  */
@@ -29,13 +28,6 @@ export type Route =
   | { method: HttpMethod; path: string; auth: "public" | "optional"; handler: Handler };
 
 type CompiledRoute = Route & { regex: RegExp; keys: string[] };
-
-/**
- * How a router finds the caller:
- *   "session"  the internal API, used by our own pages (session cookie)
- *   "api_key"  the external API, used by clients' platforms (`Authorization: Bearer fbk_…`)
- */
-type AuthSource = "session" | "api_key";
 
 /** "/publications/:id/pages/:n" -> regex. ":name" matches one segment, "*name" the rest. */
 function compile(route: Route): CompiledRoute {
@@ -55,22 +47,28 @@ function compile(route: Route): CompiledRoute {
 }
 
 /**
- * CSRF guard for cookie-authenticated writes: when the browser sends an Origin header, it must
- * be the host we serve. Session cookies are also SameSite=Lax.
+ * CSRF guard for cookie-authenticated writes. Browsers say where a request comes from: a
+ * same-site label (Sec-Fetch-Site) or an Origin, which must be the host we serve. Session
+ * cookies are also SameSite=Lax. Calls from scripts carry neither header.
  */
 function assert_same_origin(req: Request) {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") throw forbidden("Cross-site request blocked");
+
   const origin = req.headers.get("origin");
   if (!origin) return;
-
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   let origin_host: string;
   try {
     origin_host = new URL(origin).host;
   } catch {
     throw forbidden("Invalid origin");
   }
-  if (origin_host !== host) throw forbidden("Cross-site request blocked");
+  // APP_URL's host too: a proxy in front may change the Host header.
+  const own = [req.headers.get("host"), APP_HOST];
+  if (!own.includes(origin_host)) throw forbidden("Cross-site request blocked");
 }
+
+const APP_HOST = process.env.APP_URL && URL.canParse(process.env.APP_URL) ? new URL(process.env.APP_URL).host : null;
 
 /**
  * DNS-rebinding guard: when ALLOWED_HOSTS is set (the local product sets it to the loopback
@@ -94,15 +92,16 @@ function assert_allowed_host(req: Request) {
   if (!host || !ALLOWED_HOSTS.includes(host_name(host))) throw forbidden("Unknown host");
 }
 
-async function find_user(req: Request, source: AuthSource): Promise<PublicUser | null> {
-  if (source === "session") return get_session_user(req);
-
-  const key = bearer_api_key(req);
-  return key ? user_from_api_key(key) : null;
+function decode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    throw bad_request("The address is not valid");
+  }
 }
 
-/** Builds the request handler for one API: every path under `base` is matched against `routes`. */
-export function create_router({ base, routes, auth }: { base: string; routes: Route[]; auth: AuthSource }) {
+/** Builds the API's request handler: every path under `base` is matched against `routes`. */
+export function create_router({ base, routes }: { base: string; routes: Route[] }) {
   const compiled = routes.map(compile);
 
   return async function dispatch(req: Request): Promise<Response> {
@@ -117,17 +116,16 @@ export function create_router({ base, routes, auth }: { base: string; routes: Ro
       path_matched = true;
       if (route.method !== method) continue;
 
-      const params: Record<string, string> = {};
-      route.keys.forEach((key, i) => (params[key] = decodeURIComponent(match[i + 1])));
-      const ctx: HandlerContext = { req, params, query: url.searchParams, user: null };
-
       try {
+        const params: Record<string, string> = {};
+        route.keys.forEach((key, i) => (params[key] = decode(match[i + 1])));
+        const ctx: HandlerContext = { req, params, query: url.searchParams, user: null };
         assert_allowed_host(req);
-        if (auth === "session" && method !== "GET") assert_same_origin(req);
-        if (route.auth !== "public") ctx.user = await find_user(req, auth);
+        if (method !== "GET") assert_same_origin(req);
+        if (route.auth !== "public") ctx.user = await get_session_user(req);
 
         if (route.auth === "user") {
-          if (!ctx.user) throw unauthorized(auth === "api_key" ? "An API key is required" : undefined);
+          if (!ctx.user) throw unauthorized();
           return await route.handler(ctx as AuthedContext);
         }
         return await route.handler(ctx);

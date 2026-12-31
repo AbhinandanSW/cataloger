@@ -29,7 +29,6 @@ export const PERMISSIONS = {
   "feeds.manage": "admin",
   "members.manage": "admin",
   "settings.edit": "admin",
-  "apiKeys.manage": "admin",
 } as const satisfies Record<string, WorkspaceRole>;
 export type Permission = keyof typeof PERMISSIONS;
 
@@ -43,7 +42,6 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "media.upload": "Upload and manage media",
   "feeds.sync": "Run a product feed sync",
   "feeds.manage": "Connect, change and remove product feeds",
-  "members.manage": "Add and remove members, change roles",
+  "members.manage": "Remove members, change roles",
   "settings.edit": "Change workspace, viewer and custom-code settings",
-  "apiKeys.manage": "Create and revoke API keys",
 };

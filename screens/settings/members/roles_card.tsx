@@ -41,7 +41,6 @@ export function RolesCard() {
           </tbody>
         </table>
       </div>
-      <p className="text-muted">API keys act as Viewer (read) or Editor (write) inside this workspace only.</p>
     </SectionCard>
   );
 }

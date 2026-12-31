@@ -1,5 +1,8 @@
 # Demo on Vercel (free, no domain)
 
+> Describes the earlier cloud design (Postgres, separate worker, cloud storage). The app now runs as one
+> process with SQLite: see [deploy.md](deploy.md). Kept for reference.
+
 The whole product on free plans at `https://<project>.vercel.app`, to test before buying a
 domain. Production setup (own domain, Cloudflare R2, paid plans): [deploy.md](deploy.md).
 
